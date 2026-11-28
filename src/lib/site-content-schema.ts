@@ -469,14 +469,14 @@ export const DEFAULT_CONTACT: SiteContact = {
 
 export const DEFAULT_ANNOUNCEMENT: AnnouncementContent = {
   enabled: true,
-  text: "Complimentary bespoke sizing kit included with your first order",
+  text: "Find your fit with our size guide",
   href: "/size-guide",
 };
 
 export const DEFAULT_NEWSLETTER: NewsletterContent = {
-  heading: "Private Studio Releases",
-  description: "Receive release updates for new collections and custom order openings.",
-  ctaLabel: "Email to Subscribe",
+  heading: "Studio updates",
+  description: "Email us to hear when new sets are available.",
+  ctaLabel: "Ask for updates",
   emailSubject: "Studio release updates",
 };
 
@@ -554,9 +554,9 @@ export const DEFAULT_HERO: HeroContent = {
   headline: "Press-ons,",
   headlineAccent: "made personal.",
   description:
-    "Created by independent nail artist Fufs. Thoughtfully designed sets for easy wear and your own personal style.",
-  primaryCta: cta("Shop Nails", "/shop"),
-  secondaryCta: cta("Custom Orders", "/custom"),
+    "Hand-painted press-on nails made in Lahore. Shop a design you love or request a custom set.",
+  primaryCta: cta("Shop press-ons", "/shop"),
+  secondaryCta: cta("Request a custom set", "/custom"),
   imagePath: null,
   imageAlt: "Nails by Fufs hero set presentation",
   imagePlaceholderLabel: "Featured Hand Editorial",
@@ -578,20 +578,20 @@ export const DEFAULT_FEATURED_COLLECTION: FeaturedCollectionContent = {
 };
 
 export const DEFAULT_PRODUCT_PREVIEW: ProductPreviewContent = {
-  eyebrow: "Shop Preview",
-  title: "Selected Sets",
-  viewAllLabel: "View All Nails",
+  eyebrow: "The shop",
+  title: "Shop press-on nails",
+  viewAllLabel: "View all sets",
   viewAllHref: "/shop",
   cardHref: "/shop",
   productLimit: 4,
 };
 
 export const DEFAULT_CUSTOM_FEATURE: CustomFeatureContent = {
-  eyebrow: "Bespoke Requests",
-  title: "Made for your mood.",
+  eyebrow: "Custom orders",
+  title: "Have a design in mind?",
   description:
-    "Have a specific concept, colorway, or event in mind? Work directly with Fufs to create a set tailored to your preferences.",
-  cta: cta("Request Custom Set", "/custom"),
+    "Share a photo, a colour or an idea. Fatima will help you turn it into a set.",
+  cta: cta("Start a custom request", "/custom"),
   imagePath: null,
   imageAlt: "Custom commission nail design archive",
   imagePlaceholderLabel: "Custom Commission Archive",
@@ -688,9 +688,9 @@ export const DEFAULT_FINAL_CTA: FinalCtaContent = {
 
 export const DEFAULT_HOME_NEWSLETTER: HomeNewsletterContent = {
   eyebrow: "Studio Updates",
-  title: "Release Announcements",
-  description: "Receive occasional updates when new sets or custom commission slots open.",
-  ctaLabel: "Email to Join the Release List",
+  title: "New sets by email",
+  description: "Ask the studio to let you know when new sets or custom slots open.",
+  ctaLabel: "Email the studio",
   emailSubject: "Studio release updates",
 };
 /**
@@ -804,7 +804,7 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
     title: "Privacy Policy",
     description: "What this website collects, why it is collected, and how it is kept.",
     intro: [
-      "This policy covers this website only. It describes what the site actually does with your information, based on how the storefront and the custom order form are built today.",
+      "This policy explains how the studio handles information you share on this website.",
     ],
     sections: [
       {
@@ -823,8 +823,8 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
         ],
         bullets: [
           "Custom order requests (the custom order form): your name, email address, an optional Instagram handle or preferred contact; your design preferences — shape, length, sizing option (sizing kit, preset size XS–L, or your own millimetre measurements), optional colour notes, your design description, and optional event date, budget guidance and additional notes; and any reference images you choose to attach.",
-          "Bag and checkout: the contents of your bag are stored in your own browser so the bag survives a page reload. At checkout you can enter contact details (name, email, phone) and delivery details (country, street address, optional second address line, city, optional region, optional postal code, optional delivery notes) so an order can be prepared.",
-          "Direct contact: if you email or phone the studio using the details published on this site, the studio receives whatever you choose to send in that message so it can reply to you.",
+          "Your bag is saved in your browser. When you send an order request, the studio receives the selected sets, your name, email, phone and delivery address, and any delivery notes you provide.",
+          "When you request an appointment, the studio receives your chosen service and dates, your name and phone, and any optional email, design details or notes. If you contact the studio directly, it receives the information you share.",
           "Theme preference: whether you prefer the light or dark appearance of the site is stored in your browser only.",
         ],
       },
@@ -850,8 +850,8 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
         heading: "Where your information is kept",
         paragraphs: [
           "Custom order requests and the reference images attached to them are stored in the studio's Supabase project. Reference images are held in a private storage bucket: they are not publicly listed or downloadable, and they are only reachable by the studio through short-lived authorised links.",
-          "The contents of your bag and your theme preference never leave your device unless you submit a form.",
-          "The checkout step is not connected to the studio's systems yet, so delivery details entered there are not sent to us and no order is completed through that page.",
+          "Your theme preference stays in your browser. Bag contents are shared with the studio when you send an order request.",
+          "Order and appointment requests are stored in the studio's Supabase project so staff can confirm and fulfil them.",
         ],
       },
       {
@@ -885,7 +885,7 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
     ],
     metaTitle: "Privacy Policy — Nails by Fufs",
     metaDescription: "What the Nails by Fufs website collects, why it is collected, and how it is kept — including custom order requests, reference images and delivery details.",
-    lastUpdated: "4 October 2026",
+    lastUpdated: "28 November 2026",
   },
   "returns-refunds": {
     eyebrow: "Legal",
@@ -1054,15 +1054,15 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
         heading: "Orders and availability",
         paragraphs: [
           "Sets shown on the site come from the studio's live catalogue. Designs are made in small batches, so what is shown can change as pieces are made and released.",
-          "Online payment is not enabled on this site yet. The checkout page can collect your contact and delivery details, but it does not currently complete an order or send those details to the studio, and no payment is taken through the site.",
-          "Until checkout is enabled, the way to order is the custom order form, where Fatima confirms the shape, length, sizing and design details with you directly. Once an order is confirmed it cannot be cancelled — see the Returns & Refunds page for the returns and refund terms.",
+          "Checkout sends your order request and delivery details to the studio. The studio contacts you to confirm availability, delivery and payment.",
+          "For an original design, use the custom order form. After confirmation, the Returns & Refunds policy applies.",
         ],
       },
       {
         id: "prices-and-payment",
         heading: "Prices and payment",
         paragraphs: [
-          "Catalogue prices are not published on the site yet and online payment is not enabled, so nothing is charged through the storefront. Until payment is live, pricing and payment are agreed directly with the studio when your order is confirmed.",
+          "Set prices are listed in Pakistani rupees when available. The studio quotes any unpriced set and confirms the full amount, including delivery, before payment. Payment is arranged directly with the studio.",
         ],
       },
       {
@@ -1085,14 +1085,14 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
         id: "designs-and-content",
         heading: "Designs and site content",
         paragraphs: [
-          "The nail designs, artwork, written content and branding on this site are the studio's work. Reference images you send stay yours, and are used only to understand and produce your commission.",
+          "Photos labelled as style references illustrate a look. Reference images you send stay yours and are used to understand and produce your custom set.",
         ],
       },
       {
         id: "third-party-links",
         heading: "Links to other platforms",
         paragraphs: [
-          "The site links to social platforms such as Instagram, TikTok and Pinterest. Those platforms are separate services with their own terms and privacy practices.",
+          "External links are governed by the terms and privacy practices of the services they open.",
         ],
       },
       {
@@ -1112,7 +1112,7 @@ export const DEFAULT_POLICIES: Record<string, PolicyPageContent> = {
     ],
     metaTitle: "Terms & Conditions — Nails by Fufs",
     metaDescription: "The terms that apply to using the Nails by Fufs website and commissioning a handcrafted press-on set.",
-    lastUpdated: "4 October 2026",
+    lastUpdated: "28 November 2026",
   },
 };
 
@@ -1272,7 +1272,7 @@ function navSections(value: unknown, fallback: NavSection[]): NavSection[] {
 
 function socialLinks(value: unknown, fallback: SocialLink[]): SocialLink[] {
   const rows = array(value);
-  if (rows.length === 0) return fallback;
+  if (rows.length === 0) return Array.isArray(value) ? [] : fallback;
 
   const seen = new Set<string>();
   const links: SocialLink[] = [];

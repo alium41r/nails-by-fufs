@@ -13,11 +13,13 @@ import {
 import { getReferenceStorage } from "@/lib/supabase/admin";
 import { guardRateLimit } from "@/lib/security/rate-limit-guard";
 import {
+  getSiteContent,
   isWritableContentKey,
   resetContentDocument,
   writeContentDocument,
+  writeContentDocuments,
 } from "@/lib/site-content";
-import { parseSiteContent } from "@/lib/site-content-schema";
+import { isValidLinkHref, parseSiteContent } from "@/lib/site-content-schema";
 
 /**
  * The write surface for owner-managed storefront content.
@@ -102,14 +104,11 @@ export async function saveContentDocuments(
     if (!isWritableContentKey(input.key)) return NOT_ALLOWED;
   }
 
-  for (const input of inputs) {
-    const normalised = readBack(
-      input.key,
-      parseSiteContent([{ key: input.key, value: input.value }]),
-    );
-    const result = await writeContentDocument(input.key, normalised);
-    if (!result.ok) return { ok: false, error: result.error ?? "That could not be saved." };
-  }
+  const result = await writeContentDocuments(inputs.map(({ key, value }) => ({
+    key,
+    value: readBack(key, parseSiteContent([{ key, value }])),
+  })));
+  if (!result.ok) return { ok: false, error: result.error ?? "Changes could not be saved." };
 
   invalidateSiteContent();
   return { ok: true, message: "Saved." };
@@ -397,27 +396,9 @@ export interface StoreSettingsInput {
   country: string;
   jurisdiction: string;
   /** `site.socials`, as submitted rows. Blank hrefs are dropped. */
-  socials: { label: string; href: string }[];
+  socials: { label: string; href: string; key?: string; enabled?: boolean }[];
 }
 
-/**
- * Saves the store's identity, contact details and socials.
- *
- * ## Why one action for three documents
- *
- * They are one screen and one mental object — "who the studio is and how to reach
- * it" — and splitting them would let an owner half-save a change that reads as a
- * single edit. Each document is still written separately and independently
- * authorised, and a failure on any one aborts before anything is written, so the
- * form cannot half-apply.
- *
- * ## Contact details are validated as details, not as free text
- *
- * An email with no `@`, a phone number with no digits, or a `mailto:`/`tel:` link
- * built from either would publish a broken way to reach the studio on every
- * policy page. These are checked here because this is the only place they are
- * written.
- */
 export async function saveStoreSettings(input: StoreSettingsInput): Promise<ContentActionResult> {
   if (!(await assertAdmin())) return UNAUTHORIZED;
 
@@ -431,22 +412,26 @@ export async function saveStoreSettings(input: StoreSettingsInput): Promise<Cont
     return { ok: false, error: "A phone number needs at least one digit." };
   }
 
-  // Blank rows are how the owner removes a social link, so they are dropped
-  // rather than saved as an empty entry.
-  const socials = input.socials
-    .map((entry) => ({ label: entry.label.trim(), href: entry.href.trim() }))
-    .filter((entry) => entry.label.length > 0 && entry.href.length > 0)
-    .map((entry, index) => ({
-      key: `social-${index + 1}`,
-      label: entry.label,
-      href: entry.href,
-      enabled: true,
-    }));
+  const validSocials = input.socials
+    .map((entry) => ({ ...entry, label: entry.label.trim(), href: entry.href.trim() }))
+    .filter((entry) => entry.label || entry.href);
+  if (validSocials.some(({ label, href }) => !label || !/^https?:\/\//i.test(href) || !isValidLinkHref(href))) {
+    return { ok: false, error: "Enter a name and a full web address for each social link." };
+  }
+
+  const socials = validSocials.map((entry, index) => ({
+    key: entry.key || `social-${index + 1}`,
+    label: entry.label,
+    href: entry.href,
+    enabled: entry.enabled !== false,
+  }));
+  const { identity } = await getSiteContent();
 
   return saveContentDocuments([
     {
       key: "site.identity",
       value: {
+        ...identity,
         name: input.name.trim(),
         shortName: input.shortName.trim(),
         tagline: input.tagline.trim(),

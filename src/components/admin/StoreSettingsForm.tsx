@@ -12,6 +12,7 @@ import {
   TextInput,
 } from "@/components/admin/ui/controls";
 import { cn } from "@/lib/utils";
+import { DEFAULT_CONTACT, DEFAULT_IDENTITY, DEFAULT_SOCIALS, type SocialLink } from "@/lib/site-content-schema";
 
 export interface StoreSettingsValues {
   name: string;
@@ -28,16 +29,9 @@ export interface StoreSettingsValues {
   addressLines: string;
   country: string;
   jurisdiction: string;
-  socials: { label: string; href: string }[];
+  socials: SocialLink[];
 }
 
-/**
- * "Restore the wording the site shipped with" for one content document.
- *
- * Declared at module scope rather than inside the form: a component defined during
- * render is a new type on every pass, so React unmounts and remounts it instead of
- * updating it.
- */
 function ResetButton({
   contentKey,
   description,
@@ -62,38 +56,12 @@ function ResetButton({
   );
 }
 
-/**
- * Store settings.
- *
- * ## The same fields, in a readable order
- *
- * Every setting the previous form exposed is still here and still submits to the
- * same action. What changed is grouping and disclosure:
- *
- *   - **Business name** and the details a customer actually sees are always
- *     visible, because they are what an owner comes here to change.
- *     (A "default currency" setting used to sit beside them; it is gone, because
- *     the store prices in PKR and nothing else.)
- *   - **Search and sharing** (four title/description fields that only affect
- *     browser tabs, link previews and search results) moved behind a disclosure.
- *     They matter, but they are not what "settings" usually means, and they were
- *     previously interleaved with the business name as if equally urgent.
- *   - **Advanced accents** (the footer and mobile-menu descriptors) are inside the
- *     same disclosure, since they exist only because three surfaces historically
- *     used different wording.
- *
- * Labels are sentence case with the technical phrasing moved into hints.
- *
- * ## What this deliberately does not touch
- *
- * No environment configuration, no keys, no database or hosting settings. Those are
- * not business content, and a web form is the wrong place to change them.
- */
 export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; message: string } | null>(null);
   const [form, setForm] = useState(values);
+  const edited = JSON.stringify(form) !== JSON.stringify(values);
 
   const set = <K extends keyof StoreSettingsValues>(key: K, value: StoreSettingsValues[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -104,7 +72,11 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
     startTransition(async () => {
       const result = await saveStoreSettings(form);
       if (result.ok) {
-        setNotice({ kind: "ok", message: result.message });
+        setNotice({ kind: "ok", message: "Settings saved." });
+        setForm({
+          ...Object.fromEntries(Object.entries(form).filter(([key]) => key !== "socials").map(([key, value]) => [key, typeof value === "string" ? value.trim() : value])) as Omit<StoreSettingsValues, "socials">,
+          socials: form.socials.filter(({ label, href }) => label.trim() && href.trim()).map((social) => ({ ...social, label: social.label.trim(), href: social.href.trim() })),
+        });
         router.refresh();
       } else {
         setNotice({ kind: "error", message: result.error });
@@ -113,12 +85,17 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
   };
 
   const reset = (key: string, description: string) => {
-    if (!window.confirm(`Restore ${description} to the wording the site shipped with?`)) return;
+    if (!window.confirm(`Restore ${description} to the original settings?`)) return;
     setNotice(null);
     startTransition(async () => {
       const result = await resetContentDocumentAction({ key });
       if (result.ok) {
-        setNotice({ kind: "ok", message: result.message });
+        setNotice({ kind: "ok", message: "Original settings restored." });
+        setForm((current) => {
+          if (key === "site.identity") return { ...current, ...DEFAULT_IDENTITY };
+          if (key === "site.contact") return { ...current, ...DEFAULT_CONTACT, addressLines: DEFAULT_CONTACT.addressLines.join("\n") };
+          return { ...current, socials: DEFAULT_SOCIALS };
+        });
         router.refresh();
       } else {
         setNotice({ kind: "error", message: result.error });
@@ -127,7 +104,8 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-8">
+    <form onSubmit={onSubmit} className="max-w-4xl">
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6">
       {notice && (
         <p
           role={notice.kind === "error" ? "alert" : "status"}
@@ -144,9 +122,10 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
 
       {/* ── Business identity ───────────────────────────────────────────── */}
       <AdminSection
-        title="Business identity"
-        description="The studio's name as it appears in the header, footer and browser tab."
+        title="Studio name"
+        description="Update how the studio name appears across the site."
         actions={<ResetButton contentKey="site.identity" description="the business name" pending={pending} onReset={reset} />}
+        className="rounded-xl border border-border bg-surface p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Business name" htmlFor="s-name" hint="Shown in the header and footer.">
@@ -160,7 +139,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
             label="Short name"
             htmlFor="s-short"
             optional
-            hint="Used in the small line under the header wordmark."
+            hint="A shorter version for compact layouts."
           >
             <TextInput
               id="s-short"
@@ -174,7 +153,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
           label="Tagline"
           htmlFor="s-tagline"
           optional
-          hint="The line under the header wordmark, e.g. “Press-On Nail Studio”."
+          hint="Shown below your studio name."
         >
           <TextInput
             id="s-tagline"
@@ -186,10 +165,10 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
 
       {/* ── Contact ─────────────────────────────────────────────────────── */}
       <AdminSection
-        title="Public contact details"
-        description="Published on your contact page and on every policy page. Changing them updates any policy wording that mentions them."
+        title="Contact details"
+        description="Shown on the contact page and in your store policies."
         actions={<ResetButton contentKey="site.contact" description="the contact details" pending={pending} onReset={reset} />}
-        divided
+        className="rounded-xl border border-border bg-surface p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Email" htmlFor="s-email">
@@ -203,6 +182,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
           <Field label="Phone" htmlFor="s-phone">
             <TextInput
               id="s-phone"
+              type="tel"
               value={form.phone}
               onChange={(event) => set("phone", event.target.value)}
             />
@@ -213,7 +193,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
           label="Address"
           htmlFor="s-address"
           optional
-          hint="One line per row. Only the locality is published — no house number is stored."
+          hint="Enter a city or area you want customers to see."
         >
           <TextArea
             id="s-address"
@@ -248,40 +228,38 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
 
       {/* ── Socials ─────────────────────────────────────────────────────── */}
       <AdminSection
-        title="Social profiles"
-        description="Shown in the footer. Clear a row to remove that link."
+        title="Social links"
+        description="Shown in the footer. You can hide or remove a link here."
         actions={<ResetButton contentKey="site.socials" description="the social links" pending={pending} onReset={reset} />}
-        divided
+        className="rounded-xl border border-border bg-surface p-4 sm:p-5"
       >
         <div className="flex flex-col gap-3">
           {form.socials.map((social, index) => (
-            <div key={index} className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
-              <TextInput
-                value={social.label}
-                onChange={(event) =>
-                  set(
-                    "socials",
-                    form.socials.map((entry, position) =>
-                      position === index ? { ...entry, label: event.target.value } : entry,
-                    ),
-                  )
-                }
-                placeholder="Label"
-                aria-label={`Social link ${index + 1} label`}
-              />
-              <TextInput
-                value={social.href}
-                onChange={(event) =>
-                  set(
-                    "socials",
-                    form.socials.map((entry, position) =>
-                      position === index ? { ...entry, href: event.target.value } : entry,
-                    ),
-                  )
-                }
-                placeholder="https://instagram.com/your-studio"
-                aria-label={`Social link ${index + 1} address`}
-              />
+            <div key={social.key} className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <Field label="Name" htmlFor={`social-name-${index}`}>
+                <TextInput
+                  id={`social-name-${index}`}
+                  value={social.label}
+                  onChange={(event) => set("socials", form.socials.map((entry) => entry.key === social.key ? { ...entry, label: event.target.value } : entry))}
+                  placeholder="Instagram"
+                />
+              </Field>
+              <Field label="Web address" htmlFor={`social-url-${index}`}>
+                <TextInput
+                  id={`social-url-${index}`}
+                  value={social.href}
+                  type="url"
+                  onChange={(event) => set("socials", form.socials.map((entry) => entry.key === social.key ? { ...entry, href: event.target.value } : entry))}
+                  placeholder="https://"
+                />
+              </Field>
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" checked={social.enabled} onChange={(event) => set("socials", form.socials.map((entry) => entry.key === social.key ? { ...entry, enabled: event.target.checked } : entry))} />
+                  Show in footer
+                </label>
+                <AdminButton type="button" variant="ghost" size="sm" onClick={() => set("socials", form.socials.filter((entry) => entry.key !== social.key))}>Remove</AdminButton>
+              </div>
             </div>
           ))}
         </div>
@@ -290,7 +268,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
           <AdminButton
             type="button"
             size="sm"
-            onClick={() => set("socials", [...form.socials, { label: "", href: "" }])}
+            onClick={() => set("socials", [...form.socials, { key: crypto.randomUUID(), label: "", href: "", enabled: true }])}
           >
             Add social link
           </AdminButton>
@@ -298,9 +276,9 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
       </AdminSection>
 
       {/* ── Advanced: search, sharing and surface accents ────────────────── */}
-      <details className="group border-t border-border/60 pt-8">
+      <details className="group rounded-xl border border-border bg-surface p-4 sm:p-5">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-foreground">
-          Search, sharing and accents
+          Advanced settings
           <span
             aria-hidden="true"
             className="text-muted-foreground transition-transform group-open:rotate-180"
@@ -311,8 +289,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
 
         <div className="flex flex-col gap-8 pt-6">
           <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            These affect how the site appears in search results and shared links, and the small
-            descriptors used in the footer and mobile menu. Most owners never need to change them.
+            Set the page titles and descriptions used in search results, link previews, and the site menu.
           </p>
 
           <div className="flex flex-col gap-5">
@@ -358,7 +335,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
           <div className="flex flex-col gap-5 border-t border-border/50 pt-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field
-                label="Footer descriptor"
+                label="Footer tagline"
                 htmlFor="s-footer-tagline"
                 hint="Shown under the footer wordmark."
               >
@@ -369,7 +346,7 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
                 />
               </Field>
               <Field
-                label="Mobile menu descriptor"
+                label="Mobile menu tagline"
                 htmlFor="s-mobile-tagline"
                 hint="Shown at the end of the mobile menu."
               >
@@ -384,25 +361,14 @@ export function StoreSettingsForm({ values }: { values: StoreSettingsValues }) {
         </div>
       </details>
 
-      {/*
-        A sticky save bar, which matters most on a phone: this form is the longest
-        in the admin (seven sections plus a disclosure), and the save button was
-        otherwise a long scroll away from whichever field was just edited. On a
-        narrow screen the two controls stack and the primary action takes the full
-        width, so neither is a cramped target and neither wraps mid-label.
-      */}
-      <div className="sticky bottom-3 z-30 flex flex-col gap-2 rounded-lg border border-border bg-surface/95 p-3 backdrop-blur sm:bottom-4 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
-        <AdminButton type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto">
-          {pending ? "Saving…" : "Save settings"}
-        </AdminButton>
-        <button
-          type="button"
-          onClick={() => setForm(values)}
-          className="w-full rounded-md py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:w-auto sm:py-0"
-        >
-          Undo unsaved changes
-        </button>
+      <div className="sticky bottom-3 z-30 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3 shadow-sm sm:bottom-4">
+        <p aria-live="polite" className="min-w-28 flex-1 text-sm text-muted-foreground">
+          {pending ? "Saving…" : edited ? "Unsaved changes" : "All changes saved"}
+        </p>
+        {edited && <AdminButton type="button" variant="ghost" onClick={() => setForm(values)}>Undo changes</AdminButton>}
+        <AdminButton type="submit" variant="primary" disabled={!edited}>Save settings</AdminButton>
       </div>
+      </fieldset>
     </form>
   );
 }

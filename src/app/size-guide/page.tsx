@@ -5,6 +5,7 @@ import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { nailPhoto } from "@/lib/nail-photography";
 import {
   sizeGuideHero,
   measurementSteps,
@@ -57,8 +58,10 @@ export default function SizeGuidePage() {
               <div className="relative w-full overflow-hidden bg-surface-subtle border border-border mt-2">
                 <ImagePlaceholder
                   ratio="wide"
-                  label={sizeGuideHero.imagePlaceholder.label}
-                  sublabel={sizeGuideHero.imagePlaceholder.sublabel}
+                  src={nailPhoto("editorial-neutral")}
+                  alt="Two hands with neutral manicures"
+                  sizes="(max-width: 1280px) 94vw, 1200px"
+                  eager
                   className="w-full max-h-[460px] shadow-xs"
                 />
               </div>
@@ -88,30 +91,12 @@ export default function SizeGuidePage() {
                     key={step.number}
                     className="flex flex-col gap-4 p-5 sm:p-6 border border-border bg-surface shadow-xs"
                   >
-                    <div className="flex items-center justify-between border-b border-border/80 pb-3">
-                      <span className="font-mono text-xs font-semibold text-accent px-2 py-0.5 bg-accent-subtle border border-accent/20">
-                        {step.number}
-                      </span>
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-                        {step.title}
-                      </span>
-                    </div>
-
-                    {/* Step Visual Placeholder */}
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-subtle border border-border">
-                      <ImagePlaceholder
-                        ratio="classic"
-                        label={step.imagePlaceholder.label}
-                        sublabel={step.imagePlaceholder.sublabel}
-                        className="w-full h-full"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-2 pt-1">
-                      <h3 className="font-display text-xl text-foreground font-light">
-                        {step.subtitle}
-                      </h3>
-                      <p className="text-xs text-muted-foreground leading-relaxed font-sans">
+                    <h3 className="flex items-baseline gap-2 border-b border-border pb-3 font-display text-xl text-foreground">
+                      <span className="font-mono text-xs text-accent" aria-hidden="true">{step.number}</span>
+                      {step.title}
+                    </h3>
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         {step.instruction}
                       </p>
                       <p className="text-[11px] text-accent/90 font-sans italic pt-1 border-t border-border/60">

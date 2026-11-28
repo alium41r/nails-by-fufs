@@ -46,12 +46,12 @@ export function Field({
           the whole row sideways. */}
       <label
         htmlFor={htmlFor}
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[13px] font-medium text-foreground"
+        className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-medium text-foreground"
       >
         {label}
         {optional && <span className="text-[11px] font-normal text-muted-foreground">optional</span>}
       </label>
-      {hint && <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-sm leading-relaxed text-muted-foreground">{hint}</p>}
       {children}
     </div>
   );
@@ -109,9 +109,9 @@ export function CheckboxField({
         className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent)]"
       />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[13px] font-medium text-foreground">{label}</span>
+        <span className="text-sm font-medium text-foreground">{label}</span>
         {description && (
-          <span className="text-xs leading-relaxed text-muted-foreground">{description}</span>
+          <span className="text-sm leading-relaxed text-muted-foreground">{description}</span>
         )}
       </span>
     </label>
@@ -126,7 +126,7 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "attention";
 type ButtonSize = "sm" | "md";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-foreground text-background hover:opacity-88",
+  primary: "bg-foreground text-background hover:opacity-90",
   secondary: "border border-border bg-surface text-foreground hover:border-foreground/25 hover:bg-surface-subtle",
   ghost: "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
   // Reserved for genuinely irreversible actions.
@@ -139,8 +139,8 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 const BUTTON_SIZES: Record<ButtonSize, string> = {
   // 44px on a phone: the minimum comfortable touch target. It relaxes to the
   // denser desktop height from `sm` up, where a finger is not the input device.
-  sm: "h-10 px-3 text-[13px] sm:h-9",
-  md: "h-11 px-4 text-[13px] sm:h-10",
+  sm: "min-h-10 px-3 text-sm sm:min-h-9",
+  md: "min-h-11 px-4 text-sm sm:min-h-10",
 };
 
 export function adminButtonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md") {

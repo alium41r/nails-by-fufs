@@ -78,14 +78,17 @@ export function searchProducts(
       return a.name.localeCompare(b.name);
     }
     if (sortBy === "newest") {
+      if (a.createdAt && b.createdAt && a.createdAt !== b.createdAt) {
+        return b.createdAt.localeCompare(a.createdAt);
+      }
       const aIsNew = a.tag === "New" ? 1 : 0;
       const bIsNew = b.tag === "New" ? 1 : 0;
       if (aIsNew !== bIsNew) return bIsNew - aIsNew;
       return 0; // preserve catalogue order
     }
     // "featured" sorting: "Featured" tag first, then "New", then catalogue order
-    const aPriority = a.tag === "Featured" ? 2 : a.tag === "New" ? 1 : 0;
-    const bPriority = b.tag === "Featured" ? 2 : b.tag === "New" ? 1 : 0;
+    const aPriority = a.featured ? 3 : a.tag === "Featured" ? 2 : a.tag === "New" ? 1 : 0;
+    const bPriority = b.featured ? 3 : b.tag === "Featured" ? 2 : b.tag === "New" ? 1 : 0;
     if (aPriority !== bPriority) return bPriority - aPriority;
     return 0; // preserve catalogue order
   });

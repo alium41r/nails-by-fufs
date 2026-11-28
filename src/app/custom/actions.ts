@@ -59,14 +59,11 @@ export async function prepareReferenceUploads(
     return { ok: false, error: "No reference images were provided." };
   }
 
-  const prisma = getPrisma();
-  const storage = getReferenceStorage();
   const submissionToken = crypto.randomUUID();
 
   try {
-    const targets: ReferenceUploadTarget[] = [];
-
-    for (const [index, file] of parsed.data.entries()) {
+    const storage = getReferenceStorage();
+    const prepared = await Promise.all(parsed.data.map(async (file, index) => {
       const path = buildReferencePath(submissionToken, crypto.randomUUID(), file.contentType);
       const { data, error } = await storage
         .from(REFERENCE_BUCKET)
@@ -76,10 +73,9 @@ export async function prepareReferenceUploads(
         throw new Error(error?.message ?? "Storage refused to create a signed upload URL.");
       }
 
-      // Record the authorised target first: the submit step only ever links rows
-      // that exist here, so an unrecorded path can never be attached.
-      await prisma.custom_order_attachments.create({
-        data: {
+      return {
+        target: { path, token: data.token, signedUrl: data.signedUrl },
+        attachment: {
           submission_token: submissionToken,
           storage_path: path,
           original_filename: file.filename,
@@ -87,23 +83,21 @@ export async function prepareReferenceUploads(
           size_bytes: BigInt(file.sizeBytes),
           sort_order: index,
         },
-      });
+      };
+    }));
+    // Publish the whole batch together before the browser receives any target.
+    await getPrisma().custom_order_attachments.createMany({
+      data: prepared.map(({ attachment }) => attachment),
+    });
 
-      targets.push({ path, token: data.token, signedUrl: data.signedUrl });
-    }
-
-    return { ok: true, submissionToken, targets };
+    return { ok: true, submissionToken, targets: prepared.map(({ target }) => target) };
   } catch {
-    // Nothing reached Storage, so drop this attempt's metadata rather than
-    // leaving orphan rows behind for a submission that was never prepared.
-    await discardPreparedUploads(submissionToken);
     return {
       ok: false,
       error: "We could not prepare the reference upload right now. Please try again.",
     };
   }
 }
-
 export type SubmitCustomOrderResult =
   | { ok: true; requestId: string; referenceCount: number }
   | { ok: false; errors: Record<string, string> };
@@ -137,17 +131,35 @@ export async function submitCustomOrderRequest(
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
   const data = parsed.data;
 
-  const prisma = getPrisma();
-
   try {
-    const existing = await prisma.custom_order_requests.findUnique({
-      where: { submission_token: submissionToken },
-    });
+    const prisma = getPrisma();
 
-    const request =
-      existing ??
-      (await prisma.custom_order_requests.create({
-        data: {
+    // Only rows this server created for this token, and still unlinked.
+    const candidates = await prisma.custom_order_attachments.findMany({
+      where: { submission_token: submissionToken, request_id: null },
+      select: { id: true, storage_path: true },
+    });
+    const verified = candidates.length > 0
+      ? await Promise.all(candidates.map(async (candidate) => {
+          if (!isReferencePathInScope(candidate.storage_path, submissionToken)) return null;
+
+          const { data: info, error } = await getReferenceStorage()
+            .from(REFERENCE_BUCKET)
+            .info(candidate.storage_path);
+          if (error || !info || !ALLOWED_REFERENCE_TYPES.includes(info.contentType as AllowedReferenceType)) {
+            return null;
+          }
+          const size = info.size ?? 0;
+          if (size <= 0 || size > MAX_REFERENCE_BYTES) return null;
+          return { id: candidate.id, size_bytes: BigInt(size), content_type: info.contentType };
+        }))
+      : [];
+
+    // Keep storage calls outside the transaction. The request and all verified
+    // links commit together, and a simultaneous retry can reuse the first row.
+    return await prisma.$transaction(async (tx) => {
+      const [created] = await tx.custom_order_requests.createManyAndReturn({
+        data: [{
           submission_token: submissionToken,
           name: data.name,
           email: data.email,
@@ -162,63 +174,30 @@ export async function submitCustomOrderRequest(
           event_date: data.eventDate,
           budget_guidance: data.budgetGuidance,
           additional_notes: data.additionalNotes,
-        },
-      }));
-
-    // Only rows this server created for this token, and still unlinked.
-    const candidates = await prisma.custom_order_attachments.findMany({
-      where: { submission_token: submissionToken, request_id: null },
-      orderBy: { sort_order: "asc" },
-    });
-
-    if (candidates.length > 0) {
-      const storage = getReferenceStorage();
-      const verifiedPaths: string[] = [];
-
-      for (const candidate of candidates) {
-        // Re-check scope even though the row came from our own table.
-        if (!isReferencePathInScope(candidate.storage_path, submissionToken)) continue;
-
-        const { data: info, error } = await storage
-          .from(REFERENCE_BUCKET)
-          .info(candidate.storage_path);
-
-        // No object (upload failed or was never attempted) => leave it unlinked
-        // as an orphan; the submission still succeeds without that reference.
-        if (error || !info) continue;
-        if (!ALLOWED_REFERENCE_TYPES.includes(info.contentType as AllowedReferenceType)) continue;
-
-        const actualSize = info.size ?? 0;
-        if (actualSize <= 0 || actualSize > MAX_REFERENCE_BYTES) continue;
-
-        // Keep the recorded metadata truthful rather than trusting the client's
-        // declared size/type.
-        if (actualSize !== Number(candidate.size_bytes) || info.contentType !== candidate.content_type) {
-          await prisma.custom_order_attachments.update({
-            where: { id: candidate.id },
-            data: {
-              size_bytes: BigInt(actualSize),
-              content_type: info.contentType,
-            },
-          });
-        }
-
-        verifiedPaths.push(candidate.storage_path);
-      }
-
-      if (verifiedPaths.length > 0) {
-        await prisma.custom_order_attachments.updateMany({
-          where: { storage_path: { in: verifiedPaths }, request_id: null },
-          data: { request_id: request.id },
+        }],
+        skipDuplicates: true,
+        select: { id: true },
+      });
+      const request = created ?? await tx.custom_order_requests.findUniqueOrThrow({
+        where: { submission_token: submissionToken },
+        select: { id: true },
+      });
+      for (const attachment of verified) {
+        if (!attachment) continue;
+        await tx.custom_order_attachments.updateMany({
+          where: { id: attachment.id, submission_token: submissionToken, request_id: null },
+          data: {
+            request_id: request.id,
+            size_bytes: attachment.size_bytes,
+            content_type: attachment.content_type,
+          },
         });
       }
-    }
-
-    const referenceCount = await prisma.custom_order_attachments.count({
-      where: { request_id: request.id },
+      const referenceCount = await tx.custom_order_attachments.count({
+        where: { request_id: request.id },
+      });
+      return { ok: true, requestId: request.id, referenceCount };
     });
-
-    return { ok: true, requestId: request.id, referenceCount };
   } catch {
     return {
       ok: false,
@@ -226,34 +205,5 @@ export async function submitCustomOrderRequest(
         form: "We could not save your request just now. Your details are still here — please try again.",
       },
     };
-  }
-}
-
-/**
- * Removes this attempt's metadata rows and any objects that did land (used when
- * preparing an upload set fails part-way). Only ever touches rows scoped to the
- * given token.
- */
-async function discardPreparedUploads(submissionToken: string): Promise<void> {
-  try {
-    const prisma = getPrisma();
-    const rows = await prisma.custom_order_attachments.findMany({
-      where: { submission_token: submissionToken, request_id: null },
-      select: { storage_path: true },
-    });
-
-    const inScope = rows
-      .map((row) => row.storage_path)
-      .filter((path) => isReferencePathInScope(path, submissionToken));
-
-    if (inScope.length > 0) {
-      await getReferenceStorage().from(REFERENCE_BUCKET).remove(inScope);
-    }
-
-    await prisma.custom_order_attachments.deleteMany({
-      where: { submission_token: submissionToken, request_id: null },
-    });
-  } catch {
-    // Best effort: the documented orphan cleanup covers anything left behind.
   }
 }

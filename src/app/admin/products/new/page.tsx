@@ -12,19 +12,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/**
- * Creating a product, as its own page.
- *
- * The same form the catalogue toolbar reveals, given a real URL so it can be
- * linked from the overview, bookmarked, and reached by the `Add product` button
- * without first visiting the catalogue. A static segment beats the dynamic
- * `[id]` route, so `/admin/products/new` never reaches the product loader.
- *
- * It asks for almost nothing on purpose: a name and (optionally) a collection.
- * Everything else belongs on the product's own screen, where there is room to
- * explain it — and the row is created **unpublished**, so a half-filled draft can
- * never appear on the storefront.
- */
 export default async function NewProductPage() {
   await requireAdmin("/admin/products/new");
 
@@ -37,9 +24,9 @@ export default async function NewProductPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <AdminPageHeader
-        back={{ href: "/admin/catalogue", label: "Catalogue" }}
+        back={{ href: "/admin/catalogue", label: "Back to products" }}
         title="Add a product"
-        description="Give the set a name to start. You can fill in the rest — photos, price, description — on the next screen."
+        description="Start with a name. You can add photos, details, and a price after creating the draft."
       />
       <CatalogueCreateProduct collections={collections} />
     </div>

@@ -8,6 +8,7 @@ import { StudioImageControl } from "@/components/studio/StudioImageSlot";
 import { studioImageGroupClass } from "@/lib/studio/image-slot-class";
 import { siteAssetUrl } from "@/lib/site-content";
 import type { HeroContent } from "@/lib/site-content-schema";
+import { nailPhoto } from "@/lib/nail-photography";
 
 /**
  * The homepage hero.
@@ -21,15 +22,16 @@ import type { HeroContent } from "@/lib/site-content-schema";
  */
 export async function Hero({ content }: { content: HeroContent }) {
   const studioGroup = await studioImageGroupClass();
+  const imageUrl = siteAssetUrl(content.imagePath);
   return (
     <section
       className="relative overflow-hidden pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pt-16 lg:pb-24 border-b border-border bg-background"
       aria-label="Introduction"
     >
       <Container size="wide">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-14 xl:gap-20 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 xl:gap-20 items-center">
           {/* Editorial Headline & Story Column */}
-          <div className="lg:col-span-6 flex flex-col justify-center order-2 lg:order-1">
+          <div className="md:col-span-6 flex flex-col justify-center">
             <div className="flex flex-col gap-5 max-w-xl">
               {/* Eyebrow */}
               <div>
@@ -66,7 +68,7 @@ export async function Hero({ content }: { content: HeroContent }) {
               </StudioContent>
 
               {/* Call-to-Actions */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-3 sm:pt-5">
+              <div className="flex flex-wrap items-stretch gap-3.5 pt-3 sm:pt-5">
                 <StudioContent
                   as="div"
                   target={{ key: "home.hero", field: "primaryCta", label: "Primary CTA" }}
@@ -75,7 +77,7 @@ export async function Hero({ content }: { content: HeroContent }) {
                     href={content.primaryCta.href}
                     variant="primary"
                     size="md"
-                    className="sm:px-8 shadow-xs"
+                    className="md:px-4 lg:px-8 shadow-xs"
                   >
                     {content.primaryCta.label}
                   </Button>
@@ -89,7 +91,7 @@ export async function Hero({ content }: { content: HeroContent }) {
                     href={content.secondaryCta.href}
                     variant="outline"
                     size="md"
-                    className="sm:px-8"
+                    className="md:px-4 lg:px-8"
                   >
                     {content.secondaryCta.label}
                   </Button>
@@ -99,15 +101,14 @@ export async function Hero({ content }: { content: HeroContent }) {
           </div>
 
           {/* Dominant 4:5 Editorial Photography Column */}
-          <div className="lg:col-span-6 order-1 lg:order-2">
-            <div className={`relative mx-auto w-full max-w-md lg:max-w-none ${studioGroup}`}>
+          <div className="md:col-span-6">
+            <div className={`relative mx-auto w-full max-w-md md:max-w-none ${studioGroup}`}>
               <ImagePlaceholder
                 ratio={content.imageRatio}
-                src={siteAssetUrl(content.imagePath)}
-                alt={content.imageAlt}
-                label={content.imagePlaceholderLabel}
-                sublabel={content.imagePlaceholderSublabel}
-                interactive
+                src={imageUrl ?? nailPhoto("hero")}
+                alt={imageUrl ? content.imageAlt : "Close-up of a French manicure against pale fabric"}
+                eager
+                sizes="(max-width: 767px) min(92vw, 448px), 46vw"
                 className="w-full shadow-xs"
               />
               <StudioImageControl contentKey="home.hero" label="hero image" />

@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { CatalogueCollection, CatalogueProduct } from "@/lib/catalogue";
+import { publicPrice } from "@/lib/currency";
 import { useStudio, useStudioCollection, useStudioProduct } from "@/lib/studio/hooks";
 import { StudioEditable } from "./StudioEditable";
 
@@ -38,7 +39,8 @@ export function StudioProductText({
   fallback = "",
 }: StudioProductTextProps) {
   const merged = useStudioProduct(product);
-  const textValue = (merged[field] as string | undefined) || fallback;
+  const value = (merged[field] as string | undefined) || fallback;
+  const textValue = field === "price" ? publicPrice(value) : value;
 
   if (!editable) {
     return <Component className={className}>{textValue}</Component>;

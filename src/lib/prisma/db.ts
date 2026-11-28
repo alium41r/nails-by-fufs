@@ -67,8 +67,12 @@ function createPrismaClient() {
 
   // Verified TLS: the Supabase root CA is pinned and the chain is actually
   // validated, rather than `sslmode=require`'s "encrypt without verifying".
-  const ssl = databaseSslConfig(connectionString);
-  reportDatabaseTlsMode(ssl.rejectUnauthorized === true);
+  const endpoint = new URL(connectionString);
+  const localWithoutTls =
+    ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname) &&
+    endpoint.searchParams.get("sslmode") === "disable";
+  const ssl = localWithoutTls ? false : databaseSslConfig(connectionString);
+  if (ssl) reportDatabaseTlsMode(ssl.rejectUnauthorized === true);
 
   // Serverless-sized pool. `pg` defaults to `max: 10` per instance, which across
   // many short-lived Vercel functions holds far more Supavisor connections open

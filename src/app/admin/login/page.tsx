@@ -1,57 +1,36 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Sparkles } from "lucide-react";
 
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { getAdminUser } from "@/lib/admin/auth";
+import { adminReturnPath } from "@/lib/admin/return-path";
 
 export const metadata: Metadata = {
-  title: "Sign in — Studio Control Center",
+  title: "Sign in | Control Center",
   robots: { index: false, follow: false },
 };
 
-/**
- * Admin sign-in.
- *
- * ## Already signed in? Straight through.
- *
- * Without this redirect an owner who is already signed in and returns to
- * `/admin/login` sees a sign-in form they do not need — framed by the Control
- * Center navigation, because the shell is rendered for any signed-in user. That
- * is confusing on its own, and it is what made signing in look like it "did
- * nothing": the page they were on already had the shell around it, so a
- * successful sign-in changed nothing visible and the form stayed put.
- *
- * Redirecting is also the safer shape. A signed-in admin arriving here with a
- * stale `?next=` is sent to the destination they asked for rather than being shown
- * a form that, if used, would simply re-authenticate them over the top.
- *
- * `getAdminUser()` is the same check every admin page uses, so this cannot admit
- * anyone the pages would refuse.
- */
-export default async function AdminLoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string }>;
-}) {
-  const user = await getAdminUser();
-
-  if (user) {
-    const { next } = await searchParams;
-    // Only ever an admin path, so a crafted `?next=` cannot bounce someone
-    // off-site (an absolute URL would not start with `/admin`).
-    redirect(next && next.startsWith("/admin") ? next : "/admin");
-  }
+export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const [user, { next }] = await Promise.all([getAdminUser(), searchParams]);
+  if (user) redirect(adminReturnPath(next));
 
   return (
-    <div className="admin-shell flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex flex-col gap-1.5 text-center">
-          <span className="font-display text-2xl text-foreground">Nails by Fufs</span>
-          <span className="text-[13px] text-muted-foreground">Studio Control Center</span>
-        </div>
-        <div className="rounded-xl border border-border/70 bg-surface p-6 shadow-sm">
+    <div className="admin-shell grid min-h-screen place-items-center bg-background px-4 py-12">
+      <div className="grid w-full max-w-sm gap-4">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
+          <div className="mb-6">
+            <span className="mb-4 grid size-10 place-items-center rounded-xl bg-accent-subtle text-accent">
+              <Sparkles className="size-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-medium text-accent">Nails by Fufs</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Sign in to your studio</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Use your admin account to open the Control Center.</p>
+          </div>
           <AdminLoginForm />
         </div>
+        <Link href="/" className="justify-self-center text-sm font-medium text-muted-foreground hover:text-accent">Back to storefront</Link>
       </div>
     </div>
   );

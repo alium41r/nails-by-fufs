@@ -37,7 +37,7 @@ export async function Shell({ children }: ShellProps) {
   // catalogue themselves call getStorefrontCatalogue() too; it is request-cached
   // (react `cache`), so a page and the shell share a single read.
   const [{ products }, content] = await Promise.all([
-    getStorefrontCatalogue(),
+    getStorefrontCatalogue().catch(() => ({ products: [] })),
     getSiteContent(),
   ]);
 
@@ -50,7 +50,8 @@ export async function Shell({ children }: ShellProps) {
         nav={content.nav.main}
         mobileNav={content.nav.mobile}
       />
-      <main className="flex-1 flex flex-col">{children}</main>
+      <a href="#storefront-main" className="sr-only z-50 bg-surface p-3 text-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+      <main id="storefront-main" className="flex-1 flex flex-col">{children}</main>
       <Footer
         identity={content.identity}
         contact={content.contact}

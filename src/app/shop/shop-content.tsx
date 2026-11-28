@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Container } from "@/components/layout/Container";
 import { ProductCard } from "@/components/shop/ProductCard";
 import type { CatalogueCollection, CatalogueProduct } from "@/lib/catalogue";
@@ -17,7 +17,6 @@ export function ShopContent({
   products: CatalogueProduct[];
   collections: CatalogueCollection[];
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -32,7 +31,7 @@ export function ShopContent({
 
   // Update URL params helper
   const updateParams = (updates: Record<string, string | null>) => {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     Object.entries(updates).forEach(([key, value]) => {
       if (!value || value === "all" || (key === "sort" && value === "featured")) {
         params.delete(key);
@@ -41,7 +40,7 @@ export function ShopContent({
       }
     });
     const queryString = params.toString();
-    router.replace(`${pathname}${queryString ? `?${queryString}` : ""}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}${queryString ? `?${queryString}` : ""}`);
   };
 
   const filteredProducts = useMemo(() => {
@@ -62,7 +61,7 @@ export function ShopContent({
       params.set("sort", sortBy);
     }
     const queryString = params.toString();
-    router.replace(`${pathname}${queryString ? `?${queryString}` : ""}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}${queryString ? `?${queryString}` : ""}`);
   };
 
   return (
@@ -73,30 +72,29 @@ export function ShopContent({
           <div className="flex flex-col gap-3 max-w-xl">
             <span className="eyebrow text-accent tracking-[0.2em]">The Studio Collection</span>
             <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-              Find your set.
+              Shop press-on nails
             </h1>
             <p className="text-sm text-muted-foreground leading-relaxed font-sans max-w-md">
-              Explore the current edit of press-on sets.
+              Find a design by collection, shape or length.
             </p>
           </div>
 
           {/* Minimal Editorial Filter Strip */}
           <div className="flex flex-col gap-4 border-y border-border py-4">
             {/* Top Filter Row: Collection Tabs + Desktop Dropdowns */}
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               {/* Collection Pills (Horizontal scrollable on mobile) */}
               <div
-                className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none"
-                role="tablist"
+                className="flex flex-wrap items-center gap-1.5 pb-1 sm:pb-0"
+                role="group"
                 aria-label="Collections"
               >
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={selectedCollection === "all"}
+                  aria-pressed={selectedCollection === "all"}
                   onClick={() => updateParams({ collection: "all" })}
                   className={cn(
-                    "text-[11px] uppercase tracking-[0.14em] px-3.5 py-1.5 transition-all duration-150 rounded-xs shrink-0 cursor-pointer",
+                    "min-h-9 text-xs px-3 transition-colors rounded-xs cursor-pointer",
                     "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent",
                     selectedCollection === "all"
                       ? "bg-foreground text-background font-medium"
@@ -112,18 +110,17 @@ export function ShopContent({
                     <button
                       key={col.slug}
                       type="button"
-                      role="tab"
-                      aria-selected={isSelected}
+                          aria-pressed={isSelected}
                       onClick={() => updateParams({ collection: col.slug })}
                       className={cn(
-                        "text-[11px] uppercase tracking-[0.14em] px-3.5 py-1.5 transition-all duration-150 rounded-xs shrink-0 cursor-pointer",
+                        "min-h-9 text-xs px-3 transition-colors rounded-xs cursor-pointer",
                         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent",
                         isSelected
                           ? "bg-foreground text-background font-medium"
                           : "text-muted-foreground hover:text-foreground bg-surface-subtle/50"
                       )}
                     >
-                      {col.title.split("—")[0].trim()}
+                      {col.title.split("—").at(-1)?.trim()}
                     </button>
                   );
                 })}
@@ -265,7 +262,7 @@ export function ShopContent({
                 {selectedCollection !== "all" && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-subtle border border-border text-[11px] text-foreground rounded-xs">
                     <span>
-                      Collection: {collections.find((c) => c.slug === selectedCollection)?.title.split("—")[0].trim() || selectedCollection}
+                      Collection: {collections.find((c) => c.slug === selectedCollection)?.title.split("—").at(-1)?.trim() || selectedCollection}
                     </span>
                     <button
                       type="button"

@@ -1,3 +1,5 @@
+import "server-only";
+
 import { createClient } from "@supabase/supabase-js";
 
 import { REFERENCE_BUCKET } from "@/lib/custom-order-validation";

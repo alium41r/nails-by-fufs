@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export type AspectRatio = "square" | "portrait" | "wide" | "classic" | "tall";
@@ -23,6 +24,8 @@ export interface ImagePlaceholderProps
    * Falls back to `aria-label` and then `label`, so existing callers are unchanged.
    */
   alt?: string;
+  sizes?: string;
+  eager?: boolean;
 }
 
 export function ImagePlaceholder({
@@ -33,6 +36,8 @@ export function ImagePlaceholder({
   interactive = false,
   src = null,
   alt,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
+  eager = false,
   ...props
 }: ImagePlaceholderProps) {
   const ratioClasses: Record<AspectRatio, string> = {
@@ -41,14 +46,6 @@ export function ImagePlaceholder({
     wide: "aspect-[16/9]",
     classic: "aspect-[3/2]",
     tall: "aspect-[9/16]",
-  };
-
-  const ratioTags: Record<AspectRatio, string> = {
-    square: "1:1 • SQUARE",
-    portrait: "4:5 • PORTRAIT",
-    wide: "16:9 • LANDSCAPE",
-    classic: "3:2 • EDITORIAL",
-    tall: "9:16 • STORY",
   };
 
   return (
@@ -62,40 +59,21 @@ export function ImagePlaceholder({
       {...props}
     >
       {src ? (
-        // Real catalogue photography: fills the same frame the placeholder used.
-        // A plain <img> is deliberate: the storefront already ships
-        // placeholder-first media and the image host is a public Storage bucket.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={src}
-          // An aria-label on the wrapper div of a plain image is not announced,
-          // so the caller's photo description becomes the image's accessible
-          // name; `label` is only the last resort.
           alt={alt ?? (typeof props["aria-label"] === "string" ? props["aria-label"] : label)}
-          className="absolute inset-0 h-full w-full object-cover"
-          loading="lazy"
+          fill
+          sizes={sizes}
+          unoptimized={!src.startsWith("/images/nails/")}
+          className="object-cover"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : undefined}
         />
       ) : (
-        <>
-      {/* Corner crosshairs for architectural/editorial tactile feel */}
-      <div className="absolute top-2.5 left-2.5 w-1.5 h-1.5 border-t border-l border-border pointer-events-none" />
-      <div className="absolute top-2.5 right-2.5 w-1.5 h-1.5 border-t border-r border-border pointer-events-none" />
-      <div className="absolute bottom-2.5 left-2.5 w-1.5 h-1.5 border-b border-l border-border pointer-events-none" />
-      <div className="absolute bottom-2.5 right-2.5 w-1.5 h-1.5 border-b border-r border-border pointer-events-none" />
-
-      {/* Center content */}
-      <div className="flex flex-col items-center gap-2 max-w-[85%] z-10">
-        <span className="eyebrow text-[10px] text-muted-foreground/80 tracking-[0.22em]">
-          {sublabel || ratioTags[ratio]}
-        </span>
-        <span className="font-display font-light text-base sm:text-lg text-foreground/90 tracking-wide">
-          {label}
-        </span>
-        <span className="text-[11px] text-muted-foreground/60 font-sans tracking-wider">
-          Awaiting Photography
-        </span>
-      </div>
-        </>
+        <div className="flex flex-col items-center gap-2 max-w-[85%]">
+          <span className="font-display text-lg text-muted-foreground">{label}</span>
+          {sublabel && <span className="text-xs text-muted-foreground">{sublabel}</span>}
+        </div>
       )}
     </div>
   );

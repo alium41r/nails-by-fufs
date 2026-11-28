@@ -16,17 +16,17 @@ export const metadata: Metadata = {
 const steps = [
   {
     icon: CalendarCheck,
-    title: "01 • Request a Time",
+    title: "Request a time",
     body: "Share your preferred date, time and contact details.",
   },
   {
     icon: Hand,
-    title: "02 • Studio Confirms",
+    title: "Get confirmation",
     body: "Fufs reviews your request and confirms with you directly.",
   },
   {
     icon: MapPin,
-    title: "03 • Arrival Details",
+    title: "Get directions",
     body: "The exact address is shared only once confirmed.",
   },
 ];
@@ -55,11 +55,11 @@ export default async function BookAppointmentPage() {
               <span className="eyebrow text-accent tracking-[0.2em]">In-Person Appointments</span>
 
               <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-                Have your set applied by hand.
+                Book a nail appointment
               </h1>
 
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-lg">
-                Visit the studio and have your press-on nails applied directly by Fufs. Request a time below and we&apos;ll confirm it with you personally.
+                Have Fatima fit and apply your press-ons at the Lahore studio. Choose a date and time that work for you.
               </p>
 
               <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-foreground mt-1">

@@ -3,6 +3,12 @@
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import { UploadedReferenceImage } from "@/data/custom-order";
 import { Image as ImageIcon, Plus, AlertCircle, Trash2 } from "lucide-react";
+import {
+  ALLOWED_REFERENCE_TYPES,
+  MAX_REFERENCE_BYTES,
+  MAX_REFERENCE_FILES,
+  type AllowedReferenceType,
+} from "@/lib/custom-order-validation";
 import { cn } from "@/lib/utils";
 
 export interface ReferenceUploaderProps {
@@ -10,10 +16,8 @@ export interface ReferenceUploaderProps {
   onChange: (images: UploadedReferenceImage[]) => void;
   maxFiles?: number;
   maxSizeBytes?: number; // default 10MB
+  disabled?: boolean;
 }
-
-const DEFAULT_MAX_FILES = 6;
-const DEFAULT_MAX_SIZE = 10 * 1024 * 1024; // 10MB
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -24,8 +28,9 @@ function formatBytes(bytes: number): string {
 export function ReferenceUploader({
   images,
   onChange,
-  maxFiles = DEFAULT_MAX_FILES,
-  maxSizeBytes = DEFAULT_MAX_SIZE,
+  maxFiles = MAX_REFERENCE_FILES,
+  maxSizeBytes = MAX_REFERENCE_BYTES,
+  disabled = false,
 }: ReferenceUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -49,6 +54,7 @@ export function ReferenceUploader({
 
   const handleProcessFiles = useCallback(
     (files: FileList | File[]) => {
+      if (disabled) return;
       setErrorMessage(null);
       const newImages: UploadedReferenceImage[] = [];
       const fileArray = Array.from(files);
@@ -59,9 +65,13 @@ export function ReferenceUploader({
       }
 
       for (const file of fileArray) {
-        // Validation: mime type
-        if (!file.type.startsWith("image/")) {
-          setErrorMessage(`"${file.name}" is not a supported image file.`);
+        if (!ALLOWED_REFERENCE_TYPES.includes(file.type as AllowedReferenceType)) {
+          setErrorMessage(`"${file.name}" needs to be a JPG, PNG, WebP, HEIC or GIF.`);
+          continue;
+        }
+
+        if (file.size === 0) {
+          setErrorMessage(`"${file.name}" is empty.`);
           continue;
         }
 
@@ -87,7 +97,7 @@ export function ReferenceUploader({
         onChange([...images, ...newImages]);
       }
     },
-    [images, maxFiles, maxSizeBytes, onChange]
+    [disabled, images, maxFiles, maxSizeBytes, onChange]
   );
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,7 +111,7 @@ export function ReferenceUploader({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragging(true);
+    if (!disabled) setIsDragging(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -142,6 +152,7 @@ export function ReferenceUploader({
   };
 
   const isMaxReached = images.length >= maxFiles;
+  const canBrowse = !disabled && !isMaxReached;
 
   return (
     <div className="flex flex-col gap-3.5 w-full text-left">
@@ -150,7 +161,8 @@ export function ReferenceUploader({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/png,image/jpeg,image/webp,image/heic,image/gif"
+        accept={ALLOWED_REFERENCE_TYPES.join(",")}
+        disabled={disabled}
         onChange={handleFileInputChange}
         className="sr-only"
         aria-label="Upload reference inspiration images"
@@ -158,14 +170,15 @@ export function ReferenceUploader({
 
       {/* Main Upload Dropzone Frame */}
       <div
-        onClick={() => !isMaxReached && fileInputRef.current?.click()}
+        onClick={() => canBrowse && fileInputRef.current?.click()}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         role="button"
-        tabIndex={0}
+        tabIndex={canBrowse ? 0 : -1}
+        aria-disabled={!canBrowse}
         onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && !isMaxReached) {
+          if ((e.key === "Enter" || e.key === " ") && canBrowse) {
             e.preventDefault();
             fileInputRef.current?.click();
           }
@@ -175,7 +188,7 @@ export function ReferenceUploader({
           isDragging
             ? "border-accent bg-accent-subtle/40 ring-1 ring-accent"
             : "border-border hover:border-foreground/40 bg-surface",
-          isMaxReached ? "opacity-75 cursor-default" : "cursor-pointer"
+          canBrowse ? "cursor-pointer" : "opacity-75 cursor-default"
         )}
       >
         <div className="flex flex-col items-center gap-2.5 max-w-sm">
@@ -197,7 +210,7 @@ export function ReferenceUploader({
               )}
             </p>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Screenshots, sketches, color swatches, or nail looks you love (PNG, JPG, WebP up to 10MB).
+              JPG, PNG, WebP, HEIC or GIF, up to {formatBytes(maxSizeBytes)} each.
             </p>
           </div>
 
@@ -211,7 +224,7 @@ export function ReferenceUploader({
 
       {/* Error Message Feedback */}
       {errorMessage && (
-        <div className="flex items-center gap-2 text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 p-2.5">
+        <div role="alert" className="flex items-center gap-2 text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 p-2.5">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -229,6 +242,7 @@ export function ReferenceUploader({
               <button
                 type="button"
                 onClick={handleClearAll}
+                disabled={disabled}
                 className="text-[11px] font-mono text-rose-600 hover:text-rose-700 hover:underline cursor-pointer flex items-center gap-1"
               >
                 <Trash2 className="h-3 w-3" />
@@ -256,6 +270,7 @@ export function ReferenceUploader({
                   <button
                     type="button"
                     onClick={(e) => handleRemove(img.id, e)}
+                    disabled={disabled}
                     aria-label={`Delete reference image ${img.name}`}
                     title="Delete image"
                     className="absolute top-2 right-2 h-8 w-8 rounded-full bg-white dark:bg-neutral-900 text-rose-600 border border-border shadow-md flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"

@@ -11,13 +11,8 @@ import {
 } from "@/data/appointment";
 import { submitAppointmentRequest } from "@/app/book-appointment/actions";
 import { CalendarCheck, MapPin, AlertCircle, RotateCcw, ArrowRight } from "lucide-react";
+import { todayAtStudio } from "@/lib/appointment-validation";
 import { cn } from "@/lib/utils";
-
-const todayIso = () => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 
 const formatDate = (iso: string) => {
   if (!iso) return "";
@@ -61,7 +56,7 @@ export function AppointmentForm({ locality }: { locality: string }) {
     }
   };
 
-  const validate = () => {
+  const validate = (request: AppointmentFormState) => {
     const next: Record<string, string> = {};
     if (!formData.name.trim()) next.name = "Please enter your name";
     const digits = formData.phone.replace(/\D/g, "");
@@ -70,21 +65,28 @@ export function AppointmentForm({ locality }: { locality: string }) {
     if (formData.email.trim() && !/\S+@\S+\.\S+/.test(formData.email)) {
       next.email = "Please enter a valid email address";
     }
-    if (!formData.preferredDate) next.preferredDate = "Please choose a preferred date";
-    else if (formData.preferredDate < todayIso()) next.preferredDate = "Please choose a date in the future";
-    if (!formData.preferredTime) next.preferredTime = "Please choose a preferred time";
-    if (formData.alternateDate && formData.alternateDate < todayIso()) {
-      next.alternateDate = "Please choose a date in the future";
+    if (!request.preferredDate) next.preferredDate = "Please choose a preferred date";
+    else if (request.preferredDate < todayAtStudio()) next.preferredDate = "Please choose today or a later date";
+    if (!request.preferredTime) next.preferredTime = "Please choose a preferred time";
+    if (request.alternateDate && request.alternateDate < todayAtStudio()) {
+      next.alternateDate = "Please choose today or a later date";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmitting) return;
     setSubmitError(null);
-    if (!validate()) {
+    const fields = new FormData(e.currentTarget);
+    const request = {
+      ...formData,
+      preferredDate: String(fields.get("preferredDate") ?? ""),
+      preferredTime: String(fields.get("preferredTime") ?? ""),
+      alternateDate: String(fields.get("alternateDate") ?? ""),
+    };
+    if (!validate(request)) {
       setSubmitError("Please check the highlighted fields and try again.");
       return;
     }
@@ -93,7 +95,7 @@ export function AppointmentForm({ locality }: { locality: string }) {
     try {
       requestTokenRef.current ??= crypto.randomUUID();
       const result = await submitAppointmentRequest({
-        ...formData,
+        ...request,
         requestToken: requestTokenRef.current,
       });
       if (!result.ok) {
@@ -104,6 +106,7 @@ export function AppointmentForm({ locality }: { locality: string }) {
         );
         return;
       }
+      setFormData(request);
       setIsSubmitted(true);
       window.scrollTo({ top: 120, behavior: "smooth" });
     } catch {
@@ -247,20 +250,23 @@ export function AppointmentForm({ locality }: { locality: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <Input
             id="appt-date"
+            name="preferredDate"
             type="date"
-            label="Preferred Date *"
-            min={todayIso()}
+            label="Preferred date"
+            min={todayAtStudio()}
             required
-            value={formData.preferredDate}
+            defaultValue={formData.preferredDate}
             error={errors.preferredDate}
             onChange={(e) => handleChange("preferredDate", e.target.value)}
           />
           <Input
             id="appt-time"
+            name="preferredTime"
             type="time"
-            label="Preferred Time *"
+            label="Preferred time"
+            helperText="Lahore time"
             required
-            value={formData.preferredTime}
+            defaultValue={formData.preferredTime}
             error={errors.preferredTime}
             onChange={(e) => handleChange("preferredTime", e.target.value)}
           />
@@ -268,11 +274,12 @@ export function AppointmentForm({ locality }: { locality: string }) {
 
         <Input
           id="appt-alt-date"
+          name="alternateDate"
           type="date"
-          label="Alternate Date (Optional)"
-          min={todayIso()}
+          label="Alternate date (optional)"
+          min={todayAtStudio()}
           helperText="A backup day in case your first choice isn't available."
-          value={formData.alternateDate}
+          defaultValue={formData.alternateDate}
           error={errors.alternateDate}
           onChange={(e) => handleChange("alternateDate", e.target.value)}
         />
@@ -293,7 +300,7 @@ export function AppointmentForm({ locality }: { locality: string }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <Input
             id="appt-name"
-            label="Your Name *"
+            label="Full name"
             autoComplete="name"
             required
             value={formData.name}
@@ -303,9 +310,8 @@ export function AppointmentForm({ locality }: { locality: string }) {
           <Input
             id="appt-phone"
             type="tel"
-            label="Phone / WhatsApp *"
+            label="Phone or WhatsApp"
             autoComplete="tel"
-            placeholder="03XX XXXXXXX"
             required
             value={formData.phone}
             error={errors.phone}
@@ -316,9 +322,8 @@ export function AppointmentForm({ locality }: { locality: string }) {
         <Input
           id="appt-email"
           type="email"
-          label="Email Address (Optional)"
+          label="Email (optional)"
           autoComplete="email"
-          placeholder="name@example.com"
           value={formData.email}
           error={errors.email}
           onChange={(e) => handleChange("email", e.target.value)}
@@ -336,7 +341,7 @@ export function AppointmentForm({ locality }: { locality: string }) {
 
         <Input
           id="appt-set-details"
-          label="Set or Design (Optional)"
+          label="Set name or design (optional)"
           placeholder="e.g. a set name from the shop, or a short description"
           value={formData.setDetails}
           onChange={(e) => handleChange("setDetails", e.target.value)}
@@ -344,9 +349,9 @@ export function AppointmentForm({ locality }: { locality: string }) {
 
         <Textarea
           id="appt-notes"
-          label="Notes (Optional)"
+          label="Notes (optional)"
           rows={3}
-          placeholder="Occasion, nail concerns, accessibility needs, anything we should know..."
+          placeholder="Tell us about any nail concerns or accessibility needs."
           value={formData.notes}
           onChange={(e) => handleChange("notes", e.target.value)}
         />

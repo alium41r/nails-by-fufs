@@ -16,6 +16,15 @@
  */
 
 import { formatPrice, isStoreCurrency } from "@/lib/currency";
+import {
+  CHECKOUT_FIELD_LIMITS,
+  CHECKOUT_FIELD_ORDER,
+  INITIAL_CHECKOUT_STATE,
+  trimCheckoutForm,
+  validateCheckoutForm,
+  type CheckoutErrors,
+  type CheckoutFormState,
+} from "@/data/checkout";
 
 /** Size options, mirroring ProductOptions.tsx. Single source for cart + server. */
 export const SIZE_LABELS = {
@@ -53,7 +62,8 @@ export interface OrderSummary {
   status: string;
   currency: string;
   subtotalMinor: number;
-  totalMinor: number;
+  totalMinor: number | null;
+  pricingPending: boolean;
   totalQuantity: number;
   lineCount: number;
 }
@@ -71,6 +81,32 @@ export type OrderLinesResult =
 
 export function isValidOrderToken(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+export function validateCheckoutContact(raw: unknown):
+  | { ok: true; contact: CheckoutFormState }
+  | { ok: false; fieldErrors: CheckoutErrors } {
+  const input = asRecord(raw);
+  const state = { ...INITIAL_CHECKOUT_STATE };
+  for (const field of CHECKOUT_FIELD_ORDER) {
+    const value = input[field];
+    if (typeof value === "string") state[field] = value;
+  }
+
+  const contact = trimCheckoutForm(state);
+  const fieldErrors = validateCheckoutForm(contact);
+  for (const field of CHECKOUT_FIELD_ORDER) {
+    const limit = CHECKOUT_FIELD_LIMITS[field];
+    if (contact[field].length > limit) {
+      fieldErrors[field] = `Please use ${limit} characters or fewer`;
+    } else if (contact[field].includes("\u0000")) {
+      fieldErrors[field] = "Please remove any invalid characters";
+    }
+  }
+
+  return Object.keys(fieldErrors).length > 0
+    ? { ok: false, fieldErrors }
+    : { ok: true, contact };
 }
 
 /**
@@ -118,7 +154,7 @@ export function validateOrderLines(raw: unknown): OrderLinesResult {
   for (const entry of raw) {
     const line = asRecord(entry);
 
-    const productId = typeof line.productId === "string" ? line.productId : "";
+    const productId = typeof line.productId === "string" ? line.productId.toLowerCase() : "";
     if (!UUID_PATTERN.test(productId)) {
       return { ok: false, code: "invalid_input", message: "This bag contains an item we cannot order. Please review your bag." };
     }

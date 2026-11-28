@@ -7,7 +7,7 @@ import {
   isValidIsoDate,
   isValidRequestToken,
   isValidTime,
-  todayIsoUtc,
+  todayAtStudio,
   validateAppointmentRequest,
 } from "@/lib/appointment-validation";
 
@@ -107,7 +107,7 @@ describe("validateAppointmentRequest", () => {
   it("rejects past dates and accepts today or later", () => {
     const past = validateAppointmentRequest({ ...valid, preferredDate: "2026-11-30" }, TODAY);
     expect(past.ok).toBe(false);
-    if (!past.ok) expect(past.errors.preferredDate).toBe("Please choose a date in the future");
+    if (!past.ok) expect(past.errors.preferredDate).toBe("Please choose today or a later date");
 
     expect(validateAppointmentRequest({ ...valid, preferredDate: TODAY }, TODAY).ok).toBe(true);
     expect(validateAppointmentRequest({ ...valid, preferredDate: "2027-01-01" }, TODAY).ok).toBe(true);
@@ -195,8 +195,8 @@ describe("validateAppointmentRequest", () => {
     }
   });
 
-  it("derives today in UTC", () => {
-    expect(todayIsoUtc(new Date("2026-12-01T23:30:00.000Z"))).toBe("2026-12-01");
-    expect(todayIsoUtc(new Date("2026-12-01T00:00:00.000Z"))).toBe("2026-12-01");
+  it("uses the studio date across midnight in Lahore", () => {
+    expect(todayAtStudio(new Date("2026-12-01T18:59:59.000Z"))).toBe("2026-12-01");
+    expect(todayAtStudio(new Date("2026-12-01T19:00:00.000Z"))).toBe("2026-12-02");
   });
 });

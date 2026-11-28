@@ -79,6 +79,10 @@ export function pricePlaceholder(): string {
   return `${STORE_CURRENCY} XX`;
 }
 
+export function publicPrice(price: string): string {
+  return price === pricePlaceholder() ? "Price on request" : price;
+}
+
 /**
  * The per-currency assist shown beside a minor-unit price field.
  *

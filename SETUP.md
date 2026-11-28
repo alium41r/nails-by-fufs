@@ -190,7 +190,7 @@ Prisma is used strictly as an ORM and type-safe query client. **Prisma never run
    ```bash
    npm run db:seed:remote   # npx supabase db query --linked -f supabase/seed.sql
    ```
-   `supabase/seed.sql` holds the real catalogue content. Every statement upserts on `slug`, so re-running updates rows in place instead of duplicating them. It deliberately never writes prices (`price_minor` / `currency` stay NULL) and never writes `product_images` — the project has no image files or Storage bucket, so inserting rows would mean inventing image metadata.
+   `supabase/seed.sql` creates the starter catalogue and its PKR prices. Re-running it refreshes seeded catalogue copy and ordering but preserves the saved prices. For an existing store, apply the database migrations instead. The price migration only fills missing prices on matching starter products. Photos uploaded through the admin are stored separately in Supabase Storage.
 
    **Currency:** the store prices in **PKR only**, and the database enforces it (`products_currency_pkr`, `orders_currency_pkr`, `order_items_currency_pkr`). There is no currency setting and no picker anywhere in the app — a price is a whole number of paisa, formatted as `PKR 4,500.00` by `src/lib/currency.ts`. See `supabase/migrations/20261006120000_pkr_only_currency.sql`.
 
@@ -221,6 +221,7 @@ Prisma is used strictly as an ORM and type-safe query client. **Prisma never run
    - For database/auth projects: fill the two database URLs, which are deliberately different connections:
      - `DIRECT_URL` — Supabase Supavisor **session** pooler, port **5432**. Used only by the Prisma CLI for introspection.
      - `DATABASE_URL` — Supabase Supavisor **transaction** pooler, port **6543**. Used by the app at runtime; the transaction mode suits Vercel's short-lived serverless functions.
+     - For an explicitly local, non-TLS PostgreSQL instance, use a loopback address with `?sslmode=disable` in `DATABASE_URL`.
      - `DATABASE_URL` must include `uselibpqcompat=true`. Supabase's pooler serves a certificate from a private CA, and pg 8.23+ treats `sslmode=require` as `verify-full`, so a plain `sslmode=require` fails with *"self-signed certificate in certificate chain"*. See `.env.example` for the full explanation, including why the legacy `pgbouncer=true` flag must **not** be used with Prisma 7.
      - Custom-order reference images need two server-only variables: `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (the current-format `sb_secret_...` key). They are used only by `src/lib/supabase/admin.ts` to mint short-lived signed upload/download URLs for the private `custom-order-references` bucket. The key is privileged — it bypasses Storage RLS and the table grants that keep submissions private — so it must never be exposed to the browser. See the comment block in `.env.example`.
      - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and Auth variables are still not required: customers do not have accounts, and no key of any kind is shipped to the browser (upload URLs are signed server-side).

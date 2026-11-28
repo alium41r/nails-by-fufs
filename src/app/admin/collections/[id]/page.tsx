@@ -4,13 +4,17 @@ import type { Metadata } from "next";
 import { Sparkles } from "lucide-react";
 
 import { removeCollectionCoverAction, updateCollectionAction } from "@/app/admin/actions";
+import { AdminSubmit } from "@/components/admin/AdminSubmit";
 import { CollectionCoverUploader } from "@/components/admin/CollectionCoverUploader";
 import { CollectionLifecyclePanel } from "@/components/admin/CatalogueLifecyclePanels";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
+import { isUuid } from "@/lib/admin/paths";
+import { publicImageUrl } from "@/lib/catalogue";
+import { collectionReferencePhoto } from "@/lib/nail-photography";
 import { AdminPageHeader, AdminSection, StatusPill } from "@/components/admin/ui/primitives";
 import {
-  AdminButton,
+  adminButtonClass,
   CheckboxField,
   Field,
   TextArea,
@@ -23,8 +27,6 @@ export const metadata: Metadata = {
   title: "Collection — Studio Control Center",
   robots: { index: false, follow: false },
 };
-
-const COVER_BUCKET_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")}/storage/v1/object/public/product-images`;
 
 /**
  * The collection editor.
@@ -45,6 +47,7 @@ export default async function AdminCollectionPage({
 }) {
   await requireAdmin("/admin/catalogue");
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const prisma = getPrisma();
   const collection = await prisma.collections.findUnique({
@@ -81,8 +84,10 @@ export default async function AdminCollectionPage({
     }),
   ]);
 
+  const coverUrl = publicImageUrl(collection.cover_image_path);
+  const reference = collectionReferencePhoto(collection.slug);
   const productCount = products.length;
-  const liveCount = products.filter((row) => row.is_active && row.archived_at === null).length;
+  const liveCount = collection.is_active && !collection.archived_at ? products.filter((row) => row.is_active && row.archived_at === null).length : 0;
 
   const status = collection.archived_at
     ? { label: "Archived", tone: "neutral" as const }
@@ -95,36 +100,40 @@ export default async function AdminCollectionPage({
       <AdminPageHeader
         back={{ href: "/admin/catalogue?tab=collections", label: "Collections" }}
         title={collection.title}
-        count={`/collections/${collection.slug} · ${liveCount} of ${productCount} product${productCount === 1 ? "" : "s"} live`}
+        count={`${liveCount} of ${productCount} product${productCount === 1 ? "" : "s"} live`}
         actions={
-          <Link href={`/collections/${collection.slug}?studio=1`}>
-            <AdminButton>
-              <Sparkles className="h-4 w-4" />
-              Edit in Studio
-            </AdminButton>
+          <Link href={`/collections/${collection.slug}?studio=1`} className={adminButtonClass()}>
+            <Sparkles className="size-4" aria-hidden="true" />
+            Edit on storefront
           </Link>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-4">
         <StatusPill tone={status.tone}>{status.label}</StatusPill>
         {!collection.is_active && !collection.archived_at && (
           <p className="text-[13px] text-muted-foreground">
             Not published — this collection and everything inside it are hidden from the storefront.
           </p>
         )}
+        <nav aria-label="Collection sections" className="flex w-full flex-wrap gap-2">
+          {[["products", "Products"], ["cover", "Cover photo"], ["details", "Details"]].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className={adminButtonClass("secondary", "sm")}>{label}</a>
+          ))}
+        </nav>
       </div>
 
       {/* ── Products ────────────────────────────────────────────────────── */}
       <AdminSection
+        id="products"
         title="Products in this collection"
         description="Customers browse these together. Order and visibility are managed per product."
         actions={
           <Link
-            href="/admin/catalogue"
+            href={`/admin/catalogue?collection=${collection.id}`}
             className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
           >
-            Manage all products
+            Manage these products
           </Link>
         }
       >
@@ -164,36 +173,37 @@ export default async function AdminCollectionPage({
 
       {/* ── Cover ───────────────────────────────────────────────────────── */}
       <AdminSection
+        id="cover"
         title="Cover photo"
         description="Shown on the collections index and when this collection is featured."
         divided
       >
-        {collection.cover_image_path ? (
+        {coverUrl || reference ? (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             {/* A 3:2 frame, which is the ratio the collections index shows a cover
                 in — so this preview is the crop a customer actually gets. */}
             <span className="relative aspect-[3/2] w-full max-w-[13.5rem] shrink-0 overflow-hidden rounded-md border border-border/70 bg-surface-subtle">
               {/* eslint-disable-next-line @next/next/no-img-element -- external Storage URL; next/image needs remotePatterns config */}
               <img
-                src={`${COVER_BUCKET_URL}/${collection.cover_image_path}`}
-                alt={`${collection.title} cover`}
+                src={coverUrl ?? reference?.url}
+                alt={coverUrl ? `${collection.title} cover` : reference?.alt ?? ""}
                 className="h-full w-full object-cover object-center"
               />
             </span>
             <div className="flex flex-col gap-3">
               <CollectionCoverUploader collectionId={collection.id} />
-              <form action={removeCollectionCoverAction}>
+              {coverUrl ? <form action={removeCollectionCoverAction}>
                 <input type="hidden" name="id" value={collection.id} />
-                <AdminButton type="submit" size="sm" variant="danger">
+                <AdminSubmit type="submit" size="sm" variant="danger">
                   Remove cover
-                </AdminButton>
-              </form>
+                </AdminSubmit>
+              </form> : <p className="text-sm text-muted-foreground">Using a reference photo until a cover is uploaded.</p>}
             </div>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-[13px] text-muted-foreground">
-              No cover yet — the collections index shows a placeholder frame without one.
+              Upload a photo that represents this collection.
             </p>
             <CollectionCoverUploader collectionId={collection.id} />
           </div>
@@ -201,15 +211,15 @@ export default async function AdminCollectionPage({
       </AdminSection>
 
       {/* ── Details ─────────────────────────────────────────────────────── */}
-      <AdminSection title="Details" divided>
+      <AdminSection id="details" title="Details" divided>
         <form action={updateCollectionAction} className="flex flex-col gap-5">
           <input type="hidden" name="id" value={collection.id} />
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Title" htmlFor="c-title">
+            <Field label="Collection name" htmlFor="c-title">
               <TextInput id="c-title" name="title" defaultValue={collection.title} required />
             </Field>
-            <Field label="Tag" htmlFor="c-tag" optional hint="A short badge, e.g. “Seasonal Edit”.">
+            <Field label="Badge" htmlFor="c-tag" optional hint="A short badge, e.g. “Seasonal Edit”.">
               <TextInput id="c-tag" name="tag" defaultValue={collection.tag ?? ""} />
             </Field>
           </div>
@@ -229,7 +239,7 @@ export default async function AdminCollectionPage({
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field
-              label="Web address"
+              label="Collection URL ending"
               htmlFor="c-slug"
               hint="Changing this breaks any existing link to the collection."
             >
@@ -261,9 +271,9 @@ export default async function AdminCollectionPage({
           </div>
 
           <div>
-            <AdminButton type="submit" variant="primary">
+            <AdminSubmit type="submit" variant="primary">
               Save collection
-            </AdminButton>
+            </AdminSubmit>
           </div>
         </form>
       </AdminSection>

@@ -99,6 +99,9 @@ export interface CatalogueProduct {
   name: string;
   descriptor: string;
   price: string;
+  priceMinor?: number | null;
+  featured?: boolean;
+  createdAt?: string;
   tag?: string;
   collectionSlug: string;
   collectionName: string;
@@ -138,6 +141,8 @@ export interface ProductRow {
   included: string[];
   price_minor: number | null;
   currency: string | null;
+  featured?: boolean;
+  created_at?: Date;
   /**
    * Null when the product is not assigned to a collection — a state the admin
    * can create now that `collection_id` is nullable, and one the storefront has
@@ -258,6 +263,9 @@ export function toProductView(
     name: row.name,
     descriptor: row.descriptor,
     price: formatPrice(row.price_minor),
+    priceMinor: row.price_minor,
+    featured: row.featured,
+    createdAt: row.created_at?.toISOString(),
     ...(row.tag === null ? {} : { tag: row.tag }),
     // An unassigned product has no collection to name or link to. Empty strings
     // rather than null keep the `string` shape every consumer already expects;
@@ -317,6 +325,6 @@ export function relatedProducts(
 
   return products
     .filter((product) => product.slug !== currentSlug)
-    .sort((a) => (a.collectionSlug === current.collectionSlug ? -1 : 1))
+    .sort((a, b) => Number(b.collectionSlug === current.collectionSlug) - Number(a.collectionSlug === current.collectionSlug))
     .slice(0, limit);
 }

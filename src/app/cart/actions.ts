@@ -1,17 +1,15 @@
 "use server";
 
 import { createOrderFromCart, type CreateOrderResult } from "@/lib/order-server";
-import { isValidOrderToken } from "@/lib/order-validation";
+import { isValidOrderToken, validateCheckoutContact } from "@/lib/order-validation";
 import { getPrisma } from "@/lib/prisma/db";
 import { guardRateLimit } from "@/lib/security/rate-limit-guard";
 
 /**
  * Places an order from the cart.
  *
- * Accepts only what the cart actually holds — product identity, selected
- * options and quantity — plus a client-minted idempotency token. Prices,
- * currency and totals are computed from the catalogue inside
- * `createOrderFromCart`; anything price-shaped sent by the browser is ignored.
+ * The studio follows up using the supplied contact and delivery details.
+ * Prices, currency and totals are computed from the catalogue.
  */
 
 export type PlaceOrderResult = CreateOrderResult;
@@ -35,10 +33,20 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
     };
   }
 
+  const contact = validateCheckoutContact(input.contact);
+  if (!contact.ok) {
+    return {
+      ok: false,
+      code: "invalid_input",
+      message: "Please check your contact and delivery details.",
+      fieldErrors: contact.fieldErrors,
+    };
+  }
+
   try {
     // One transaction, so an order never exists without its items.
     return await getPrisma().$transaction((tx) =>
-      createOrderFromCart(tx, input.items, orderToken),
+      createOrderFromCart(tx, input.items, orderToken, contact.contact),
     );
   } catch {
     return {

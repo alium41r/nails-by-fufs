@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState, useTransition } from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImageOff, Search } from "lucide-react";
+import { ImageOff, Pencil, Search } from "lucide-react";
 
 import {
   archiveProduct,
@@ -12,7 +13,6 @@ import {
   reorderProducts,
   restoreProduct,
 } from "@/app/admin/catalogue-lifecycle-actions";
-import { CatalogueCreateProduct } from "./CatalogueCreate";
 import {
   AdminEmptyState,
   AdminToolbar,
@@ -28,7 +28,9 @@ import {
   adminButtonClass,
 } from "@/components/admin/ui/controls";
 import { cn } from "@/lib/utils";
-import type { CatalogueFilter, CatalogueProductRow, CatalogueSort } from "@/app/admin/catalogue/page";
+import { publicImageUrl } from "@/lib/catalogue";
+import { productReferencePhoto } from "@/lib/nail-photography";
+import type { CatalogueFilter, CatalogueMissing, CatalogueProductRow, CatalogueSort } from "@/app/admin/catalogue/page";
 
 /**
  * The product list.
@@ -63,16 +65,15 @@ export interface CatalogueProductsProps {
   collections: { id: string; title: string }[];
   /** Media tab: the same list, but each row leads with its specific gap. */
   attentionOnly?: boolean;
-  missing?: string;
+  missing?: CatalogueMissing;
 }
 
 /** The one status a row shows, with the tone it deserves. */
 function primaryStatus(row: CatalogueProductRow): { label: string; tone: StatusTone } {
   if (row.archived) return { label: "Archived", tone: "neutral" };
-  if (row.issues.includes("No price")) return { label: "No price", tone: "critical" };
+  if (row.issues.includes("No price")) return { label: "Price on request", tone: "attention" };
   if (row.issues.includes("Collection hidden")) return { label: "Hidden", tone: "attention" };
   if (row.issues.includes("No photo")) return { label: "No photo", tone: "attention" };
-  if (row.issues.includes("No collection")) return { label: "Unsorted", tone: "attention" };
   if (!row.isActive) return { label: "Draft", tone: "neutral" };
   return { label: "Live", tone: "positive" };
 }
@@ -86,13 +87,13 @@ export function CatalogueProducts({
   collection,
   collections,
   attentionOnly = false,
+  missing = "all",
 }: CatalogueProductsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; message: string } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [assignTo, setAssignTo] = useState("");
-  const [creating, setCreating] = useState(false);
 
   // Local order so a drag is reflected immediately, tagged with the server list it
   // came from. When the server hands back a different list the tag stops matching
@@ -113,7 +114,7 @@ export function CatalogueProducts({
   }, [products, localOrder]);
 
   const orderDirty = localOrder !== null && localOrder.join(",") !== serverOrderKey;
-  const canReorder = sort === "order" && filter !== "archived" && !query && !collection && !attentionOnly;
+  const canReorder = sort === "order" && filter === "all" && !query && !collection && !attentionOnly;
 
   const run = (
     operation: () => Promise<{ ok: boolean; message?: string; error?: string }>,
@@ -169,6 +170,8 @@ export function CatalogueProducts({
   /** Preserves the current view when changing one of its parameters. */
   const hrefFor = (patch: Record<string, string>) => {
     const search = new URLSearchParams();
+    if (attentionOnly) search.set("tab", "media");
+    if (missing !== "all") search.set("missing", missing);
     if (query) search.set("q", query);
     if (filter !== "all") search.set("filter", filter);
     if (sort !== "order") search.set("sort", sort);
@@ -200,27 +203,12 @@ export function CatalogueProducts({
         </p>
       )}
 
-      {/*
-        The attention banner appears only when there is genuinely something to fix
-        and the owner is not already looking at it. It is a single line, not a wall.
-      */}
-      {counts.attention > 0 && filter !== "attention" && !attentionOnly && (
-        <Link
-          href={hrefFor({ filter: "attention", tab: "" })}
-          className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900 transition-colors hover:bg-amber-100/70 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
-        >
-          <span>
-            <strong className="font-medium">{counts.attention}</strong>{" "}
-            {counts.attention === 1 ? "product needs" : "products need"} attention before they can sell.
-          </span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      )}
-
       <AdminToolbar
         activeFilterCount={activeFilterCount}
         search={
-          <form action="/admin/catalogue" className="flex items-center gap-2">
+          <Form action="/admin/catalogue" className="flex items-center gap-2">
+            {attentionOnly && <input type="hidden" name="tab" value="media" />}
+            {missing !== "all" && <input type="hidden" name="missing" value={missing} />}
             {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
             {sort !== "order" && <input type="hidden" name="sort" value={sort} />}
             {collection && <input type="hidden" name="collection" value={collection} />}
@@ -238,6 +226,7 @@ export function CatalogueProducts({
                 className="pl-9"
               />
             </div>
+            <AdminButton type="submit" size="sm">Search</AdminButton>
             {query && (
               <Link
                 href={hrefFor({ q: "" })}
@@ -246,10 +235,12 @@ export function CatalogueProducts({
                 Clear
               </Link>
             )}
-          </form>
+          </Form>
         }
         filters={
-          <form action="/admin/catalogue" className="flex flex-col gap-4">
+          <Form action="/admin/catalogue" className="flex flex-col gap-4">
+            {attentionOnly && <input type="hidden" name="tab" value="media" />}
+            {missing !== "all" && <input type="hidden" name="missing" value={missing} />}
             {query && <input type="hidden" name="q" value={query} />}
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] font-medium text-foreground">Collection</span>
@@ -268,7 +259,7 @@ export function CatalogueProducts({
               <Select name="sort" defaultValue={sort}>
                 <option value="order">Catalogue order</option>
                 <option value="name">Name</option>
-                <option value="price">Sellable first</option>
+                <option value="price">Price, low to high</option>
                 <option value="updated">Recently changed</option>
               </Select>
             </label>
@@ -278,53 +269,60 @@ export function CatalogueProducts({
                 Apply
               </AdminButton>
               <Link
-                href="/admin/catalogue"
-                className={cn(adminButtonClass("ghost", "sm"))}
+                href={attentionOnly ? "/admin/catalogue?tab=media" : "/admin/catalogue"}
+                className={adminButtonClass("ghost", "sm")}
               >
                 Reset
               </Link>
             </div>
-          </form>
-        }
-        primaryAction={
-          <AdminButton variant="primary" onClick={() => setCreating(true)}>
-            Add product
-          </AdminButton>
+          </Form>
         }
       />
 
-      {creating && <CatalogueCreateProduct onClose={() => setCreating(false)} collections={collections} />}
-
-      {/* View filters, each with its own count so the state is legible at a glance.
-          A single swipeable strip on a phone — five labelled chips with counts do
-          not fit one line at 320px, and wrapping them onto two ragged lines makes
-          the counts harder to compare. From `sm` up they wrap normally. */}
-      <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-        {(
-          [
+      <nav aria-label={attentionOnly ? "Product checks" : "Product status"} className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1.5">
+        {attentionOnly ? (
+          ([
+            ["all", "All checks"],
+            ["photo", "Missing photos"],
+            ["price", "Missing prices"],
+            ["visibility", "Collection hidden"],
+          ] as const).map(([value, label]) => (
+            <Link
+              key={value}
+              href={hrefFor({ missing: value === "all" ? "" : value })}
+              aria-current={missing === value ? "page" : undefined}
+              className={cn("rounded-lg px-3 py-2 text-sm font-medium transition-colors", missing === value ? "bg-accent-subtle text-foreground" : "text-muted-foreground hover:bg-surface-subtle")}
+            >
+              {label}
+            </Link>
+          ))
+        ) : (
+          ([
             ["all", "All"],
-            ["published", "Live"],
+            ["published", "Published"],
             ["draft", "Drafts"],
             ["attention", "Needs attention"],
             ["archived", "Archived"],
-          ] as const
-        ).map(([value, label]) => (
-          <Link
-            key={value}
-            href={hrefFor({ filter: value === "all" ? "" : value })}
-            aria-current={filter === value ? "page" : undefined}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[13px] transition-colors sm:py-1.5",
-              filter === value
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
-            )}
-          >
-            {label}
-            <span className="text-[11px] tabular-nums opacity-70">{counts[value]}</span>
-          </Link>
-        ))}
-      </div>
+          ] as const).map(([value, label]) => (
+            <Link
+              key={value}
+              href={hrefFor({ filter: value === "all" ? "" : value })}
+              aria-current={filter === value ? "page" : undefined}
+              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors", filter === value ? "bg-accent-subtle text-foreground" : "text-muted-foreground hover:bg-surface-subtle")}
+            >
+              {label}
+              <span className="text-xs tabular-nums text-muted-foreground">{counts[value]}</span>
+            </Link>
+          ))
+        )}
+      </nav>
+
+      {attentionOnly && filter === "published" && (
+        <p className="text-sm text-muted-foreground">
+          Showing published products.{" "}
+          <Link href={hrefFor({ filter: "" })} className="font-medium text-accent underline underline-offset-2">Include drafts</Link>
+        </p>
+      )}
 
       {/* Bulk actions exist only once something is selected.
 
@@ -477,35 +475,25 @@ export function CatalogueProducts({
       {orderedProducts.length === 0 ? (
         <AdminEmptyState
           title={
-            attentionOnly
-              ? "Nothing is missing"
-              : query
-                ? "No products match that search"
-                : filter === "archived"
-                  ? "Nothing archived"
-                  : "No products yet"
+            query || collection ? "No products match" : attentionOnly ? "No products need this check" : filter === "archived" ? "Nothing archived" : "No products in this view"
           }
           description={
-            attentionOnly
-              ? "Every product in the working catalogue has a price, a photo and a visible collection."
-              : query
-                ? "Try a different name, or clear the search."
-                : filter === "archived"
-                  ? "Archived products are hidden from the storefront but kept here, and can be restored at any time."
-                  : "Add your first set to start building the catalogue."
+            query || collection ? "Try a different search or reset your filters." : attentionOnly ? "Choose another check to review the rest of the catalogue." : filter === "archived" ? "Archived products can be restored as drafts." : "Add a new set or switch to another product view."
           }
           action={
             !query && filter !== "archived" && !attentionOnly ? (
-              <AdminButton variant="primary" onClick={() => setCreating(true)}>
-                Add product
-              </AdminButton>
+              <Link href="/admin/products/new" className={adminButtonClass("primary")}>Add product</Link>
             ) : null
           }
         />
       ) : (
         <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-surface [&>li:first-child]:rounded-t-lg [&>li:last-child]:rounded-b-lg">
           {orderedProducts.map((row) => {
-            const status = primaryStatus(row);
+            const reference = productReferencePhoto(row.slug);
+            const imageUrl = publicImageUrl(row.imagePath) ?? reference?.url;
+            const status = attentionOnly && missing !== "all"
+              ? { label: { photo: reference ? "Reference photo" : "No photo", price: "Price on request", visibility: "Collection hidden" }[missing], tone: "attention" as const }
+              : primaryStatus(row);
             const isSelected = selected.includes(row.id);
             return (
               <li
@@ -555,10 +543,10 @@ export function CatalogueProducts({
                   tabIndex={-1}
                   aria-hidden="true"
                 >
-                  {row.imagePath ? (
+                  {imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- external Storage URL; next/image needs remotePatterns config
                     <img
-                      src={`${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")}/storage/v1/object/public/product-images/${row.imagePath}`}
+                      src={imageUrl}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover object-center"
@@ -591,7 +579,7 @@ export function CatalogueProducts({
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <Link
-                      href={`/admin/products/${row.id}`}
+                      href={`/admin/products/${row.id}${attentionOnly && missing !== "all" ? { photo: "#photos", price: "#price", visibility: "#details" }[missing] : ""}`}
                       className="min-w-0 truncate text-sm font-medium text-foreground transition-colors hover:text-accent"
                     >
                       {row.name}
@@ -632,18 +620,26 @@ export function CatalogueProducts({
                   </span>
                 </div>
 
+                <Link
+                  href={`/admin/products/${row.id}${attentionOnly && missing !== "all" ? { photo: "#photos", price: "#price", visibility: "#details" }[missing] : ""}`}
+                  aria-label={`Edit ${row.name}`}
+                  className={cn(adminButtonClass("ghost", "sm"), "hidden sm:inline-flex")}
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                  Edit
+                </Link>
                 <RowActionsMenu label={`Actions for ${row.name}`}>
                   <Link
                     href={`/admin/products/${row.id}`}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-surface-subtle"
                   >
-                    Manage details
+                    Edit product
                   </Link>
                   <Link
                     href={`/product/${row.slug}?studio=1`}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-accent transition-colors hover:bg-accent-subtle"
                   >
-                    Edit in Studio
+                    Edit on storefront
                   </Link>
 
                   {/*
@@ -714,10 +710,7 @@ export function CatalogueProducts({
 
       {orderedProducts.length > 0 && canReorder && (
         <p className="text-xs text-muted-foreground">
-          Drag a row to reorder, or use <span className="font-medium">Move up</span> /{" "}
-          <span className="font-medium">Move down</span> in a row&rsquo;s menu — dragging needs a
-          mouse, so the menu is the way to do it on a touch screen. The order here is the order
-          customers see.
+          Drag a row or use Move up and Move down in its menu to change the shop order.
         </p>
       )}
     </div>

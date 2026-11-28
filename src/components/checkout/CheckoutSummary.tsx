@@ -3,11 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ShoppingBag } from "lucide-react";
-import type { CartItem } from "@/providers/CartProvider";
+import type { CartLine } from "@/lib/cart-view";
+import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { cn } from "@/lib/utils";
 
 interface CheckoutSummaryProps {
-  items: CartItem[];
+  items: CartLine[];
   totalItems: number;
   /** Display-only total string. The authoritative total is computed server-side. */
   total: string;
@@ -28,7 +29,7 @@ export function CheckoutSummary({ items, totalItems, total, className }: Checkou
 
   return (
     <section
-      aria-labelledby="checkout-summary-heading"
+      aria-label="Order summary"
       className={cn("bg-surface border border-border rounded-xs", className)}
     >
       {/* Mobile disclosure bar */}
@@ -80,11 +81,7 @@ export function CheckoutSummary({ items, totalItems, total, className }: Checkou
             <li key={item.id} className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
               {/* Compact thumbnail with quantity badge */}
               <div className="relative w-16 shrink-0">
-                <div className="aspect-[4/5] bg-surface-subtle border border-border/80 rounded-xs flex items-center justify-center">
-                  <span className="font-display font-light text-2xl text-foreground/60" aria-hidden="true">
-                    {item.name.charAt(0)}
-                  </span>
-                </div>
+                <ImagePlaceholder src={item.photoUrl} alt="" ratio="portrait" sizes="64px" label={item.name.charAt(0)} />
                 <span className="absolute -top-2 -right-2 h-5 min-w-5 px-1 rounded-full bg-foreground text-background text-[10px] font-mono font-medium flex items-center justify-center">
                   <span className="sr-only">Quantity </span>
                   {item.quantity}
@@ -99,8 +96,8 @@ export function CheckoutSummary({ items, totalItems, total, className }: Checkou
               </div>
 
               <div className="shrink-0 flex flex-col items-end gap-0.5">
-                <span className="font-mono text-sm text-foreground font-medium">{item.price}</span>
-                {item.quantity > 1 && (
+                <span className="text-sm text-foreground font-medium text-right">{item.price}</span>
+                {item.quantity > 1 && item.price.startsWith("PKR ") && (
                   <span className="text-[10px] text-muted-foreground font-mono">each</span>
                 )}
               </div>
@@ -115,11 +112,11 @@ export function CheckoutSummary({ items, totalItems, total, className }: Checkou
             <span className="font-mono text-foreground font-medium">{totalItems}</span>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-foreground uppercase tracking-wider text-xs font-medium">Total</span>
+            <span className="text-foreground uppercase tracking-wider text-xs font-medium">Set subtotal</span>
             <span className="font-mono text-lg text-foreground font-semibold">{total}</span>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed font-sans">
-            Final pricing is confirmed when your order is placed.
+            The studio will confirm the total, including delivery.
           </p>
         </div>
 

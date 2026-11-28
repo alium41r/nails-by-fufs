@@ -43,6 +43,16 @@ import pg from "pg";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SEED = join(root, "supabase/migrations/20261005120100_site_content.sql");
+const COPY_REFRESH = join(root, "supabase/migrations/20261128100200_refresh_storefront_copy.sql");
+
+function replaceSeedText(value, before, after) {
+  if (typeof value === "string") return value === before ? after : value;
+  if (Array.isArray(value)) return value.map((item) => replaceSeedText(item, before, after));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceSeedText(item, before, after)]));
+  }
+  return value;
+}
 
 /**
  * Order-independent deep equality.
@@ -99,6 +109,19 @@ function readSeed() {
     rows.set(match[1], JSON.parse(match[2].split("''").join("'")));
   }
   if (rows.size === 0) throw new Error(`no seed rows parsed from ${SEED}`);
+
+  const refresh = readFileSync(COPY_REFRESH, "utf8");
+  const copyTuple = /^\s*\('((?:[^']|'')*)',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'\)/gm;
+  for (const match of refresh.matchAll(copyTuple)) {
+    const [key, before, after] = match.slice(1).map((wording) => wording.replaceAll("''", "'"));
+    if (!rows.has(key)) continue;
+    const previous = rows.get(key);
+    const revised = replaceSeedText(previous, before, after);
+    if (key.startsWith("page.policy.") && !sameJson(previous, revised) && revised.lastUpdated === "4 October 2026") {
+      revised.lastUpdated = "28 November 2026";
+    }
+    rows.set(key, revised);
+  }
   return rows;
 }
 

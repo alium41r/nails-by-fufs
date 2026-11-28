@@ -6,30 +6,10 @@ import { useRouter } from "next/navigation";
 import { createCollection, createProduct } from "@/app/admin/catalogue-lifecycle-actions";
 import { AdminButton, Field, Select, TextInput } from "@/components/admin/ui/controls";
 
-/**
- * The create product / create collection forms.
- *
- * Revealed on demand rather than occupying permanent space in the toolbar, and
- * deliberately asking for almost nothing: a name, and optionally a collection.
- * Everything else is on the item's own screen, and the row is created
- * **unpublished**, so a half-filled draft can never reach the storefront.
- *
- * These return a structured result instead of redirecting only on failure — on
- * success the owner is taken straight to the new item, because the next thing they
- * want is to fill the rest of it in.
- */
 export function CatalogueCreateProduct({
   collections,
-  onClose,
 }: {
   collections: { id: string; title: string }[];
-  /**
-   * Provided when the form is revealed inline (the catalogue toolbar), where it
-   * collapses again. Absent on the dedicated `/admin/products/new` page, where
-   * there is nothing to collapse and the header's back link does that job — a
-   * no-op handler could not be passed across the Server/Client boundary anyway.
-   */
-  onClose?: () => void;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -59,28 +39,14 @@ export function CatalogueCreateProduct({
       onSubmit={submit}
       className="flex flex-col gap-4 rounded-lg border border-accent/40 bg-surface p-5"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-medium text-foreground">New product</h2>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-
       <Field label="Product name" htmlFor="new-product-name">
         <TextInput
           id="new-product-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
-          autoFocus
           maxLength={200}
-          placeholder="e.g. Pearl Glaze"
+          placeholder="Pearl Glaze"
         />
       </Field>
 
@@ -109,7 +75,6 @@ export function CatalogueCreateProduct({
         <AdminButton type="submit" variant="primary" disabled={pending || name.trim().length === 0}>
           {pending ? "Creating…" : "Create product"}
         </AdminButton>
-        <p className="text-xs text-muted-foreground">Created as a draft.</p>
       </div>
     </form>
   );
@@ -182,7 +147,6 @@ export function CatalogueCreateCollection({ onClose }: { onClose: () => void }) 
         <AdminButton type="submit" variant="primary" disabled={pending || title.trim().length === 0}>
           {pending ? "Creating…" : "Create collection"}
         </AdminButton>
-        <p className="text-xs text-muted-foreground">Created as a draft.</p>
       </div>
     </form>
   );

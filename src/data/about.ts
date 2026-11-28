@@ -7,21 +7,17 @@ export const aboutHero = {
   eyebrow: "Behind the Studio",
   title: "Made by Fufs.",
   description:
-    "An independent nail studio creating thoughtful, handcrafted press-on sets designed for personal expression and gentle wear.",
-  imagePlaceholder: {
-    label: "Fatima • Studio Portrait",
-    sublabel: "4:5 • ARTIST ARCHIVE",
-    alt: "Fatima, independent artist behind Nails by Fufs",
-  },
+    "Fatima makes press-on nails by hand in Lahore, from everyday neutrals to one-off custom sets.",
+
 };
 
 export const aboutStory = {
   eyebrow: "The Studio Story",
-  title: "A personal approach to nail artistry.",
+  title: "Inside the studio.",
   paragraphs: [
-    "Nails by Fufs began from a love for intentional nail design and the freedom of wearing salon-aesthetic nails on your own schedule.",
-    "Every set is individually shaped, painted, and finished in small studio batches. Rather than mass-produced tips, each piece is crafted with attention to clean edges, natural cuticle curves, and durable finishes.",
-    "Whether you're looking for an understated everyday glaze or a bold bespoke concept for a special occasion, our sets are made to feel personal, comfortable, and reusable.",
+    "Nails by Fufs started with a simple idea: wear the nails you love whenever you want.",
+    "Fatima shapes, paints and finishes each set by hand in small batches.",
+    "Choose a design from the shop, or share an idea for a set of your own.",
   ],
 };
 
@@ -42,12 +38,6 @@ export const aboutPhilosophy: AboutSectionPoint[] = [
       "Designed for damage-free wear with easy warm water removal and reusable presentation storage.",
   },
 ];
-
-export const studioVisual = {
-  label: "Studio Workspace & Detail",
-  sublabel: "16:9 • WORKSPACE ARCHIVE",
-  alt: "Close-up of studio workspace, detail brushes, and nail art finishes",
-};
 
 export const aboutCta = {
   eyebrow: "Explore the Work",

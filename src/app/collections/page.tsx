@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { collectionReferencePhoto } from "@/lib/nail-photography";
 import { StudioBoundary } from "@/components/studio/StudioBoundary";
 import { StudioCardFrame } from "@/components/studio/StudioCardFrame";
 import { StudioCollectionText } from "@/components/studio/StudioText";
@@ -108,9 +109,10 @@ export default async function CollectionsPage() {
                     >
                       <ImagePlaceholder
                         ratio="wide"
-                        src={featuredCollection.coverImageUrl}
-                        label={featuredCollection.imagePlaceholder.label}
-                        sublabel={featuredCollection.imagePlaceholder.sublabel}
+                        src={featuredCollection.coverImageUrl ?? collectionReferencePhoto(featuredCollection.slug)?.url}
+                        alt=""
+                        label={featuredCollection.title}
+                        sizes="(max-width: 1023px) 94vw, 48vw"
                         interactive
                         className="w-full max-h-[520px] shadow-xs"
                       />
@@ -159,9 +161,10 @@ export default async function CollectionsPage() {
                             <div className="relative w-full overflow-hidden bg-surface-subtle">
                               <ImagePlaceholder
                                 ratio={imageRatio}
-                                src={col.coverImageUrl}
-                                label={col.imagePlaceholder.label}
-                                sublabel={col.imagePlaceholder.sublabel}
+                                src={col.coverImageUrl ?? collectionReferencePhoto(col.slug)?.url}
+                                alt=""
+                                label={col.title}
+                                sizes="(max-width: 1023px) 94vw, 52vw"
                                 interactive
                                 className="w-full shadow-xs"
                               />

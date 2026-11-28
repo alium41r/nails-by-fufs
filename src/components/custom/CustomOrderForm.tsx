@@ -29,6 +29,7 @@ export function CustomOrderForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [attachedCount, setAttachedCount] = useState(0);
+  const submissionTokenRef = useRef<string | null>(null);
 
   // Upload targets are minted once by the server for the current selection. A
   // retry reuses them, so files that already uploaded are not sent again and a
@@ -83,7 +84,8 @@ export function CustomOrderForm() {
     setSubmitError(null);
 
     try {
-      let submissionToken: string | undefined;
+      submissionTokenRef.current ??= crypto.randomUUID();
+      let submissionToken = submissionTokenRef.current;
 
       if (referenceImages.length > 0) {
         const files = referenceImages
@@ -177,6 +179,7 @@ export function CustomOrderForm() {
     setIsSubmitting(false);
     setSubmitError(null);
     setAttachedCount(0);
+    submissionTokenRef.current = null;
     uploadSessionRef.current = null;
   };
 
@@ -188,20 +191,18 @@ export function CustomOrderForm() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="eyebrow text-accent tracking-[0.2em]">Inspiration Received</span>
+          <span className="eyebrow text-accent tracking-[0.2em]">Request received</span>
           <h2 className="font-display font-light text-3xl sm:text-4xl text-foreground tracking-tight">
             Thank you, {formData.name}
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed font-sans max-w-md">
-            Your custom set concept has been captured. Fatima will review your design ideas, shape preferences, and attached references.
+            Fatima will review your design and email you to confirm the details, timing and price.
           </p>
         </div>
 
-        {/* Prototype Submission Summary Card */}
         <div className="w-full bg-surface-subtle border border-border p-5 text-left flex flex-col gap-3 text-xs font-sans">
           <div className="flex items-center justify-between border-b border-border/80 pb-2">
-            <span className="eyebrow text-accent">Design Summary Preview</span>
-            <span className="text-[10px] font-mono text-muted-foreground">Received by the Studio</span>
+            <span className="eyebrow text-accent">Your request</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-muted-foreground">
@@ -278,8 +279,7 @@ export function CustomOrderForm() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-2">
           <Input
             id="custom-name"
-            label="Your Name *"
-            placeholder="e.g. Fatima / Sarah"
+            label="Full name"
             required
             value={formData.name}
             error={errors.name}
@@ -289,8 +289,7 @@ export function CustomOrderForm() {
           <Input
             id="custom-email"
             type="email"
-            label="Email Address *"
-            placeholder="name@example.com"
+            label="Email"
             required
             value={formData.email}
             error={errors.email}
@@ -301,7 +300,7 @@ export function CustomOrderForm() {
         <div className="pt-1">
           <Input
             id="custom-instagram"
-            label="Instagram Handle or Preferred Contact (Optional)"
+            label="Instagram or another contact (optional)"
             placeholder="@yourhandle"
             helperText="Helpful if you'd like to chat via Instagram direct messages."
             value={formData.instagram}
@@ -391,8 +390,8 @@ export function CustomOrderForm() {
         {/* Color Palette Preferences */}
         <Input
           id="custom-color-palette"
-          label="Preferred Colours or Tones (Optional)"
-          placeholder="e.g. Deep cherry burgundy, sheer milky cream, chrome accents"
+          label="Colours (optional)"
+          placeholder="e.g. Burgundy and pale pink"
           value={formData.colorPalette}
           onChange={(e) => handleInputChange("colorPalette", e.target.value)}
         />
@@ -400,10 +399,10 @@ export function CustomOrderForm() {
         {/* Concept Description */}
         <Textarea
           id="custom-concept"
-          label="Design Description & Vibe *"
+          label="Describe your design"
           rows={4}
           required
-          placeholder="Tell Fufs what you are imagining. Describe the mood, aesthetic, theme, event details, or specific artistic elements you love."
+          placeholder="e.g. Short almond nails with a sheer pink base and fine red tips."
           value={formData.conceptDescription}
           error={errors.conceptDescription}
           onChange={(e) => handleInputChange("conceptDescription", e.target.value)}
@@ -431,7 +430,7 @@ export function CustomOrderForm() {
           <ReferenceUploader
             images={referenceImages}
             onChange={handleReferenceChange}
-            maxFiles={6}
+            disabled={isSubmitting}
           />
         </div>
       </section>
@@ -511,7 +510,7 @@ export function CustomOrderForm() {
           <div className="p-4 bg-surface-subtle border border-border flex flex-col gap-2">
             <Input
               id="custom-measurements"
-              label="Millimeter Measurements"
+              label="Measurements in mm"
               placeholder="e.g. Left: 15/11/12/11/9 mm, Right: 15/11/12/11/9 mm"
               value={formData.customMeasurements}
               onChange={(e) => handleInputChange("customMeasurements", e.target.value)}
@@ -523,16 +522,16 @@ export function CustomOrderForm() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-2">
           <Input
             id="custom-date"
-            label="Needed by Date or Event (Optional)"
-            placeholder="e.g. Oct 24 / Wedding weekend"
+            label="Date needed (optional)"
+            placeholder="e.g. 24 October"
             value={formData.eventDate}
             onChange={(e) => handleInputChange("eventDate", e.target.value)}
           />
 
           <Input
             id="custom-budget"
-            label="Budget Guidance (Optional)"
-            placeholder="e.g. Standard custom tier / Open"
+            label="Budget in PKR (optional)"
+            placeholder="e.g. PKR 3,500"
             value={formData.budgetGuidance}
             onChange={(e) => handleInputChange("budgetGuidance", e.target.value)}
           />
@@ -540,7 +539,7 @@ export function CustomOrderForm() {
 
         <Textarea
           id="custom-notes"
-          label="Any Additional Notes or Questions (Optional)"
+          label="Anything else? (optional)"
           rows={2}
           placeholder="Anything else you'd like Fatima to keep in mind..."
           value={formData.additionalNotes}

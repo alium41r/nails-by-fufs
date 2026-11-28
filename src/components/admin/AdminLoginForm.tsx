@@ -4,14 +4,15 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { AdminButton, Field, TextInput } from "@/components/admin/ui/controls";
+import { adminReturnPath } from "@/lib/admin/return-path";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 const ERROR_COPY: Record<string, string> = {
   not_admin:
-    "That account is not on the studio's admin allowlist, so it cannot open the admin area.",
+    "This account does not have access. Sign in with your studio admin account.",
   not_configured:
-    "Admin sign-in is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and ADMIN_EMAILS, then reload.",
-  auth: "Those credentials were not accepted.",
+    "Studio sign-in is unavailable right now.",
+  auth: "Check your email and password and try again.",
 };
 
 export function AdminLoginForm() {
@@ -38,6 +39,7 @@ export function AdminLoginForm() {
       if (signInError) {
         // Deliberately generic: never reveal whether the account exists.
         setError(ERROR_COPY.auth);
+        setIsSubmitting(false);
         return;
       }
 
@@ -55,24 +57,23 @@ export function AdminLoginForm() {
        * every server component in the admin tree has to be re-rendered with the
        * session that now exists.
        */
-      const target = next.startsWith("/admin") ? next : "/admin";
+      const target = adminReturnPath(next);
       window.location.replace(target);
     } catch {
       setError(ERROR_COPY.not_configured);
-    } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <Field label="Email" htmlFor="admin-email">
         <TextInput
           id="admin-email"
           type="email"
           autoComplete="username"
+          autoCapitalize="none"
           required
-          autoFocus
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />

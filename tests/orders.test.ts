@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { INITIAL_CHECKOUT_STATE } from "@/data/checkout";
 import {
   MAX_LINE_ITEMS,
   MAX_QUANTITY_PER_LINE,
@@ -8,6 +9,7 @@ import {
   formatMinorUnits,
   isValidCurrency,
   isValidOrderToken,
+  validateCheckoutContact,
   validateOrderLines,
 } from "@/lib/order-validation";
 
@@ -104,12 +106,53 @@ describe("validateOrderLines", () => {
     ]);
   });
 
+  it("treats upper- and lower-case product UUIDs as the same product", () => {
+    const uuid = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    expect(validateOrderLines([
+      line({ productId: uuid }),
+      line({ productId: uuid.toUpperCase() }),
+    ])).toMatchObject({ ok: true, lines: [{ productId: uuid, quantity: 2 }] });
+  });
+
   it("bounds how many lines one order may contain", () => {
     const many = Array.from({ length: MAX_LINE_ITEMS + 1 }, (_, index) =>
       line({ productId: `${String(index).padStart(8, "0")}-1111-4111-8111-111111111111` }),
     );
     expect(validateOrderLines(many)).toMatchObject({ ok: false, code: "invalid_input" });
     expect(validateOrderLines(many.slice(0, MAX_LINE_ITEMS)).ok).toBe(true);
+  });
+});
+
+describe("submitted checkout details", () => {
+  const valid = {
+    ...INITIAL_CHECKOUT_STATE,
+    fullName: " Shopper ",
+    email: "shopper@example.com",
+    phone: "0300 000 0000",
+    country: "Pakistan",
+    addressLine1: "Street 1",
+    city: "Lahore",
+  };
+
+  it("keeps trimmed checkout fields and ignores unrelated input", () => {
+    const result = validateCheckoutContact({ ...valid, price: 0 });
+    expect(result).toEqual({ ok: true, contact: { ...valid, fullName: "Shopper" } });
+  });
+
+  it("returns field errors for missing, malformed, or oversized details", () => {
+    expect(validateCheckoutContact({
+      ...valid,
+      fullName: {},
+      email: "invalid",
+      deliveryNotes: "x".repeat(501),
+    })).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        fullName: expect.any(String),
+        email: expect.any(String),
+        deliveryNotes: expect.any(String),
+      },
+    });
   });
 });
 

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useSyncExternalStore, useMemo, useCallback } from "react";
 import type { CatalogueProduct } from "@/lib/catalogue";
-import { SIZE_LABELS, SIZE_IDS, MAX_QUANTITY_PER_LINE, MAX_LINE_ITEMS } from "@/lib/order-validation";
+import { SIZE_LABELS, SIZE_IDS, ORDER_LENGTHS, MAX_QUANTITY_PER_LINE, MAX_LINE_ITEMS, type OrderLength } from "@/lib/order-validation";
 import { pricePlaceholder } from "@/lib/currency";
 
 export interface CartItem {
@@ -27,11 +27,11 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   totalItems: number;
-  subtotalPlaceholder: string;
-  addItem: (product: CatalogueProduct, size: string, length: string, quantity?: number) => void;
+  hydrated: boolean;
+  addItem: (product: CatalogueProduct, size: string, length: string, quantity?: number) => boolean;
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, newQuantity: number) => void;
-  clearCart: () => void;
+  removeOrderedItems: (ordered: CartItem[]) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -73,12 +73,14 @@ function sanitizeStoredItems(raw: unknown[]): CartItem[] {
       typeof item.productId !== "string" ||
       typeof item.productSlug !== "string" ||
       typeof item.name !== "string" ||
-      typeof item.length !== "string" ||
+      !ORDER_LENGTHS.includes(item.length as OrderLength) ||
       !SIZE_IDS.includes(size as keyof typeof SIZE_LABELS) ||
       quantity < 1
     ) {
       continue;
     }
+
+    if (items.some((stored) => stored.id === item.id)) continue;
 
     items.push({
       ...(item as CartItem),
@@ -131,13 +133,12 @@ function subscribe(callback: () => void) {
   
   // Listen for storage events from other tabs/windows
   const handleStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY && e.newValue) {
+    if (e.key === STORAGE_KEY || e.key === null) {
       try {
-        const parsed = JSON.parse(e.newValue);
-        if (Array.isArray(parsed)) {
-          cartItemsStore = parsed;
-          emitChange();
-        }
+        const stored = localStorage.getItem(STORAGE_KEY);
+        const parsed = stored ? JSON.parse(stored) : [];
+        cartItemsStore = Array.isArray(parsed) ? sanitizeStoredItems(parsed) : [];
+        callback();
       } catch {
         // Ignore parse error
       }
@@ -186,15 +187,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (existingIndex > -1) {
         // Increment quantity for matching configuration (capped at 10)
         const next = [...cartItemsStore];
-        const newQty = Math.min(10, next[existingIndex].quantity + quantity);
+        const newQty = next[existingIndex].quantity + quantity;
+        if (newQty > MAX_QUANTITY_PER_LINE) return false;
         next[existingIndex] = {
           ...next[existingIndex],
           quantity: newQty,
         };
         saveCart(next);
-        return;
+        return true;
       }
 
+      if (cartItemsStore.length >= MAX_LINE_ITEMS) return false;
       // Add new separate configuration line item
       const newItem: CartItem = {
         id: itemId,
@@ -208,10 +211,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         length,
         shape: product.shape,
         imagePlaceholder: product.imagePlaceholder,
-        quantity: Math.min(10, Math.max(1, quantity)),
+        quantity: Math.min(MAX_QUANTITY_PER_LINE, Math.max(1, quantity)),
       };
 
       saveCart([...cartItemsStore, newItem]);
+      return true;
     },
     []
   );
@@ -226,7 +230,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const clamped = Math.min(10, Math.max(1, newQuantity));
+    const clamped = Math.min(MAX_QUANTITY_PER_LINE, Math.max(1, newQuantity));
     saveCart(
       cartItemsStore.map((item) =>
         item.id === cartItemId ? { ...item, quantity: clamped } : item
@@ -234,8 +238,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const clearCart = useCallback(() => {
-    saveCart([]);
+  const removeOrderedItems = useCallback((ordered: CartItem[]) => {
+    const quantities = new Map(ordered.map((item) => [item.id, item.quantity]));
+    saveCart(cartItemsStore.flatMap((item) => {
+      const quantity = item.quantity - (quantities.get(item.id) ?? 0);
+      return quantity > 0 ? [{ ...item, quantity }] : [];
+    }));
   }, []);
 
   return (
@@ -243,11 +251,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         totalItems,
-        subtotalPlaceholder: pricePlaceholder(),
+        hydrated: items !== EMPTY_SERVER_CART,
         addItem,
         removeItem,
         updateQuantity,
-        clearCart,
+        removeOrderedItems,
       }}
     >
       {children}

@@ -1,10 +1,13 @@
 import { Shell } from "@/components/layout/Shell";
 import { CartContent } from "./cart-content";
+import { getStorefrontCatalogue } from "@/lib/catalogue-server";
+import { cartCatalogue } from "@/lib/cart-view";
 
-export default function CartPage() {
+export default async function CartPage() {
+  const { products } = await getStorefrontCatalogue();
   return (
     <Shell>
-      <CartContent />
+      <CartContent catalogue={cartCatalogue(products)} />
     </Shell>
   );
 }

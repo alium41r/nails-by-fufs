@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Sparkles } from "lucide-react";
+import { AdminSubmit } from "@/components/admin/AdminSubmit";
 
 import {
   deleteProductImageAction,
@@ -16,12 +17,13 @@ import { ProductImageUploader } from "@/components/admin/ProductImageUploader";
 import { ProductLifecyclePanel } from "@/components/admin/CatalogueLifecyclePanels";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
+import { isUuid } from "@/lib/admin/paths";
+import { publicImageUrl } from "@/lib/catalogue";
+import { productReferencePhoto } from "@/lib/nail-photography";
 import {
   STORE_CURRENCY,
-  STORE_CURRENCY_LABEL,
   isPriced,
-  majorUnitsHint,
-  pricePlaceholder,
+  minorToMajor,
 } from "@/lib/currency";
 import {
   AdminPageHeader,
@@ -29,7 +31,7 @@ import {
   StatusPill,
 } from "@/components/admin/ui/primitives";
 import {
-  AdminButton,
+  adminButtonClass,
   CheckboxField,
   Field,
   Select,
@@ -44,36 +46,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const IMAGE_BUCKET_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")}/storage/v1/object/public/product-images`;
-
-/**
- * The product editor.
- *
- * ## The same controls, re-organised
- *
- * This screen keeps every field and every action it had — three separate
- * `<form>` posts to three separate server actions (details, price, visibility),
- * individual image set-primary / reorder / alt / delete forms, and the archive
- * and permanent-delete flows. What changed is only *presentation*:
- *
- *   - the header states the product's real situation once, as a single status plus
- *     the specific problems, instead of five competing badges;
- *   - each group is a titled section with normal-case labels, so the form reads as
- *     a document rather than a spec sheet;
- *   - the price field explains minor units in terms of the store's one currency,
- *     PKR, which is shown as a fixed value rather than a one-option picker;
- *   - a direct link to edit the same product visually in Studio Mode, because
- *     for wording and photography that is faster than a form.
- *
- * ## Why the forms stayed separate
- *
- * Each group posts to its own server action, and those actions are the
- * independently-authorised write surface. Merging them into one `<form>` would
- * either need a new combined action (a behaviour change) or nested forms (invalid
- * HTML). The grouping is therefore visual: one section per action, each with its
- * own clear save button — which is also easier to reason about than one giant
- * submit that silently rewrites fields you did not touch.
- */
 export default async function AdminProductPage({
   params,
 }: {
@@ -81,6 +53,7 @@ export default async function AdminProductPage({
 }) {
   await requireAdmin("/admin/catalogue");
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const prisma = getPrisma();
   const product = await prisma.products.findUnique({
@@ -114,20 +87,21 @@ export default async function AdminProductPage({
   const [images, collections] = await Promise.all([
     prisma.product_images.findMany({
       where: { product_id: product.id },
-      orderBy: [{ sort_order: "asc" }, { id: "asc" }],
+      orderBy: [{ is_primary: "desc" }, { sort_order: "asc" }, { id: "asc" }],
       select: { id: true, storage_path: true, alt_text: true, sort_order: true, is_primary: true },
     }),
     prisma.collections.findMany({
-      where: { archived_at: null },
+      where: { OR: [{ archived_at: null }, ...(product.collection_id ? [{ id: product.collection_id }] : [])] },
       orderBy: [{ display_order: { sort: "asc", nulls: "last" } }, { title: "asc" }],
       select: { id: true, title: true },
     }),
   ]);
 
   const priced = isPriced(product.price_minor);
+  const reference = productReferencePhoto(product.slug);
   const hiddenCollection = product.collections
     ? !product.collections.is_active || product.collections.archived_at !== null
-    : false;
+    : true;
 
   /*
    * One line that says what this product's actual situation is. The owner should
@@ -136,63 +110,69 @@ export default async function AdminProductPage({
   const issues: string[] = [];
   if (product.archived_at === null) {
     if (!priced) issues.push("no price");
-    if (images.length === 0) issues.push("no photo");
-    if (hiddenCollection) issues.push("collection hidden");
+    if (images.length === 0) issues.push(reference ? "reference photo in use" : "no photo");
+    if (hiddenCollection) issues.push(product.collection_id ? "collection hidden" : "no collection");
   }
 
   const status = product.archived_at
     ? { label: "Archived", tone: "neutral" as const }
-    : issues.length > 0
-      ? { label: "Needs attention", tone: "attention" as const }
-      : product.is_active
-        ? { label: "Live", tone: "positive" as const }
-        : { label: "Draft", tone: "neutral" as const };
+    : !product.is_active
+      ? { label: "Draft", tone: "neutral" as const }
+      : hiddenCollection
+        ? { label: "Hidden", tone: "attention" as const }
+        : { label: "Live", tone: "positive" as const };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-4xl flex-col gap-8">
       <AdminPageHeader
-        back={{ href: "/admin/catalogue", label: "Catalogue" }}
+        back={{ href: "/admin/catalogue", label: "Products & collections" }}
         title={product.name}
-        count={`/product/${product.slug}${product.collections ? ` · ${product.collections.title}` : " · no collection"}`}
+        count={product.collections?.title ?? "No collection"}
         actions={
           <>
-            <Link href={`/product/${product.slug}?studio=1`}>
-              <AdminButton>
-                <Sparkles className="h-4 w-4" />
-                Edit in Studio
-              </AdminButton>
+            <Link href={`/product/${product.slug}?studio=1`} className={adminButtonClass()}>
+              <Sparkles className="size-4" aria-hidden="true" />
+              Edit on storefront
             </Link>
-            {!product.archived_at && (
-              <Link href={`/product/${product.slug}`} target="_blank" rel="noreferrer">
-                <AdminButton variant="ghost">View</AdminButton>
+            {product.is_active && !product.archived_at && !hiddenCollection && (
+              <Link href={`/product/${product.slug}`} target="_blank" rel="noreferrer" className={adminButtonClass("ghost")}>
+                View product
               </Link>
             )}
           </>
         }
       />
 
-      {/* One status, plus the specific problems behind it. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <StatusPill tone={status.tone}>{status.label}</StatusPill>
-        {issues.length > 0 && (
-          <p className="text-[13px] text-muted-foreground">
-            {issues.join(" · ")} —{" "}
-            {priced ? "fix below" : "set a price and this becomes sellable"}
-          </p>
-        )}
+      <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusPill tone={status.tone}>{status.label}</StatusPill>
+          {issues.length > 0 && <p className="text-sm text-muted-foreground">{issues.join(" · ")}</p>}
+        </div>
+        <nav aria-label="Product sections" className="flex flex-wrap gap-2">
+          {[["photos", "Photos"], ["details", "Details"], ["price", "Price"], ["visibility", "Visibility"]].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className={adminButtonClass("secondary", "sm")}>{label}</a>
+          ))}
+        </nav>
       </div>
 
       {/* ── Photos ──────────────────────────────────────────────────────── */}
       <AdminSection
+        id="photos"
         title="Photos"
         description="The first photo is what customers see on the shop and collection pages."
       >
         <ProductImageUploader productId={product.id} />
 
         {images.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted-foreground">
-            No photos yet — the storefront shows a placeholder frame until one is uploaded.
-          </p>
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+            {reference && (
+              // eslint-disable-next-line @next/next/no-img-element -- small local reference preview
+              <img src={reference.url} alt={reference.alt} width={72} height={90} className="aspect-[4/5] w-[4.5rem] rounded-lg object-cover" />
+            )}
+            <p className="max-w-sm">
+              {reference ? "The shop shows this reference image until you upload a photo of the set." : "Upload a clear photo that shows the set customers will receive."}
+            </p>
+          </div>
         ) : (
           <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-surface">
             {images.map((image, index) => (
@@ -203,7 +183,7 @@ export default async function AdminProductPage({
                   <span className="relative aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-md border border-border/70 bg-surface-subtle sm:w-16">
                     {/* eslint-disable-next-line @next/next/no-img-element -- external Storage URL; next/image needs remotePatterns config */}
                     <img
-                      src={`${IMAGE_BUCKET_URL}/${image.storage_path}`}
+                      src={publicImageUrl(image.storage_path) ?? undefined}
                       alt={image.alt_text || `${product.name} photo ${index + 1}`}
                       className="h-full w-full object-cover object-center"
                     />
@@ -221,7 +201,7 @@ export default async function AdminProductPage({
                       <input type="hidden" name="product_id" value={product.id} />
                       <input type="hidden" name="image_id" value={image.id} />
                       <Field
-                        label="Description for screen readers"
+                        label="Photo description"
                         htmlFor={`alt-${image.id}`}
                         className="w-full min-w-0 flex-1 sm:min-w-[12rem]"
                         optional
@@ -233,9 +213,9 @@ export default async function AdminProductPage({
                           placeholder="e.g. Almond set with a deep cherry gloss finish"
                         />
                       </Field>
-                      <AdminButton type="submit" size="sm" className="w-full sm:w-auto">
+                      <AdminSubmit type="submit" size="sm" className="w-full sm:w-auto">
                         Save
-                      </AdminButton>
+                      </AdminSubmit>
                     </form>
                   </div>
                 </div>
@@ -248,9 +228,9 @@ export default async function AdminProductPage({
                     <form action={setPrimaryProductImageAction} className="col-span-2 sm:col-span-1">
                       <input type="hidden" name="product_id" value={product.id} />
                       <input type="hidden" name="image_id" value={image.id} />
-                      <AdminButton type="submit" size="sm" className="w-full sm:w-auto">
+                      <AdminSubmit type="submit" size="sm" className="w-full sm:w-auto">
                         Make main photo
-                      </AdminButton>
+                      </AdminSubmit>
                     </form>
                   )}
 
@@ -259,7 +239,7 @@ export default async function AdminProductPage({
                       <input type="hidden" name="product_id" value={product.id} />
                       <input type="hidden" name="image_id" value={image.id} />
                       <input type="hidden" name="direction" value={direction} />
-                      <AdminButton
+                      <AdminSubmit
                         type="submit"
                         size="sm"
                         variant="ghost"
@@ -268,16 +248,16 @@ export default async function AdminProductPage({
                         aria-label={`Move photo ${index + 1} ${direction}`}
                       >
                         {direction === "up" ? "↑ Move up" : "↓ Move down"}
-                      </AdminButton>
+                      </AdminSubmit>
                     </form>
                   ))}
 
                   <form action={deleteProductImageAction} className="col-span-2 sm:col-span-1 sm:ml-auto">
                     <input type="hidden" name="product_id" value={product.id} />
                     <input type="hidden" name="image_id" value={image.id} />
-                    <AdminButton type="submit" size="sm" variant="danger" className="w-full sm:w-auto">
+                    <AdminSubmit type="submit" size="sm" variant="danger" className="w-full sm:w-auto">
                       Remove
-                    </AdminButton>
+                    </AdminSubmit>
                   </form>
                 </div>
               </li>
@@ -288,23 +268,24 @@ export default async function AdminProductPage({
 
       {/* ── Details ─────────────────────────────────────────────────────── */}
       <AdminSection
+        id="details"
         title="Details"
         description="How the set is described and classified on the storefront."
         divided
       >
-        <form action={updateProductAction} className="flex flex-col gap-5">
+        <form action={updateProductAction} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4 sm:p-5">
           <input type="hidden" name="id" value={product.id} />
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Name" htmlFor="p-name">
+            <Field label="Product name" htmlFor="p-name">
               <TextInput id="p-name" name="name" defaultValue={product.name} required />
             </Field>
-            <Field label="Tag" htmlFor="p-tag" optional hint="A short badge, e.g. “New”.">
+            <Field label="Badge" htmlFor="p-tag" optional hint="A short badge, e.g. “New”.">
               <TextInput id="p-tag" name="tag" defaultValue={product.tag ?? ""} />
             </Field>
           </div>
 
-          <Field label="Subtitle" htmlFor="p-descriptor" optional hint="Shown under the name, e.g. “Almond • Soft Gloss Finish”.">
+          <Field label="Subtitle" htmlFor="p-descriptor" optional hint="A short line beneath the product name.">
             <TextInput id="p-descriptor" name="descriptor" defaultValue={product.descriptor} />
           </Field>
 
@@ -314,7 +295,10 @@ export default async function AdminProductPage({
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Field label="Shape" htmlFor="p-shape">
-              <TextInput id="p-shape" name="shape" defaultValue={product.shape} required />
+              <TextInput id="p-shape" name="shape" list="product-shapes" defaultValue={product.shape} required />
+              <datalist id="product-shapes">
+                {["Almond", "Oval", "Square", "Round", "Coffin", "Stiletto", "Squoval"].map((shape) => <option key={shape} value={shape} />)}
+              </datalist>
             </Field>
             <Field label="Default length" htmlFor="p-length">
               <Select id="p-length" name="default_length" defaultValue={product.default_length}>
@@ -349,7 +333,7 @@ export default async function AdminProductPage({
               hint={
                 product.collections && hiddenCollection
                   ? "This collection is not published, so the set stays hidden from the storefront."
-                  : "Which edit the set is browsed under."
+                  : "Group this set with similar designs."
               }
             >
               <Select
@@ -376,7 +360,7 @@ export default async function AdminProductPage({
           </div>
 
           <Field
-            label="Web address"
+            label="Product URL ending"
             htmlFor="p-slug"
             hint="Changing this breaks any existing link to the product."
           >
@@ -384,79 +368,51 @@ export default async function AdminProductPage({
           </Field>
 
           <div>
-            <AdminButton type="submit" variant="primary">
+            <AdminSubmit type="submit" variant="primary">
               Save details
-            </AdminButton>
+            </AdminSubmit>
           </div>
         </form>
       </AdminSection>
 
       {/* ── Price ───────────────────────────────────────────────────────── */}
       <AdminSection
+        id="price"
         title="Price"
-        description={`A set becomes buyable once it has a price. Every price in this store is in ${STORE_CURRENCY}.`}
+        description="Set a price in rupees, or leave it blank to take price requests."
         divided
       >
-        <form action={updateProductPriceAction} className="flex flex-col gap-5">
+        <form action={updateProductPriceAction} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4 sm:p-5">
           <input type="hidden" name="id" value={product.id} />
-
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[10rem_1fr]">
-            <Field label="Currency" htmlFor="p-currency">
-              {/*
-                Not a select. The store prices in one currency, so a dropdown
-                would be a control with a single option — and the previous one
-                offered USD, GBP, EUR and more, which is how a rupee store could
-                be given a dollar price by a mis-click.
-              */}
-              <p
-                id="p-currency"
-                className="flex h-10 items-center rounded-md border border-border bg-surface-subtle/60 px-3 text-sm text-muted-foreground"
-              >
-                {STORE_CURRENCY} — {STORE_CURRENCY_LABEL}
-              </p>
-            </Field>
-
-            <Field
-              label="Price (paisa)"
-              htmlFor="p-price"
-              hint={
-                priced
-                  ? majorUnitsHint()
-                  : `Leave empty to keep it unpriced — the storefront then shows ${pricePlaceholder()}.`
-              }
-            >
-              <TextInput
-                id="p-price"
-                name="price"
-                type="number"
-                min="0"
-                step="1"
-                defaultValue={product.price_minor ?? ""}
-                placeholder="e.g. 450000"
-              />
-            </Field>
-          </div>
-
-          <p className="rounded-md bg-surface-subtle/60 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-            Prices are stored as a whole number of paisa and shown in {STORE_CURRENCY}. There is no
-            other currency to switch to, and nothing here converts an amount.
-          </p>
-
+          <Field label={`Price (${STORE_CURRENCY})`} htmlFor="p-price" hint="Enter 4500 for Rs 4,500.">
+            <TextInput
+              id="p-price"
+              name="price_pkr"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="21474836.47"
+              step="0.01"
+              defaultValue={minorToMajor(product.price_minor) ?? ""}
+              className="max-w-xs"
+            />
+          </Field>
           <div>
-            <AdminButton type="submit" variant="primary">
+            <AdminSubmit type="submit" variant="primary">
               Save price
-            </AdminButton>
+            </AdminSubmit>
           </div>
         </form>
       </AdminSection>
 
       {/* ── Visibility ──────────────────────────────────────────────────── */}
       <AdminSection
+        id="visibility"
         title="Visibility"
-        description="Whether this set appears on the storefront."
+        description={hiddenCollection ? "Choose a visible collection before publishing this set to the shop." : "Choose whether customers can see this set."}
         divided
       >
-        <form action={updateProductVisibilityAction} className="flex flex-col gap-5">
+        <form action={updateProductVisibilityAction} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4 sm:p-5">
           <input type="hidden" name="id" value={product.id} />
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -475,9 +431,9 @@ export default async function AdminProductPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <AdminButton type="submit" variant="primary">
+            <AdminSubmit type="submit" variant="primary">
               Save visibility
-            </AdminButton>
+            </AdminSubmit>
             {product.collection_id === null && (
               <Link
                 href="/admin/catalogue?collection=none"

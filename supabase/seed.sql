@@ -3,7 +3,7 @@
 -- Single source of truth for the real catalogue content that the storefront used
 -- to hold as static TypeScript (src/data/collections.ts, src/data/products.ts).
 -- Supabase SQL migrations remain the only *schema* authority; this file seeds
--- *data* only, and never touches prices.
+-- data only. New products have starter prices; existing prices are preserved.
 --
 -- Applied by:
 --   * the local stack: `supabase db reset` / `supabase start` (supabase/seed.sql)
@@ -15,11 +15,6 @@
 -- — and existing ids are preserved so nothing that references them breaks.
 --
 -- Deliberately NOT seeded:
---   * prices — `price_minor` / `currency` stay NULL; the project has no verified
---     price (the storefront shows a "PKR XX" placeholder). The upserts below never
---     write these columns, so a future real price would not be clobbered. When a
---     price IS set, `currency` is always PKR — the store has no other, and the
---     database enforces it (`products_currency_pkr`).
 --   * product_images — the project contains no image files or Storage bucket, and
 --     `storage_path` is NOT NULL, so inserting rows would mean inventing image
 --     metadata. The storefront renders its placeholder gallery instead.
@@ -37,8 +32,8 @@ values
   (
     'core-edit',
     'The Core Edit',
-    'Everyday Neutrals & Sheer Finishes',
-    'A timeless series of understated glazed tones, milky neutrals, and delicate pearl sheers designed for seamless daily wear.',
+    'Everyday neutrals',
+    'Soft gloss, milky whites and sheer pinks for everyday wear.',
     'Core Release',
     true,
     1,
@@ -47,8 +42,8 @@ values
   (
     'season-01',
     'Season 01 — Cherry & Velvet',
-    'Deep Wine Hues & Tactile Finishes',
-    'Rich burgundy palettes, chrome accents, and romantic studio designs inspired by Fatima''s signature nail art.',
+    'Deep reds and velvet finishes',
+    'Burgundy gloss, smoky velvet and soft pink nail art.',
     'Seasonal Edit',
     true,
     2,
@@ -57,8 +52,8 @@ values
   (
     'raw-earth',
     'Raw Earth Series',
-    'Warm Terracotta & Grounded Matte',
-    'Warm clay tones, satin textures, and sculpted organic shapes designed for relaxed warmth and tactile comfort.',
+    'Warm tones and matte finishes',
+    'Clay tones and soft matte finishes.',
     'Studio Series',
     false,
     3,
@@ -78,7 +73,7 @@ on conflict (slug) do update set
 -- ---------------------------------------------------------------------------
 insert into public.products (
   collection_id, slug, name, descriptor, description, shape, default_length,
-  finish, tag, display_order, is_active, included
+  finish, tag, display_order, is_active, price_minor, currency, included
 )
 select
   c.id,
@@ -92,60 +87,62 @@ select
   v.tag,
   v.display_order,
   true,
+  v.price_minor,
+  'PKR',
   v.included
 from (
   values
     (
-      'core-edit', 'glazed-truffle', 'Glazed Truffle', 'Almond • Soft Gloss Finish',
-      'A rich, creamy taupe glaze with a soft reflective finish. Designed for understated elegance and versatile everyday wear.',
-      'Almond', 'Medium', 'Soft Gloss', 'New', 1,
+      'core-edit', 'glazed-truffle', 'Glazed Truffle', 'Almond · Soft gloss',
+      'A creamy taupe glaze with a soft shine.',
+      'Almond', 'Medium', 'Soft Gloss', 'New', 1, 240000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'core-edit', 'alabaster-aura', 'Alabaster Aura', 'Short Square • Sheer Pearl',
-      'A delicate, translucent milky base infused with micro-pearl iridescence. Subtle, clean, and effortlessly polished.',
-      'Short Square', 'Short', 'Sheer Pearl', 'Featured', 2,
+      'core-edit', 'alabaster-aura', 'Alabaster Aura', 'Short square · Sheer pearl',
+      'Milky white with a sheer pearl sheen.',
+      'Short Square', 'Short', 'Sheer Pearl', 'Featured', 2, 210000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'season-01', 'smoked-quartz', 'Smoked Quartz', 'Stiletto • Velvet Texture',
-      'A deep smoky charcoal-plum base with tactile velvet magnetic dimension. Dramatic, moody, and sculpted.',
-      'Stiletto', 'Long', 'Velvet Texture', null, 3,
+      'season-01', 'smoked-quartz', 'Smoked Quartz', 'Stiletto · Velvet',
+      'A smoky plum set with a velvet effect that shifts in the light.',
+      'Stiletto', 'Long', 'Velvet Texture', null, 3, 390000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'raw-earth', 'raw-terracotta', 'Raw Terracotta', 'Oval • Warm Matte',
-      'Warm sun-baked clay tones with a velvety smooth matte seal. Grounded, organic, and beautifully modern.',
-      'Oval', 'Medium', 'Warm Matte', null, 4,
+      'raw-earth', 'raw-terracotta', 'Raw Terracotta', 'Oval · Matte',
+      'Warm terracotta with a smooth matte finish.',
+      'Oval', 'Medium', 'Warm Matte', null, 4, 190000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'season-01', 'cherry-glaze', 'Cherry Glaze', 'Almond • Deep Wine Gloss',
-      'A deep, romantic black-cherry syrup wash with a mirror-glass topcoat. Inspired by Fatima''s signature studio nail art.',
-      'Almond', 'Medium', 'Deep Wine Gloss', 'Seasonal', 5,
+      'season-01', 'cherry-glaze', 'Cherry Glaze', 'Almond · Glossy burgundy',
+      'Deep black-cherry colour with a glossy finish.',
+      'Almond', 'Medium', 'Deep Wine Gloss', 'Seasonal', 5, 280000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'core-edit', 'blush-chrome', 'Blush Chrome', 'Short Almond • Mirror Chrome',
-      'A soft baby pink base glazed with ultra-fine rose chrome powder. Luminous, playful, and chic in every light.',
-      'Almond', 'Short', 'Mirror Chrome', 'New', 6,
+      'core-edit', 'blush-chrome', 'Blush Chrome', 'Short almond · Pink chrome',
+      'Soft pink with a reflective rose chrome finish.',
+      'Almond', 'Short', 'Mirror Chrome', 'New', 6, 320000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'core-edit', 'espresso-french', 'Espresso French', 'Short Square • Micro-French',
-      'A sheer nude base framed by an ultra-thin deep espresso smile line. A contemporary, minimalist take on the classic French manicure.',
-      'Short Square', 'Short', 'Micro-French', null, 7,
+      'core-edit', 'espresso-french', 'Espresso French', 'Short square · Fine French tips',
+      'A sheer nude base with thin espresso-brown French tips.',
+      'Short Square', 'Short', 'Micro-French', null, 7, 260000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     ),
     (
-      'season-01', 'opaline-petal', 'Opaline Petal', 'Oval • Iridescent Sheer',
-      'Subtle blush petals infused with crystalline opal shifts that catch the light with every hand movement.',
-      'Oval', 'Medium', 'Iridescent Sheer', null, 8,
+      'season-01', 'opaline-petal', 'Opaline Petal', 'Oval · Iridescent pink',
+      'Blush petals over a sheer, iridescent base.',
+      'Oval', 'Medium', 'Iridescent Sheer', null, 8, 420000,
       array['10 custom-fit press-on nails', 'Full prep kit (nail buffer, cuticle stick, prep wipe)', 'Adhesive tabs and salon-grade nail glue', 'Complimentary bespoke sizing card']::text[]
     )
 ) as v (
   collection_slug, slug, name, descriptor, description, shape, default_length,
-  finish, tag, display_order, included
+  finish, tag, display_order, price_minor, included
 )
 join public.collections c on c.slug = v.collection_slug
 on conflict (slug) do update set

@@ -91,6 +91,7 @@ export default async function ProductDetailPage({
                     images={product.images}
                     productName={product.name}
                     productId={product.id}
+                    productSlug={product.slug}
                   />
                 </div>
 

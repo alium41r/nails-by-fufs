@@ -7,11 +7,13 @@ import { StudioContent } from "@/components/studio/StudioContent";
 import { StudioImageControl } from "@/components/studio/StudioImageSlot";
 import { studioImageGroupClass } from "@/lib/studio/image-slot-class";
 import { siteAssetUrl } from "@/lib/site-content";
+import { nailPhoto } from "@/lib/nail-photography";
 import type { CustomFeatureContent } from "@/lib/site-content-schema";
 
 /** The bespoke-commission band. Copy and imagery are both owner-managed. */
 export async function CustomFeature({ content }: { content: CustomFeatureContent }) {
   const studioGroup = await studioImageGroupClass();
+  const imageUrl = siteAssetUrl(content.imagePath);
   return (
     <section
       className="py-16 sm:py-24 lg:py-28 border-b border-border bg-background"
@@ -66,10 +68,9 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
             <div className={`relative w-full overflow-hidden ${studioGroup}`}>
               <ImagePlaceholder
                 ratio={content.imageRatio}
-                src={siteAssetUrl(content.imagePath)}
-                alt={content.imageAlt}
-                label={content.imagePlaceholderLabel}
-                sublabel={content.imagePlaceholderSublabel}
+                src={imageUrl ?? nailPhoto("custom")}
+                alt={imageUrl ? content.imageAlt : "Hands choosing nail colours from a swatch fan"}
+                sizes="(max-width: 1023px) 94vw, 55vw"
                 interactive
                 className="w-full max-h-[480px] shadow-xs"
               />

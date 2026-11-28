@@ -99,6 +99,8 @@ const readCatalogue = unstable_cache(
           included: true,
           price_minor: true,
           currency: true,
+          featured: true,
+          created_at: true,
           // `collection_id` is nullable, so this relation can be null and the
           // selected shape has to say so.
           collections: { select: { slug: true, title: true } },

@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { CatalogueCollection } from "@/lib/catalogue";
+import { collectionReferencePhoto } from "@/lib/nail-photography";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { useStudio, useStudioCollection } from "@/lib/studio/hooks";
 import { Camera } from "lucide-react";
@@ -19,6 +20,7 @@ export function CollectionCoverVisual({
   className,
 }: CollectionCoverVisualProps) {
   const merged = useStudioCollection(collection);
+  const reference = merged.coverImageUrl ? undefined : collectionReferencePhoto(merged.slug);
   const { isEditing, openCollectionEditor } = useStudio();
 
   return (
@@ -30,9 +32,10 @@ export function CollectionCoverVisual({
     >
       <ImagePlaceholder
         ratio={ratio}
-        src={merged.coverImageUrl}
-        label={merged.imagePlaceholder.label}
-        sublabel={merged.imagePlaceholder.sublabel}
+        src={merged.coverImageUrl ?? reference?.url}
+        alt={reference?.alt ?? merged.title}
+        label={merged.title}
+        sizes="(max-width: 1023px) 94vw, 68vw"
         className="w-full max-h-[480px] shadow-xs"
       />
 

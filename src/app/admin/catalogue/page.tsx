@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
-import { isPriced, pricePlaceholder, STORE_CURRENCY } from "@/lib/currency";
+import { formatPrice, isPriced } from "@/lib/currency";
 import { AdminPageHeader, AdminSegmentedNav } from "@/components/admin/ui/primitives";
-import { AdminButton } from "@/components/admin/ui/controls";
+import { adminButtonClass } from "@/components/admin/ui/controls";
 import { CatalogueProducts } from "@/components/admin/catalogue/CatalogueProducts";
 import { CatalogueCollections } from "@/components/admin/catalogue/CatalogueCollections";
 
@@ -18,10 +18,12 @@ export const metadata = {
 export type CatalogueTab = "products" | "collections" | "media";
 export type CatalogueFilter = "all" | "published" | "draft" | "attention" | "archived";
 export type CatalogueSort = "order" | "name" | "price" | "updated";
+export type CatalogueMissing = "all" | "photo" | "price" | "visibility";
 
 const TABS: CatalogueTab[] = ["products", "collections", "media"];
 const FILTERS: CatalogueFilter[] = ["all", "published", "draft", "attention", "archived"];
 const SORTS: CatalogueSort[] = ["order", "name", "price", "updated"];
+const MISSING: CatalogueMissing[] = ["all", "photo", "price", "visibility"];
 
 function oneOf<T extends string>(values: T[], value: string | undefined, fallback: T): T {
   return values.includes(value as T) ? (value as T) : fallback;
@@ -37,12 +39,11 @@ export interface CatalogueProductRow {
   archived: boolean;
   collectionId: string | null;
   collectionTitle: string | null;
-  priced: boolean;
+  priceMinor: number | null;
   priceLabel: string;
   imagePath: string | null;
   imageCount: number;
   updatedAt: string;
-  /** Every unmet condition, most important first. The list shows the first one. */
   issues: string[];
 }
 
@@ -58,30 +59,6 @@ export interface CatalogueCollectionRow {
   productCount: number;
 }
 
-/**
- * The catalogue workspace.
- *
- * ## Why this is a route of its own
- *
- * `/admin` previously *was* the catalogue: a full list of every product and
- * collection, plus four operational counters and a Studio Mode banner, all on the
- * landing page. Opening the admin meant being handed the entire inventory before
- * being told what actually needed doing.
- *
- * The catalogue is a place you go to work, so it is now its own workspace at
- * `/admin/catalogue`, and `/admin` is an overview that only surfaces what needs
- * attention.
- *
- * ## Why the three tabs
- *
- * Products, collections and media are three different jobs with three different
- * row shapes. Showing them stacked on one page (as before) meant the collections
- * list was pushed below a potentially long product list, and the missing-content
- * work was invisible. Each tab is a real URL, so it can be bookmarked and shared.
- *
- * All three are computed from the same two queries, so switching tabs costs one
- * indexed read rather than one per tab.
- */
 export default async function AdminCataloguePage({
   searchParams,
 }: {
@@ -99,15 +76,15 @@ export default async function AdminCataloguePage({
   const params = await searchParams;
 
   const tab = oneOf(TABS, params.tab, "products");
-  const query = (params.q ?? "").trim();
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
   const filter = oneOf(FILTERS, params.filter, "all");
   const sort = oneOf(SORTS, params.sort, "order");
-  const collectionFilter = params.collection ?? "";
-  const missingFilter = params.missing ?? "";
+  const collectionFilter = typeof params.collection === "string" ? params.collection : "";
+  const missingFilter = oneOf(MISSING, params.missing, "all");
 
   const prisma = getPrisma();
 
-  const [collections, products] = await Promise.all([
+  const [collections, products, imageRows] = await Promise.all([
     prisma.collections.findMany({
       orderBy: [{ display_order: { sort: "asc", nulls: "last" } }, { title: "asc" }],
       select: {
@@ -119,7 +96,7 @@ export default async function AdminCataloguePage({
         display_order: true,
         cover_image_path: true,
         archived_at: true,
-        _count: { select: { products: true } },
+        _count: { select: { products: { where: { archived_at: null } } } },
       },
     }),
     prisma.products.findMany({
@@ -129,28 +106,20 @@ export default async function AdminCataloguePage({
         name: true,
         slug: true,
         price_minor: true,
-        currency: true,
         is_active: true,
         featured: true,
         display_order: true,
         archived_at: true,
         collection_id: true,
         updated_at: true,
-        collections: { select: { id: true, title: true, is_active: true, archived_at: true } },
+        collections: { select: { title: true, is_active: true, archived_at: true } },
       },
     }),
+    prisma.product_images.findMany({
+      orderBy: [{ is_primary: "desc" }, { sort_order: "asc" }, { id: "asc" }],
+      select: { product_id: true, storage_path: true },
+    }),
   ]);
-
-  // Image counts and the first image come from one extra query: the partial unique
-  // index on product_images makes Prisma model products -> product_images as 1:1,
-  // so relation `_count` is not available.
-  const imageRows = products.length
-    ? await prisma.product_images.findMany({
-        where: { product_id: { in: products.map((product) => product.id) } },
-        orderBy: [{ is_primary: "desc" }, { sort_order: "asc" }],
-        select: { product_id: true, storage_path: true },
-      })
-    : [];
 
   const imagesByProduct = new Map<string, { count: number; first: string }>();
   for (const row of imageRows) {
@@ -159,14 +128,6 @@ export default async function AdminCataloguePage({
     else imagesByProduct.set(row.product_id, { count: 1, first: row.storage_path });
   }
 
-  /**
-   * Builds the display row, collapsing every problem into an ordered list.
-   *
-   * Order matters: "No price" blocks a sale outright, "Collection hidden" hides
-   * the product from the storefront, and "Not published" is a deliberate state the
-   * owner may have chosen. Presenting them in that order means the single status a
-   * row shows is the one worth acting on.
-   */
   const productRows: CatalogueProductRow[] = products.map((product) => {
     const images = imagesByProduct.get(product.id);
     const priced = isPriced(product.price_minor);
@@ -179,9 +140,7 @@ export default async function AdminCataloguePage({
     if (!archived) {
       if (!priced) issues.push("No price");
       if (!images || images.count === 0) issues.push("No photo");
-      if (product.collection_id === null) issues.push("No collection");
-      else if (hiddenCollection) issues.push("Collection hidden");
-      if (!product.is_active) issues.push("Not published");
+      if (product.is_active && (hiddenCollection || !product.collection_id)) issues.push("Collection hidden");
     }
 
     return {
@@ -194,10 +153,8 @@ export default async function AdminCataloguePage({
       archived,
       collectionId: product.collection_id,
       collectionTitle: product.collections?.title ?? null,
-      priced,
-      priceLabel: priced
-        ? `${STORE_CURRENCY} ${((product.price_minor ?? 0) / 100).toFixed(2)}`
-        : pricePlaceholder(),
+      priceMinor: product.price_minor,
+      priceLabel: priced ? formatPrice(product.price_minor) : "Price on request",
       imagePath: images?.first ?? null,
       imageCount: images?.count ?? 0,
       updatedAt: product.updated_at.toISOString(),
@@ -242,7 +199,7 @@ export default async function AdminCataloguePage({
   const filtered = productRows.filter(
     (row) =>
       matchesQuery(row) &&
-      matchesFilter(row) &&
+      (tab === "media" ? !row.archived && (filter !== "published" || row.isActive) : matchesFilter(row)) &&
       (collectionFilter === "" ||
         (collectionFilter === "none"
           ? row.collectionId === null
@@ -254,9 +211,7 @@ export default async function AdminCataloguePage({
       case "name":
         return a.name.localeCompare(b.name);
       case "price":
-        // Priced first (they are sellable), then alphabetical: the amounts are in
-        // mixed currencies, so sorting by numeric value would be meaningless.
-        return Number(b.priced) - Number(a.priced) || a.name.localeCompare(b.name);
+        return (a.priceMinor ?? Infinity) - (b.priceMinor ?? Infinity) || a.name.localeCompare(b.name);
       case "updated":
         return b.updatedAt.localeCompare(a.updatedAt);
       default:
@@ -276,14 +231,14 @@ export default async function AdminCataloguePage({
     archived: productRows.filter((row) => row.archived).length,
   };
 
+  const missingIssue = { photo: "No photo", price: "No price", visibility: "Collection hidden" } as const;
+  const issuesToShow = sorted.filter((row) => row.issues.length > 0
+    && (missingFilter === "all" || row.issues.includes(missingIssue[missingFilter]))
+    && (filter !== "published" || missingFilter === "all" || missingFilter === "visibility" || !row.issues.includes("Collection hidden")));
   const base = "/admin/catalogue";
   const tabHref = (next: CatalogueTab) => {
     const search = new URLSearchParams();
     if (next !== "products") search.set("tab", next);
-    if (query) search.set("q", query);
-    if (filter !== "all") search.set("filter", filter);
-    if (sort !== "order") search.set("sort", sort);
-    if (collectionFilter) search.set("collection", collectionFilter);
     const qs = search.toString();
     return qs ? `${base}?${qs}` : base;
   };
@@ -293,16 +248,14 @@ export default async function AdminCataloguePage({
   return (
     <div className="flex flex-col gap-6">
       <AdminPageHeader
-        title="Catalogue"
-        description="Your sets and collections. Open a row to edit everything about it."
+        title="Products & collections"
+        description="Manage your sets, prices, photos, and what’s live in the shop."
         count={`${counts.all} product${counts.all === 1 ? "" : "s"} · ${collectionRows.length} collection${collectionRows.length === 1 ? "" : "s"}${
           counts.attention > 0 ? ` · ${counts.attention} need attention` : ""
         }`}
-        actions={
-          <Link href="/admin/products/new">
-            <AdminButton variant="primary">Add product</AdminButton>
-          </Link>
-        }
+        actions={tab !== "collections" && (
+          <Link href="/admin/products/new" className={adminButtonClass("primary")}>Add product</Link>
+        )}
       />
 
       <AdminSegmentedNav
@@ -314,12 +267,13 @@ export default async function AdminCataloguePage({
             active: tab === "collections",
             count: collectionRows.length,
           },
-          { label: "Missing content", href: tabHref("media"), active: tab === "media", count: counts.attention },
+          { label: "Product checks", href: tabHref("media"), active: tab === "media", count: counts.attention },
         ]}
       />
 
       {tab === "products" && (
         <CatalogueProducts
+          key={JSON.stringify({ query, filter, sort, collectionFilter })}
           products={sorted}
           counts={counts}
           query={query}
@@ -334,16 +288,17 @@ export default async function AdminCataloguePage({
         <CatalogueCollections
           collections={collectionRows}
           query={query}
-          productCounts={productRows}
+          key={query}
         />
       )}
 
       {tab === "media" && (
         <CatalogueProducts
-          products={sorted.filter((row) => row.issues.length > 0)}
+          key={JSON.stringify({ query, filter, sort, collectionFilter, missingFilter })}
+          products={issuesToShow}
           counts={counts}
           query={query}
-          filter="attention"
+          filter={filter === "published" ? "published" : "all"}
           sort={sort}
           collection={collectionFilter}
           collections={activeCollections.map((row) => ({ id: row.id, title: row.title }))}

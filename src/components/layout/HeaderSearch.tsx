@@ -6,6 +6,9 @@ import { useRouter } from "next/navigation";
 import { Search, X, ArrowRight } from "lucide-react";
 import { searchProducts } from "@/lib/search";
 import type { CatalogueProduct } from "@/lib/catalogue";
+import { publicPrice } from "@/lib/currency";
+import { productReferencePhoto } from "@/lib/nail-photography";
+import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { cn } from "@/lib/utils";
 
 export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
@@ -15,17 +18,9 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  // Filter preview products in real-time (up to 4 items)
-  const previewResults: CatalogueProduct[] = React.useMemo(() => {
-    if (!query.trim()) return [];
-    return searchProducts(products, { query }).slice(0, 4);
-  }, [products, query]);
-
-  // Total matching count
-  const totalCount = React.useMemo(() => {
-    if (!query.trim()) return 0;
-    return searchProducts(products, { query }).length;
-  }, [products, query]);
+  const results = React.useMemo(() => query.trim() ? searchProducts(products, { query }) : [], [products, query]);
+  const previewResults = results.slice(0, 4);
+  const totalCount = results.length;
 
   const handleToggle = () => {
     setIsOpen((prev) => {
@@ -168,8 +163,8 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           {/* Mini Thumbnail */}
-                          <div className="w-10 h-12 shrink-0 bg-surface-subtle border border-border/80 flex items-center justify-center text-[8px] font-mono text-muted-foreground uppercase text-center p-1">
-                            {product.shape}
+                          <div className="w-10 shrink-0">
+                            <ImagePlaceholder src={product.images.find((image) => image.url)?.url ?? productReferencePhoto(product.slug)?.url} alt="" sizes="40px" label={product.name.charAt(0)} />
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-medium text-foreground group-hover:text-accent transition-colors truncate">
@@ -182,7 +177,7 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
                         </div>
 
                         <span className="text-xs font-mono text-muted-foreground shrink-0">
-                          {product.price}
+                          {publicPrice(product.price)}
                         </span>
                       </Link>
                     ))}

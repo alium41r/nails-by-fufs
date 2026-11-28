@@ -50,6 +50,8 @@ export function Header({ products, identity, nav, mobileNav }: HeaderProps) {
                 type="button"
                 onClick={handleOpenDrawer}
                 aria-label="Open navigation menu"
+                aria-expanded={drawerOpen}
+                aria-controls={drawerOpen ? "storefront-navigation" : undefined}
                 className="inline-flex h-11 w-11 items-center justify-center text-foreground hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent -ml-2 cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
@@ -58,12 +60,13 @@ export function Header({ products, identity, nav, mobileNav }: HeaderProps) {
 
             {/* Desktop Navigation Links (Left) */}
             <nav className="hidden lg:flex items-center gap-5 xl:gap-7" aria-label="Main Navigation">
-              {nav.map((item) => {
+              {nav.filter((item) => item.enabled).map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <Link
                     key={item.key}
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "text-xs uppercase tracking-[0.16em] transition-colors",
                       isActive

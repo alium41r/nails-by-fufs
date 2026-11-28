@@ -28,6 +28,8 @@ export function MobileDrawer({ isOpen, onClose, identity, nav }: MobileDrawerPro
   const pathname = usePathname();
   const router = useRouter();
   const prevPathname = useRef(pathname);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const [mobileQuery, setMobileQuery] = useState("");
 
   // Close ONLY when pathname actually changes (not on initial mount or onClose identity change)
@@ -38,28 +40,42 @@ export function MobileDrawer({ isOpen, onClose, identity, nav }: MobileDrawerPro
     }
   }, [pathname, onClose]);
 
-  // Lock body scroll when drawer is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
-
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
+    const trigger = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeOnDesktop = () => { if (desktop.matches) onClose(); };
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
+        return;
+      }
+      if (e.key === "Tab") {
+        const elements = panelRef.current?.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled)");
+        const first = elements?.[0];
+        const last = elements?.[elements.length - 1];
+        const current = document.activeElement;
+        if (e.shiftKey && current === first && last) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && current === last && first) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+    desktop.addEventListener("change", closeOnDesktop);
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("keydown", handleKeyDown);
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -75,6 +91,8 @@ export function MobileDrawer({ isOpen, onClose, identity, nav }: MobileDrawerPro
 
       {/* Drawer Panel */}
       <div
+        ref={panelRef}
+        id="storefront-navigation"
         role="dialog"
         aria-modal="true"
         aria-label="Navigation Menu"
@@ -97,6 +115,7 @@ export function MobileDrawer({ isOpen, onClose, identity, nav }: MobileDrawerPro
             </span>
           </Link>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
@@ -157,13 +176,14 @@ export function MobileDrawer({ isOpen, onClose, identity, nav }: MobileDrawerPro
 
           {/* Drawer Navigation Links */}
           <nav className="flex flex-col gap-1" aria-label="Mobile Navigation">
-            {nav.map((item) => {
+            {nav.filter((item) => item.enabled).map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link
                   key={item.key}
                   href={item.href}
                   onClick={onClose}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "min-h-[44px] flex items-center px-3 text-sm font-medium tracking-[0.14em] uppercase transition-colors rounded-xs",
                     isActive

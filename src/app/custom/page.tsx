@@ -22,22 +22,22 @@ export default function CustomOrderPage() {
             <Breadcrumbs
               items={[
                 { label: "Home", href: "/" },
-                { label: "Bespoke Requests" },
+                { label: "Custom orders" },
               ]}
             />
 
             {/* Editorial Hero Header */}
             <div className="flex flex-col items-center text-center gap-4 max-w-2xl mx-auto">
               <span className="eyebrow text-accent tracking-[0.2em]">
-                Bespoke Commissions
+                Made to order
               </span>
 
               <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-                Let&apos;s make something yours.
+                Request a custom set
               </h1>
 
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-lg">
-                Have a specific concept, colorway, wedding, or event in mind? Share your inspiration below, and work directly with Fatima to create a set tailored to your aesthetic.
+                Share the design you have in mind. Fatima will get in touch to confirm the details, fit and price before making your set.
               </p>
             </div>
 
@@ -49,7 +49,7 @@ export default function CustomOrderPage() {
                 </div>
                 <div className="flex flex-col gap-0.5 text-left">
                   <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    01 • Share Your Vision
+                    Share your idea
                   </span>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
                     Upload screenshots, moodboards, or describe your concept.
@@ -63,7 +63,7 @@ export default function CustomOrderPage() {
                 </div>
                 <div className="flex flex-col gap-0.5 text-left">
                   <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    02 • Sizing & Consultation
+                    Confirm your fit
                   </span>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
                     We confirm your exact sizes with a complimentary kit or measurements.
@@ -77,7 +77,7 @@ export default function CustomOrderPage() {
                 </div>
                 <div className="flex flex-col gap-0.5 text-left">
                   <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    03 • Handcrafted by Fufs
+                    Made by hand
                   </span>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
                     Each custom set is painted, sealed, and packaged by hand in the studio.

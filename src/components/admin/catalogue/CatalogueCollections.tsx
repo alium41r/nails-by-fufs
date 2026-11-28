@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ImageOff } from "lucide-react";
+import { ImageOff, Pencil } from "lucide-react";
 
 import {
   archiveCollection,
@@ -12,9 +13,11 @@ import {
 } from "@/app/admin/catalogue-lifecycle-actions";
 import { CatalogueCreateCollection } from "./CatalogueCreate";
 import { AdminEmptyState, AdminToolbar, StatusPill, type StatusTone } from "@/components/admin/ui/primitives";
-import { AdminButton, MenuItem, RowActionsMenu, TextInput } from "@/components/admin/ui/controls";
+import { AdminButton, MenuItem, RowActionsMenu, TextInput, adminButtonClass } from "@/components/admin/ui/controls";
 import { cn } from "@/lib/utils";
-import type { CatalogueCollectionRow, CatalogueProductRow } from "@/app/admin/catalogue/page";
+import { publicImageUrl } from "@/lib/catalogue";
+import { collectionReferencePhoto } from "@/lib/nail-photography";
+import type { CatalogueCollectionRow } from "@/app/admin/catalogue/page";
 
 /**
  * The collections list.
@@ -45,11 +48,9 @@ function primaryStatus(row: CatalogueCollectionRow): { label: string; tone: Stat
 export function CatalogueCollections({
   collections,
   query,
-  productCounts,
 }: {
   collections: CatalogueCollectionRow[];
   query: string;
-  productCounts: CatalogueProductRow[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -102,7 +103,7 @@ export function CatalogueCollections({
 
       <AdminToolbar
         search={
-          <form action="/admin/catalogue" className="flex items-center gap-2">
+          <Form action="/admin/catalogue" className="flex items-center gap-2">
             <input type="hidden" name="tab" value="collections" />
             <TextInput
               type="search"
@@ -111,6 +112,7 @@ export function CatalogueCollections({
               placeholder="Search collections"
               aria-label="Search collections"
             />
+            <AdminButton type="submit" size="sm">Search</AdminButton>
             {query && (
               <Link
                 href="/admin/catalogue?tab=collections"
@@ -119,7 +121,7 @@ export function CatalogueCollections({
                 Clear
               </Link>
             )}
-          </form>
+          </Form>
         }
         primaryAction={
           <AdminButton variant="primary" onClick={() => setCreating(true)}>
@@ -202,9 +204,7 @@ export function CatalogueCollections({
           {visible.map((row) => {
             const status = primaryStatus(row);
             const isSelected = selected.includes(row.id);
-            const live = productCounts.filter(
-              (product) => product.collectionId === row.id && !product.archived,
-            ).length;
+            const imageUrl = publicImageUrl(row.coverPath) ?? collectionReferencePhoto(row.slug)?.url;
 
             return (
               <li
@@ -230,10 +230,10 @@ export function CatalogueCollections({
                   tabIndex={-1}
                   aria-hidden="true"
                 >
-                  {row.coverPath ? (
+                  {imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- external Storage URL; next/image needs remotePatterns config
                     <img
-                      src={`${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")}/storage/v1/object/public/product-images/${row.coverPath}`}
+                      src={imageUrl}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover object-center"
@@ -257,7 +257,7 @@ export function CatalogueCollections({
                     </Link>
 
                     <span className="min-w-0 truncate text-[13px] text-muted-foreground">
-                      {live} product{live === 1 ? "" : "s"}
+                      {row.productCount} product{row.productCount === 1 ? "" : "s"}
                       {row.featured ? " · featured" : ""}
                     </span>
 
@@ -275,18 +275,21 @@ export function CatalogueCollections({
                   </span>
                 </div>
 
+                <Link href={`/admin/collections/${row.id}`} aria-label={`Edit ${row.title}`} className={cn(adminButtonClass("ghost", "sm"), "hidden sm:inline-flex")}>
+                  <Pencil className="size-4" aria-hidden="true" /> Edit
+                </Link>
                 <RowActionsMenu label={`Actions for ${row.title}`}>
                   <Link
                     href={`/admin/collections/${row.id}`}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-surface-subtle"
                   >
-                    Manage details
+                    Edit collection
                   </Link>
                   <Link
                     href={`/collections/${row.slug}?studio=1`}
                     className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-accent transition-colors hover:bg-accent-subtle"
                   >
-                    Edit in Studio
+                    Edit on storefront
                   </Link>
 
                   <div className="my-1 h-px bg-border/70" aria-hidden="true" />

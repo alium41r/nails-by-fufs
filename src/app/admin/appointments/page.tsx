@@ -7,7 +7,7 @@ import {
   isAppointmentStatus,
 } from "@/lib/admin/lifecycle";
 import { getPrisma } from "@/lib/prisma/db";
-import { AdminQueue, QueueStatusFilter, type QueueItem } from "@/components/admin/QueueList";
+import { AdminQueue, QUEUE_PAGE_SIZE, queuePage, type QueueItem } from "@/components/admin/QueueList";
 
 export const dynamic = "force-dynamic";
 
@@ -19,24 +19,17 @@ export const metadata: Metadata = {
 const isoDate = (value: Date) => value.toISOString().slice(0, 10);
 
 const readableDate = (value: Date) =>
-  value.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  value.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Karachi" });
 
-/**
- * The appointment queue.
- *
- * Ordered by the *requested* date rather than by when the request arrived, which
- * is what the previous version did and what the owner actually needs — the
- * soonest appointment is the most urgent one. The header states that ordering so
- * it is not a hidden assumption.
- */
 export default async function AdminAppointmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
 }) {
   await requireAdmin("/admin/appointments");
-  const { q, status } = await searchParams;
-  const query = (q ?? "").trim();
+  const { q, status, page: pageParam } = await searchParams;
+  const page = queuePage(pageParam);
+  const query = typeof q === "string" ? q.trim().slice(0, 200) : "";
   const statusFilter = isAppointmentStatus(status) ? status : undefined;
 
   const requests = await getPrisma().appointment_requests.findMany({
@@ -52,7 +45,9 @@ export default async function AdminAppointmentsPage({
           }
         : {}),
     },
-    orderBy: [{ preferred_date: "asc" }, { preferred_time: "asc" }, { created_at: "desc" }],
+    orderBy: [{ preferred_date: "asc" }, { preferred_time: "asc" }, { created_at: "desc" }, { id: "desc" }],
+    skip: (page - 1) * QUEUE_PAGE_SIZE,
+    take: QUEUE_PAGE_SIZE + 1,
     select: {
       id: true,
       name: true,
@@ -66,7 +61,7 @@ export default async function AdminAppointmentsPage({
     },
   });
 
-  const items: QueueItem[] = requests.map((request) => {
+  const items: QueueItem[] = requests.slice(0, QUEUE_PAGE_SIZE).map((request) => {
     const label =
       APPOINTMENT_STATUS_LABELS[request.status as keyof typeof APPOINTMENT_STATUS_LABELS] ??
       request.status;
@@ -86,38 +81,27 @@ export default async function AdminAppointmentsPage({
     };
   });
 
-  const pending = requests.filter((row) => row.status === "pending_review").length;
-
   return (
     <AdminQueue
       title="Appointments"
-      description="Booking requests, soonest first. Confirming one holds that time — the customer is not notified automatically."
-      count={`${requests.length} request${requests.length === 1 ? "" : "s"}${
-        pending > 0 ? ` · ${pending} awaiting review` : ""
-      }`}
+      description="Review booking requests by preferred date and time."
       items={items}
       searchAction="/admin/appointments"
       query={query}
       searchPlaceholder="Search by name, phone or email"
-      activeFilterCount={statusFilter ? 1 : 0}
-      filters={
-        <QueueStatusFilter
-          action="/admin/appointments"
-          value={statusFilter ?? ""}
-          query={query}
-          options={APPOINTMENT_STATUSES.map((value) => ({
-            value,
-            label: APPOINTMENT_STATUS_LABELS[value],
-          }))}
-        />
-      }
+      page={page}
+      next={requests.length > QUEUE_PAGE_SIZE}
+      status={statusFilter ?? ""}
+      statuses={APPOINTMENT_STATUSES.map((value) => ({
+        value,
+        label: APPOINTMENT_STATUS_LABELS[value],
+      }))}
       emptyTitle={query || statusFilter ? "No appointments match" : "No appointment requests yet"}
       emptyDescription={
         query || statusFilter
           ? "Try a different search, or reset the filters."
           : "Requests submitted through the booking page appear here, soonest first."
       }
-      viewLabel="Open"
     />
   );
 }

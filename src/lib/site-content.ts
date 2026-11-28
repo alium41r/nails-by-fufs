@@ -159,17 +159,23 @@ export interface ContentWriteResult {
  * render.
  */
 export async function writeContentDocument(key: string, value: unknown): Promise<ContentWriteResult> {
+  return writeContentDocuments([{ key, value }]);
+}
+
+export async function writeContentDocuments(inputs: { key: string; value: unknown }[]): Promise<ContentWriteResult> {
   try {
     const prisma = getPrisma();
-    await prisma.site_content.upsert({
-      where: { key },
-      create: { key, value_type: "jsonb", value: value as never },
-      update: { value: value as never },
-    });
+    await prisma.$transaction(inputs.map(({ key, value }) =>
+      prisma.site_content.upsert({
+        where: { key },
+        create: { key, value_type: "jsonb", value: value as never },
+        update: { value: value as never },
+      }),
+    ));
     return { ok: true };
   } catch (error) {
-    console.error(`[site-content] write failed for ${key}:`, error);
-    return { ok: false, error: "That could not be saved. Nothing was changed — please try again." };
+    console.error("[site-content] write failed:", error);
+    return { ok: false, error: "Changes could not be saved. Please try again." };
   }
 }
 

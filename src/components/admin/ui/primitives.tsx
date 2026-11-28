@@ -53,20 +53,19 @@ export function AdminPageHeader({
           href={back.href}
           className="touch-target -ml-1 inline-flex w-fit items-center gap-1.5 rounded-md px-1 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
         >
-          <span aria-hidden="true">←</span>
           {back.label}
         </Link>
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="font-display text-[1.75rem] font-normal leading-tight text-foreground sm:text-3xl">
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
             {title}
           </h1>
           {description && (
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
           )}
-          {count && <p className="text-[13px] text-muted-foreground/80">{count}</p>}
+          {count && <p className="text-sm text-muted-foreground">{count}</p>}
         </div>
 
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -84,6 +83,7 @@ export function AdminPageHeader({
  * is opt-in rather than the default.
  */
 export function AdminSection({
+  id,
   title,
   description,
   actions,
@@ -91,6 +91,7 @@ export function AdminSection({
   divided = false,
   className,
 }: {
+  id?: string;
   title?: string;
   description?: string;
   actions?: React.ReactNode;
@@ -100,15 +101,15 @@ export function AdminSection({
   className?: string;
 }) {
   return (
-    <section className={cn("flex flex-col gap-4", divided && "border-t border-border/60 pt-8", className)}>
+    <section id={id} className={cn("flex scroll-mt-24 flex-col gap-4", divided && "border-t border-border/60 pt-8", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             {title && (
-              <h2 className="text-[15px] font-medium text-foreground">{title}</h2>
+              <h2 className="text-lg font-semibold text-foreground">{title}</h2>
             )}
             {description && (
-              <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 {description}
               </p>
             )}
@@ -252,7 +253,7 @@ export function AdminEmptyState({
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-12 text-center">
       <p className="text-sm font-medium text-foreground">{title}</p>
       {description && (
-        <p className="max-w-md text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>
       )}
       {action && <div className="pt-1">{action}</div>}
     </div>

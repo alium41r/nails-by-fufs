@@ -1,390 +1,119 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CalendarDays, ImagePlus, Package, Sparkles, TrendingUp } from "lucide-react";
+import { CalendarDays, Camera, CircleCheck, ClipboardList, PackagePlus, Pencil, Receipt, Sparkles } from "lucide-react";
 
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
-import { formatPrice, isPriced } from "@/lib/currency";
 import { getSiteBasics } from "@/lib/site-content";
-import { AdminPageHeader, AdminSection, AdminEmptyState, StatusPill } from "@/components/admin/ui/primitives";
-import { AdminButton } from "@/components/admin/ui/controls";
+import { AdminPageHeader, AdminSection, StatusPill } from "@/components/admin/ui/primitives";
+import { adminButtonClass } from "@/components/admin/ui/controls";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Overview — Studio Control Center",
+  title: "Overview | Control Center",
   robots: { index: false, follow: false },
 };
 
-const shortDate = (value: Date) =>
-  value.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
-/**
- * The Control Center overview.
- *
- * ## What this page is for, and what it deliberately is not
- *
- * Previously `/admin` *was* the catalogue: every product and every collection,
- * plus four counters and a Studio Mode banner, on the landing page. Opening the
- * admin meant being handed the entire inventory before being told what needed
- * doing — the opposite of a control center.
- *
- * This page answers three questions and then stops:
- *
- *   1. **Is anything waiting on me?** Only conditions that actually block a sale
- *      or need a reply, as compact cards. Nothing appears here when there is
- *      nothing to do.
- *   2. **What happened recently?** The latest requests and orders, as a short list.
- *   3. **What do I want to do next?** Three quick actions.
- *
- * The catalogue itself lives at `/admin/catalogue`. Nothing on this page is a
- * duplicate of a control that exists there.
- *
- * ## Why "needs attention" is a query, not a stored flag
- *
- * Each count is derived from the same facts the storefront and checkout enforce —
- * a product without a price is not sellable, a product without a photo renders a
- * placeholder — so the list cannot drift from reality and cannot be dismissed.
- * Every card links to a pre-filtered list, so a number is always one click from
- * the rows behind it.
- */
 export default async function AdminOverviewPage() {
   await requireAdmin();
   const prisma = getPrisma();
 
-  const [{ identity }, products, productImages, customPending, customInReview, apptPending, orders] =
-    await Promise.all([
-      getSiteBasics(),
-      prisma.products.findMany({
-        where: { archived_at: null },
-        select: {
-          id: true,
-          name: true,
-          is_active: true,
-          price_minor: true,
-          currency: true,
-          collection_id: true,
-          collections: { select: { is_active: true, archived_at: true } },
-        },
-      }),
-      prisma.product_images.findMany({ select: { product_id: true } }),
-      prisma.custom_order_requests.count({ where: { status: "pending_review" } }),
-      prisma.custom_order_requests.count({ where: { status: "in_review" } }),
-      prisma.appointment_requests.count({ where: { status: "pending_review" } }),
-      prisma.orders.findMany({
-        orderBy: [{ created_at: "desc" }],
-        take: 5,
-        select: {
-          id: true,
-          currency: true,
-          total_minor: true,
-          status: true,
-          created_at: true,
-          order_items: { select: { id: true } },
-        },
-      }),
-    ]);
+  const [{ identity }, shopOrders, customOrders, appointments, products, photoRows] = await Promise.all([
+    getSiteBasics(),
+    prisma.orders.count({ where: { status: { in: ["requested", "pending_payment"] } } }),
+    prisma.custom_order_requests.count({ where: { status: "pending_review" } }),
+    prisma.appointment_requests.count({ where: { status: "pending_review" } }),
+    prisma.products.findMany({
+      where: { archived_at: null, is_active: true },
+      select: { id: true, price_minor: true, collections: { select: { is_active: true, archived_at: true } } },
+    }),
+    prisma.product_images.groupBy({ by: ["product_id"] }),
+  ]);
 
-  const withImage = new Set(productImages.map((row) => row.product_id));
+  const withPhoto = new Set(photoRows.map((row) => row.product_id));
+  const live = products.filter(({ collections }) => collections?.is_active && !collections.archived_at);
+  const shopChecks = [
+    { title: "Products needing studio photos", count: live.filter((row) => !withPhoto.has(row.id)).length, href: "/admin/catalogue?tab=media&filter=published&missing=photo" },
+    { title: "Products without prices", count: live.filter((row) => row.price_minor === null).length, href: "/admin/catalogue?tab=media&filter=published&missing=price" },
+    { title: "Products hidden by collection settings", count: products.length - live.length, href: "/admin/catalogue?tab=media&filter=published&missing=visibility" },
+  ].filter(({ count }) => count > 0);
 
-  // The two conditions that actually prevent a sale, counted separately so each
-  // card can name its own fix.
-  const missingPrice = products.filter((row) => !isPriced(row.price_minor));
-  const missingPhoto = products.filter((row) => !withImage.has(row.id));
-  const hiddenCollection = products.filter(
-    (row) =>
-      row.collection_id !== null &&
-      row.collections !== null &&
-      (!row.collections.is_active || row.collections.archived_at !== null),
-  );
+  const inbox = [
+    { title: "Shop orders", count: shopOrders, description: "Review orders and price requests.", href: "/admin/orders?status=open", icon: Receipt },
+    { title: "Custom orders", count: customOrders, description: "Review new design requests.", href: "/admin/custom-orders?status=pending_review", icon: Sparkles },
+    { title: "Appointments", count: appointments, description: "Respond to new booking requests.", href: "/admin/appointments?status=pending_review", icon: CalendarDays },
+  ];
 
-  const attention = [
-    {
-      key: "price",
-      count: missingPrice.length,
-      title: "Missing a price",
-      description: "These sets cannot be bought until a price is set.",
-      href: "/admin/catalogue?filter=attention",
-      tone: "critical" as const,
-    },
-    {
-      key: "photo",
-      count: missingPhoto.length,
-      title: "Missing a photo",
-      description: "The storefront shows an empty frame until one is uploaded.",
-      href: "/admin/catalogue?tab=media",
-      tone: "attention" as const,
-    },
-    {
-      key: "collection",
-      count: hiddenCollection.length,
-      title: "In a hidden collection",
-      description: "Their collection is not published, so they are invisible.",
-      href: "/admin/catalogue?filter=attention",
-      tone: "attention" as const,
-    },
-  ].filter((entry) => entry.count > 0);
-
-  const queue = [
-    {
-      key: "custom",
-      count: customPending,
-      title: "Custom orders to review",
-      description: "New requests waiting for your first reply.",
-      href: "/admin/custom-orders?status=pending_review",
-    },
-    {
-      key: "custom-progress",
-      count: customInReview,
-      title: "Custom orders in progress",
-      description: "Already opened and being worked on.",
-      href: "/admin/custom-orders?status=in_review",
-    },
-    {
-      key: "appointments",
-      count: apptPending,
-      title: "Appointments to review",
-      description: "Booking requests waiting to be confirmed.",
-      href: "/admin/appointments?status=pending_review",
-    },
-  ].filter((entry) => entry.count > 0);
-
-  const recent = await prisma.custom_order_requests.findMany({
-    orderBy: [{ created_at: "desc" }],
-    take: 4,
-    select: { id: true, name: true, shape: true, status: true, created_at: true },
-  });
-
-  const totalWaiting = attention.reduce((sum, entry) => sum + entry.count, 0);
-  const totalQueue = queue.reduce((sum, entry) => sum + entry.count, 0);
+  const tasks = [
+    { title: "Add a product", href: "/admin/products/new", description: "Create a draft for a new nail set.", icon: PackagePlus },
+    { title: "Check product photos", href: "/admin/catalogue?tab=media&missing=photo", description: "Find sets that still need photos.", icon: Camera },
+    { title: "Edit the website", href: "/admin/content", description: "Update pages, photos, and contact details.", icon: Pencil },
+  ];
 
   return (
-    <div className="flex flex-col gap-10">
-      <AdminPageHeader
-        title="Studio Control Center"
-        description={
-          totalWaiting === 0 && totalQueue === 0
-            ? `Everything is up to date at ${identity.name}.`
-            : `Here is what needs you at ${identity.name} today.`
-        }
-        actions={
-          <>
-            <Link href="/admin/products/new">
-              <AdminButton variant="primary">Add product</AdminButton>
-            </Link>
-            <Link href="/?studio=1">
-              <AdminButton>
-                <Sparkles className="h-4 w-4" />
-                Open Studio Mode
-              </AdminButton>
-            </Link>
-          </>
-        }
-      />
+    <div className="grid gap-8">
+      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-7">
+        <p className="mb-2 text-sm font-medium text-accent">{identity.name}</p>
+        <AdminPageHeader
+          title="Overview"
+          description="Review customer requests and keep your storefront up to date."
+          actions={<Link href="/admin/products/new" className={adminButtonClass("primary")}>Add product</Link>}
+        />
+      </div>
 
-      {/* ── Needs attention ─────────────────────────────────────────────── */}
-      <AdminSection
-        title="Needs attention"
-        description="Only things that are actually blocking a sale or waiting on you."
-      >
-        {attention.length === 0 && queue.length === 0 ? (
-          <div className="rounded-lg border border-border/70 bg-surface px-5 py-6">
-            <p className="text-sm text-foreground">Nothing needs your attention right now.</p>
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              Every published product has a price and a photo, and there are no requests waiting.
-            </p>
+      <AdminSection title="Inbox" description="Start with the requests waiting for a reply.">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {inbox.map(({ title, count, description, href, icon: Icon }) => (
+            <Link key={title} href={href} className="group flex min-h-32 flex-col rounded-xl border border-border bg-surface p-4 hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-accent sm:p-5">
+              <span className="flex items-center justify-between gap-2">
+                <span className="grid size-9 place-items-center rounded-lg bg-accent-subtle text-accent">
+                  <Icon className="size-[18px]" aria-hidden="true" />
+                </span>
+                <StatusPill tone={count > 0 ? "attention" : "neutral"}>{count > 0 ? `${count} to review` : "Up to date"}</StatusPill>
+              </span>
+              <span className="mt-4 text-base font-semibold text-foreground group-hover:text-accent">{title}</span>
+              <span className="mt-1 text-sm text-muted-foreground">{description}</span>
+            </Link>
+          ))}
+        </div>
+      </AdminSection>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <AdminSection title="Storefront checks">
+          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {shopChecks.length ? shopChecks.map(({ title, count, href }) => (
+              <Link key={title} href={href} className="flex min-h-14 items-center justify-between gap-3 px-4 text-sm font-medium hover:text-accent sm:px-5">
+                <span>{title}</span>
+                <StatusPill tone="attention">{count}</StatusPill>
+              </Link>
+            )) : (
+              <p className="flex items-center gap-3 p-5 text-sm text-muted-foreground">
+                <CircleCheck className="size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                Your current catalogue checks are clear.
+              </p>
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-            {[...attention, ...queue].map((entry) => (
-              /*
-                A compact card on a phone: the count sits in its own column beside
-                the wording rather than above it. Stacked, each of these was ~150px
-                of near-empty card and six of them pushed the quick actions and the
-                recent lists far below the fold — on the one screen whose whole job
-                is to be read at a glance.
-              */
-              <Link
-                key={entry.key}
-                href={entry.href}
-                className="group flex items-center gap-4 rounded-lg border border-border/70 bg-surface p-4 transition-colors hover:border-foreground/20 hover:bg-surface-subtle/40 sm:flex-col sm:items-stretch sm:gap-2 sm:p-5"
-              >
-                <span className="flex w-10 shrink-0 items-baseline justify-center sm:w-auto sm:justify-between sm:gap-3">
-                  <span className="font-display text-3xl leading-none tabular-nums text-foreground">
-                    {entry.count}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="hidden text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:inline"
-                  >
-                    →
-                  </span>
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:gap-1">
-                  <span className="text-sm font-medium text-foreground">{entry.title}</span>
-                  <span className="text-[13px] leading-relaxed text-muted-foreground">
-                    {entry.description}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:hidden"
-                >
-                  →
+        </AdminSection>
+
+        <AdminSection title="Quick actions">
+          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {tasks.map(({ title, description, href, icon: Icon }) => (
+              <Link key={title} href={href} className="group flex items-center gap-3 p-4 sm:px-5">
+                <Icon className="size-[18px] shrink-0 text-accent" aria-hidden="true" />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-semibold group-hover:text-accent">{title}</span>
+                  <span className="text-sm text-muted-foreground">{description}</span>
                 </span>
               </Link>
             ))}
           </div>
-        )}
-      </AdminSection>
-
-      {/* ── Quick actions ───────────────────────────────────────────────── */}
-      <AdminSection title="Quick actions">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <QuickAction
-            href="/admin/products/new"
-            icon={<Package className="h-4 w-4" />}
-            title="Add a product"
-            description="Start a new set as an unpublished draft."
-          />
-          <QuickAction
-            href="/admin/catalogue?tab=media"
-            icon={<ImagePlus className="h-4 w-4" />}
-            title="Upload photos"
-            description="Find sets the storefront is showing a placeholder for."
-          />
-          <QuickAction
-            href="/?studio=1"
-            icon={<Sparkles className="h-4 w-4" />}
-            title="Edit the storefront"
-            description="Change wording and imagery directly on the page."
-          />
-        </div>
-      </AdminSection>
-
-      {/* ── Recent activity ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <AdminSection
-          title="Recent custom orders"
-          actions={
-            <Link
-              href="/admin/custom-orders"
-              className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              View all
-            </Link>
-          }
-        >
-          {recent.length === 0 ? (
-            <AdminEmptyState
-              title="No custom orders yet"
-              description="Requests submitted through the storefront appear here."
-            />
-          ) : (
-            <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-surface">
-              {recent.map((request) => (
-                <li key={request.id}>
-                  <Link
-                    href={`/admin/custom-orders/${request.id}`}
-                    className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-surface-subtle/50"
-                  >
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-sm font-medium text-foreground">
-                        {request.name}
-                      </span>
-                      <span className="truncate text-[13px] text-muted-foreground">
-                        {request.shape} · {shortDate(request.created_at)}
-                      </span>
-                    </span>
-                    <StatusPill tone={request.status === "pending_review" ? "attention" : "neutral"}>
-                      {request.status.replace(/_/g, " ")}
-                    </StatusPill>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </AdminSection>
-
-        <AdminSection
-          title="Recent orders"
-          actions={
-            <Link
-              href="/admin/orders"
-              className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              View all
-            </Link>
-          }
-        >
-          {orders.length === 0 ? (
-            <AdminEmptyState
-              title="No orders yet"
-              description="Orders appear here once checkout can complete."
-            />
-          ) : (
-            <ul className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border/70 bg-surface">
-              {orders.map((order) => (
-                <li
-                  key={order.id}
-                  className="flex items-center justify-between gap-4 px-4 py-3"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <TrendingUp className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-medium text-foreground">
-                        {formatPrice(order.total_minor)}
-                      </span>
-                      <span className="truncate text-[13px] text-muted-foreground">
-                        {order.order_items.length} item
-                        {order.order_items.length === 1 ? "" : "s"} · {shortDate(order.created_at)}
-                      </span>
-                    </span>
-                  </span>
-                  <StatusPill tone="neutral">{order.status.replace(/_/g, " ")}</StatusPill>
-                </li>
-              ))}
-            </ul>
-          )}
         </AdminSection>
       </div>
 
-      {apptPending > 0 && (
-        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <CalendarDays className="h-4 w-4" />
-          {apptPending} appointment {apptPending === 1 ? "request is" : "requests are"} waiting —
-          <Link href="/admin/appointments?status=pending_review" className="text-accent hover:underline">
-            review now
-          </Link>
-        </p>
-      )}
+      <Link href="/admin/orders" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-muted-foreground hover:text-accent">
+        <ClipboardList className="size-4" aria-hidden="true" /> View order history
+      </Link>
     </div>
-  );
-}
-
-function QuickAction({
-  href,
-  icon,
-  title,
-  description,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex items-start gap-3 rounded-lg border border-border/70 bg-surface p-4 transition-colors hover:border-foreground/20 hover:bg-surface-subtle/40"
-    >
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-accent">
-        {icon}
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-medium text-foreground">{title}</span>
-        <span className="text-[13px] leading-relaxed text-muted-foreground">{description}</span>
-      </span>
-    </Link>
   );
 }

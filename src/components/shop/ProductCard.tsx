@@ -4,6 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import type { CatalogueProduct } from "@/lib/catalogue";
+import { publicPrice } from "@/lib/currency";
+import { productReferencePhoto } from "@/lib/nail-photography";
 import { useStudioProduct } from "@/lib/studio/hooks";
 import { StudioCardFrame } from "@/components/studio/StudioCardFrame";
 import { cn } from "@/lib/utils";
@@ -12,6 +14,7 @@ export interface ProductCardProps {
   product: CatalogueProduct;
   className?: string;
   priority?: boolean;
+  href?: string;
 }
 
 /**
@@ -43,11 +46,11 @@ export interface ProductCardProps {
  * enabled everywhere else — this is scoped to product cards, not disabled
  * globally.
  */
-export function ProductCard({ product, className }: ProductCardProps) {
+export function ProductCard({ product, className, priority, href }: ProductCardProps) {
   const merged = useStudioProduct(product);
-
-  const hasImage = Boolean(merged.images[0]?.url);
-  const isMissingImage = !hasImage;
+  const primary = merged.images.find((image) => image.url);
+  const reference = primary ? undefined : productReferencePhoto(merged.slug);
+  const price = publicPrice(merged.price);
 
   return (
     <StudioCardFrame
@@ -55,26 +58,28 @@ export function ProductCard({ product, className }: ProductCardProps) {
       id={merged.id}
       name={merged.name}
       isUnpriced={merged.isUnpriced}
-      isMissingImage={isMissingImage}
+      isMissingImage={!primary}
       isActive={merged.isActive}
       featured={merged.featured}
       className={className}
     >
       <Link
-        href={`/product/${merged.slug}`}
+        href={href ?? `/product/${merged.slug}`}
         prefetch={false}
         className={cn(
           "group flex flex-col gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-xs select-none w-full"
         )}
-        aria-label={`${merged.name} — ${merged.descriptor} — ${merged.price}`}
+        aria-label={`${merged.name}, ${merged.descriptor}, ${price}`}
       >
         {/* 4:5 Editorial Image Frame */}
         <div className="relative w-full overflow-hidden bg-surface-subtle">
           <ImagePlaceholder
             ratio="portrait"
-            src={merged.images[0]?.url ?? null}
-            label={merged.imagePlaceholder.label}
-            sublabel={merged.imagePlaceholder.sublabel}
+            src={primary?.url ?? reference?.url}
+            alt={primary?.alt ?? reference?.alt ?? ""}
+            label={merged.name}
+            eager={priority}
+            sizes="(max-width: 639px) 46vw, (max-width: 1023px) 30vw, 23vw"
             interactive
             className="w-full shadow-xs"
           />
@@ -88,15 +93,15 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
         {/* Restrained Editorial Typography & Metadata */}
         <div className="flex flex-col gap-1 px-0.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="font-display text-base sm:text-lg text-foreground font-normal tracking-wide group-hover:text-accent transition-colors truncate">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <h3 className="font-display text-lg sm:text-xl text-foreground font-normal group-hover:text-accent transition-colors">
               {merged.name}
             </h3>
             <span className="text-xs font-mono text-muted-foreground shrink-0 font-medium">
-              {merged.price}
+              {price}
             </span>
           </div>
-          <p className="text-[11px] sm:text-xs text-muted-foreground font-sans truncate">
+          <p className="text-xs text-muted-foreground font-sans">
             {merged.descriptor}
           </p>
         </div>

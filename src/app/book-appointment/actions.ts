@@ -30,14 +30,9 @@ export async function submitAppointmentRequest(raw: unknown): Promise<Appointmen
   try {
     const prisma = getPrisma();
 
-    const existing = await prisma.appointment_requests.findUnique({
-      where: { request_token: data.requestToken },
-      select: { id: true },
-    });
-    if (existing) return { ok: true };
-
-    await prisma.appointment_requests.create({
-      data: {
+    await prisma.appointment_requests.createMany({
+      skipDuplicates: true,
+      data: [{
         request_token: data.requestToken,
         name: data.name,
         phone: data.phone,
@@ -52,7 +47,7 @@ export async function submitAppointmentRequest(raw: unknown): Promise<Appointmen
         set_details: data.setDetails,
         notes: data.notes,
         status: "pending_review",
-      },
+      }],
     });
 
     return { ok: true };

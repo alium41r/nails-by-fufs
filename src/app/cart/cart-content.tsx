@@ -5,11 +5,16 @@ import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { useCart } from "@/providers/CartProvider";
+import { describeCart, type CartCatalogue } from "@/lib/cart-view";
+import { CartLoading } from "@/components/layout/StorefrontRouteLoading";
 import { Button } from "@/components/ui/Button";
 import { Minus, Plus, Trash2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 
-export function CartContent() {
-  const { items, totalItems, subtotalPlaceholder, updateQuantity, removeItem } = useCart();
+export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
+  const { items, totalItems, hydrated, updateQuantity, removeItem } = useCart();
+  const { lines, subtotal, hasUnavailable } = describeCart(items, catalogue);
+
+  if (!hydrated) return <CartLoading />;
 
   return (
     <div className="py-10 sm:py-14 lg:py-18 bg-background">
@@ -33,7 +38,7 @@ export function CartContent() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 xl:gap-20 items-start">
               {/* Left Column: Bag Items */}
               <div className="lg:col-span-7 xl:col-span-8 flex flex-col divide-y divide-border">
-                {items.map((item) => (
+                {lines.map((item) => (
                   <div
                     key={item.id}
                     className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6"
@@ -46,8 +51,10 @@ export function CartContent() {
                     >
                       <ImagePlaceholder
                         ratio="portrait"
-                        label={item.imagePlaceholder.label}
-                        sublabel={item.imagePlaceholder.sublabel}
+                        src={item.photoUrl}
+                        label={item.name}
+                        alt=""
+                        sizes="112px"
                         interactive
                         className="w-full shadow-2xs"
                       />
@@ -67,7 +74,7 @@ export function CartContent() {
                             {item.descriptor}
                           </p>
                         </div>
-                        <span className="font-mono text-sm sm:text-base text-foreground font-medium shrink-0">
+                        <span className="text-sm text-foreground font-medium text-right">
                           {item.price}
                         </span>
                       </div>
@@ -158,22 +165,24 @@ export function CartContent() {
                     <div className="flex items-baseline justify-between border-t border-border pt-4 text-sm font-medium">
                       <span className="text-foreground uppercase tracking-wider text-xs">Subtotal</span>
                       <span className="font-mono text-base text-foreground font-semibold">
-                        {subtotalPlaceholder}
+                        {hasUnavailable ? "Review your bag" : subtotal}
                       </span>
                     </div>
                   </div>
 
                   {/* Proceed to Checkout */}
                   <div className="flex flex-col gap-2 pt-2">
-                    <Button
+                    {hasUnavailable ? (
+                      <p role="alert" className="text-sm text-muted-foreground">Remove unavailable items from your bag to continue.</p>
+                    ) : <Button
                       href="/checkout"
                       variant="primary"
                       size="lg"
                       className="w-full min-h-[48px] text-xs uppercase tracking-[0.16em]"
                     >
-                      <span>Proceed to Checkout</span>
-                      <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-                    </Button>
+                      Go to checkout
+                    </Button>}
+                    <p className="text-sm text-muted-foreground">Delivery and payment are confirmed by the studio.</p>
                   </div>
 
                   {/* Secondary Studio Link */}

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
+import { AlertCircle, CheckCircle2, ShoppingBag } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary";
 import { useCart } from "@/providers/CartProvider";
+import { placeOrder } from "@/app/cart/actions";
+import { describeCart, type CartCatalogue } from "@/lib/cart-view";
+import { formatPrice } from "@/lib/currency";
 import {
   CHECKOUT_FIELD_LIMITS,
   CHECKOUT_FIELD_ORDER,
@@ -21,65 +24,19 @@ import {
   type CheckoutErrors,
   type CheckoutFieldName,
   type CheckoutFormState,
-  type CheckoutSubmission,
-  type CheckoutSubmitResult,
 } from "@/data/checkout";
 
-/**
- * ─────────────────────────────────────────────────────────────────────────────
- * BACKEND SEAM
- *
- * `submitCheckout` is the only place the UI talks to the server. It currently
- * does nothing real: no order is created, no payment is started and no customer
- * data leaves the browser. Replace the body with a server action that
- * (1) re-validates the payload, (2) creates/looks up the order using
- * `submission.orderToken` for idempotency (see `placeOrder` in
- * `src/app/cart/actions.ts`), and (3) starts payment.
- *
- * The UI already renders everything in `CheckoutSubmitResult`: a top-level
- * `message`, optional `details` bullets, and per-field `fieldErrors`.
- * ─────────────────────────────────────────────────────────────────────────────
- */
-async function submitCheckout(submission: CheckoutSubmission): Promise<CheckoutSubmitResult> {
-  void submission;
-  await new Promise((resolve) => setTimeout(resolve, 700));
-
-  return {
-    ok: false,
-    message:
-      "Online payment isn’t available yet, so this order can’t be completed. Your details were not sent and your bag is unchanged.",
-  };
-}
-
-const noopSubscribe = () => () => {};
-
-/** `false` during server render and hydration, `true` afterwards. */
-function useHydrated() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
 function SectionHeader({
-  index,
-  eyebrow,
   title,
   description,
   id,
 }: {
-  index: string;
-  eyebrow: string;
   title: string;
   description?: string;
   id: string;
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="eyebrow text-accent tracking-[0.2em]">
-        {index} / {eyebrow}
-      </span>
       <h2 id={id} className="font-display font-light text-2xl sm:text-3xl text-foreground">
         {title}
       </h2>
@@ -126,23 +83,27 @@ function CheckoutSkeleton() {
   );
 }
 
-export function CheckoutContent() {
-  const { items, totalItems, subtotalPlaceholder } = useCart();
-  const hydrated = useHydrated();
+export function CheckoutContent({ catalogue, country }: { catalogue: CartCatalogue; country: string }) {
+  const { items, totalItems, hydrated, removeOrderedItems } = useCart();
+  const { lines, subtotal, hasUnavailable } = describeCart(items, catalogue);
 
-  const [formData, setFormData] = useState<CheckoutFormState>(INITIAL_CHECKOUT_STATE);
+  const [formData, setFormData] = useState<CheckoutFormState>(() => ({ ...INITIAL_CHECKOUT_STATE, country }));
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [showValidationBanner, setShowValidationBanner] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitDetails, setSubmitDetails] = useState<string[] | null>(null);
+  const [submitDetails, setSubmitDetails] = useState<string[]>([]);
+  const [receipt, setReceipt] = useState<{ orderId: string; subtotal: number | null; email: string } | null>(null);
+  const submissionRef = useRef<{ token: string; contents: string } | null>(null);
+  const postingRef = useRef(false);
+  const receiptHeading = useRef<HTMLHeadingElement>(null);
 
-  // Idempotency key for the current bag. Reused across retries of the same bag
-  // and discarded whenever the bag changes — the same pattern the bag used.
-  const orderTokenRef = useRef<string | null>(null);
   useEffect(() => {
-    orderTokenRef.current = null;
-  }, [items]);
+    if (receipt) {
+      receiptHeading.current?.focus();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [receipt]);
 
   const errorCount = Object.keys(errors).length;
 
@@ -181,12 +142,12 @@ export function CheckoutContent() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || items.length === 0) return;
+    if (postingRef.current || items.length === 0 || hasUnavailable) return;
 
     const validationErrors = validateCheckoutForm(formData);
     setErrors(validationErrors);
     setSubmitError(null);
-    setSubmitDetails(null);
+    setSubmitDetails([]);
 
     const firstInvalid = CHECKOUT_FIELD_ORDER.find((field) => validationErrors[field]);
     if (firstInvalid) {
@@ -196,56 +157,34 @@ export function CheckoutContent() {
     }
     setShowValidationBanner(false);
 
-    // On success the form deliberately stays locked (see TODO below).
-    let keepLocked = false;
+    postingRef.current = true;
     setIsSubmitting(true);
 
     try {
-      orderTokenRef.current ??= crypto.randomUUID();
-      const trimmed = trimCheckoutForm(formData);
-
-      const result = await submitCheckout({
-        orderToken: orderTokenRef.current,
-        // Identity, options and quantity only — the server prices everything.
-        items: items.map((item) => ({
-          productId: item.productId,
-          size: item.size,
-          length: item.length,
-          quantity: item.quantity,
-        })),
-        customer: {
-          fullName: trimmed.fullName,
-          email: trimmed.email,
-          phone: trimmed.phone,
-        },
-        delivery: {
-          country: trimmed.country,
-          addressLine1: trimmed.addressLine1,
-          addressLine2: trimmed.addressLine2,
-          city: trimmed.city,
-          region: trimmed.region,
-          postalCode: trimmed.postalCode,
-          deliveryNotes: trimmed.deliveryNotes,
-        },
-      });
+      const contact = trimCheckoutForm(formData);
+      const orderItems = items.map(({ productId, size, length, quantity }) => ({ productId, size, length, quantity }));
+      const contents = JSON.stringify({ orderItems, contact });
+      if (submissionRef.current?.contents !== contents) {
+        submissionRef.current = { token: crypto.randomUUID(), contents };
+      }
+      const result = await placeOrder({ orderToken: submissionRef.current.token, items: orderItems, contact });
 
       if (result.ok) {
-        // TODO(backend): hand off to payment / confirmation here (e.g. router.push
-        // or a payment redirect). The form stays locked so it cannot be
-        // submitted twice while navigation takes over.
-        keepLocked = true;
+        setReceipt({ orderId: result.order.orderId, subtotal: result.order.totalMinor, email: contact.email });
+        removeOrderedItems(items);
         return;
       }
 
       const fieldErrors = result.fieldErrors ?? {};
       setErrors(fieldErrors);
       setSubmitError(result.message);
-      setSubmitDetails(result.details ?? null);
+      setSubmitDetails(result.details ?? []);
       pendingFocusRef.current = CHECKOUT_FIELD_ORDER.find((field) => fieldErrors[field]) ?? null;
     } catch {
       setSubmitError("We could not process your checkout just now. Your bag is unchanged — please try again.");
     } finally {
-      if (!keepLocked) setIsSubmitting(false);
+      postingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -267,6 +206,23 @@ export function CheckoutContent() {
       <Container size="wide">
         {!hydrated ? (
           <CheckoutSkeleton />
+        ) : receipt ? (
+          <div className="mx-auto max-w-lg border border-border bg-surface px-6 py-10 sm:p-12 flex flex-col items-start gap-5">
+            <CheckCircle2 className="h-7 w-7 text-accent" aria-hidden="true" />
+            <h1 ref={receiptHeading} tabIndex={-1} className="font-display text-4xl text-foreground focus:outline-none">Request received</h1>
+            <p className="text-muted-foreground">We’ll contact you at <strong className="break-all text-foreground">{receipt.email}</strong> to confirm your order, delivery and payment.</p>
+            <dl className="w-full border-y border-border py-4 space-y-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Order reference</dt>
+                <dd className="font-mono uppercase">{receipt.orderId.slice(0, 8)}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-muted-foreground">Set subtotal</dt>
+                <dd>{receipt.subtotal === null ? "We’ll send a quote" : formatPrice(receipt.subtotal)}</dd>
+              </div>
+            </dl>
+            <Button href="/shop" variant="outline">Continue shopping</Button>
+          </div>
         ) : items.length === 0 ? (
           /* Calm empty state — nothing to check out */
           <div className="py-20 sm:py-28 text-center flex flex-col items-center gap-6 max-w-md mx-auto">
@@ -284,8 +240,7 @@ export function CheckoutContent() {
             </div>
             <div className="pt-2">
               <Button href="/shop" variant="primary" size="md" className="min-w-[200px]">
-                <span>Explore Collection</span>
-                <ArrowRight className="h-3.5 w-3.5 ml-1.5" aria-hidden="true" />
+                Browse sets
               </Button>
             </div>
           </div>
@@ -301,17 +256,17 @@ export function CheckoutContent() {
                 ]}
               />
               <div className="flex flex-col gap-2">
-                <span className="eyebrow text-accent tracking-[0.2em]">Studio Checkout</span>
                 <h1 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight">
                   Checkout
                 </h1>
+                <p className="text-muted-foreground">Send your order to the studio. We’ll confirm delivery and payment with you directly.</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 xl:gap-20 items-start">
               {/* Summary: first on mobile (collapsed), right + sticky on desktop */}
               <div className="order-first lg:order-last lg:col-span-5 xl:col-span-4 lg:sticky lg:top-28">
-                <CheckoutSummary items={items} totalItems={totalItems} total={subtotalPlaceholder} />
+                <CheckoutSummary items={lines} totalItems={totalItems} total={hasUnavailable ? "Review your bag" : subtotal} />
               </div>
 
               {/* Form */}
@@ -338,16 +293,13 @@ export function CheckoutContent() {
                 >
                   <SectionHeader
                     id="checkout-contact-heading"
-                    index="01"
-                    eyebrow="Contact"
                     title="Your details"
                     description="Where we can reach you about your order."
                   />
 
                   <div className="flex flex-col gap-4 sm:gap-5 pt-1">
                     <Input
-                      label="Full Name *"
-                      placeholder="e.g. Fatima Khan"
+                      label="Full name"
                       autoComplete="name"
                       required
                       {...fieldProps("fullName")}
@@ -355,8 +307,7 @@ export function CheckoutContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                       <Input
                         type="email"
-                        label="Email Address *"
-                        placeholder="name@example.com"
+                        label="Email"
                         autoComplete="email"
                         inputMode="email"
                         required
@@ -364,8 +315,7 @@ export function CheckoutContent() {
                       />
                       <Input
                         type="tel"
-                        label="Phone Number *"
-                        placeholder="+00 000 000 0000"
+                        label="Phone"
                         autoComplete="tel"
                         inputMode="tel"
                         required
@@ -382,56 +332,49 @@ export function CheckoutContent() {
                 >
                   <SectionHeader
                     id="checkout-delivery-heading"
-                    index="02"
-                    eyebrow="Delivery"
                     title="Delivery address"
                     description="Where your order should be sent."
                   />
 
                   <div className="flex flex-col gap-4 sm:gap-5 pt-1">
                     <Input
-                      label="Country *"
-                      placeholder="Country"
+                      label="Country"
                       autoComplete="country-name"
                       required
                       {...fieldProps("country")}
                     />
                     <Input
-                      label="Street Address *"
+                      label="Street address"
                       placeholder="House number and street name"
                       autoComplete="address-line1"
                       required
                       {...fieldProps("addressLine1")}
                     />
                     <Input
-                      label="Apartment, Suite, etc. (Optional)"
-                      placeholder="Apartment, suite, unit, building"
+                      label="Apartment or unit (optional)"
                       autoComplete="address-line2"
                       {...fieldProps("addressLine2")}
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                       <Input
-                        label="City *"
-                        placeholder="City"
+                        label="City"
                         autoComplete="address-level2"
                         required
                         {...fieldProps("city")}
                       />
                       <Input
-                        label="State / Region (Optional)"
-                        placeholder="State, province or region"
+                        label="Province or region (optional)"
                         autoComplete="address-level1"
                         {...fieldProps("region")}
                       />
                       <Input
-                        label="Postal Code (Optional)"
-                        placeholder="Postal or ZIP code"
+                        label="Postal code (optional)"
                         autoComplete="postal-code"
                         {...fieldProps("postalCode")}
                       />
                     </div>
                     <Textarea
-                      label="Delivery Notes (Optional)"
+                      label="Delivery notes (optional)"
                       rows={3}
                       placeholder="Anything that helps with delivery, such as a landmark or building access."
                       {...fieldProps("deliveryNotes")}
@@ -443,44 +386,16 @@ export function CheckoutContent() {
                 <section className="flex flex-col gap-6" aria-labelledby="checkout-payment-heading">
                   <SectionHeader
                     id="checkout-payment-heading"
-                    index="03"
-                    eyebrow="Payment"
-                    title="Payment"
+                    title="What happens next"
+                    description="The studio will contact you using the details above to confirm your order. Payment is arranged after confirmation."
                   />
 
-                  {/* Payment slot: replace this block with the payment element when wired. */}
-                  <div
-                    id="checkout-payment-slot"
-                    className="p-5 sm:p-6 border border-dashed border-border bg-surface-subtle/40 flex flex-col gap-1.5"
-                  >
-                    <span className="text-xs uppercase tracking-[0.16em] font-medium text-foreground">
-                      Payment method
-                    </span>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans">
-                      Payment options will appear here once online payment is connected.
-                    </p>
-                  </div>
-
-                  <div className="flex items-baseline justify-between border-y border-border py-4">
-                    <span className="text-foreground uppercase tracking-wider text-xs font-medium">
-                      Total
-                    </span>
-                    <span className="font-mono text-lg text-foreground font-semibold">
-                      {subtotalPlaceholder}
-                    </span>
-                  </div>
-
                   <div className="flex flex-col gap-4">
+                    {hasUnavailable && <AlertBanner>Remove unavailable items from your bag before sending your request.</AlertBanner>}
                     {submitError && (
                       <AlertBanner>
-                        <span>{submitError}</span>
-                        {submitDetails && submitDetails.length > 0 && (
-                          <ul className="list-disc list-inside text-[11px]">
-                            {submitDetails.map((detail) => (
-                              <li key={detail}>{detail}</li>
-                            ))}
-                          </ul>
-                        )}
+                        <p>{submitError}</p>
+                        {submitDetails.length > 0 && <ul className="list-disc pl-4">{submitDetails.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>}
                       </AlertBanner>
                     )}
 
@@ -489,7 +404,6 @@ export function CheckoutContent() {
                         href="/cart"
                         className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-[44px] text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                       >
-                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Return to bag</span>
                       </Link>
 
@@ -498,9 +412,10 @@ export function CheckoutContent() {
                         variant="primary"
                         size="lg"
                         isLoading={isSubmitting}
+                        disabled={hasUnavailable}
                         className="w-full sm:w-auto sm:px-12 min-h-[50px] text-xs uppercase tracking-[0.18em]"
                       >
-                        {isSubmitting ? "Processing..." : "Continue to Payment"}
+                        {isSubmitting ? "Sending request…" : "Send order request"}
                       </Button>
                     </div>
                   </div>

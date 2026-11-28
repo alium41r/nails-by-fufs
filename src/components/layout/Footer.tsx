@@ -35,7 +35,8 @@ export interface FooterProps {
 export function Footer({ identity, contact, footerNav, socials, newsletter }: FooterProps) {
   const emailHref = `mailto:${contact.email}`;
   const subject = newsletter.emailSubject || "Studio release updates";
-  const visibleSocials = socials.filter((social) => social.enabled);
+  const visibleSocials = socials.filter((social) => social.enabled &&
+    !/^https?:\/\/(www\.)?(instagram|tiktok|pinterest)\.com\/?$/i.test(social.href));
 
   return (
     <footer className="w-full bg-surface border-t border-border mt-auto transition-colors duration-150">

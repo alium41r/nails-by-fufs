@@ -5,14 +5,14 @@ import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { nailPhoto } from "@/lib/nail-photography";
 import {
   howItWorksHero,
   processStepsData,
   careNotesData,
   howItWorksCta,
 } from "@/data/how-it-works";
-import { Sparkles, CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "How It Works — Nails by Fufs",
@@ -55,83 +55,30 @@ export default function HowItWorksPage() {
               <div className="relative w-full overflow-hidden bg-surface-subtle border border-border mt-2">
                 <ImagePlaceholder
                   ratio="wide"
-                  label={howItWorksHero.imagePlaceholder.label}
-                  sublabel={howItWorksHero.imagePlaceholder.sublabel}
+                  src={nailPhoto("lookbook")}
+                  alt="Manicured hands resting beside dried flowers"
+                  sizes="(max-width: 1280px) 94vw, 1200px"
+                  eager
                   className="w-full max-h-[460px] shadow-xs"
                 />
               </div>
             </div>
 
-            {/* ─────────────────────────────────────────────────────────────
-                02. FOUR-STEP ASYMMETRIC EDITORIAL PROCESS
-            ───────────────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-16 sm:gap-24 lg:gap-32">
-              <div className="border-b border-border pb-4 flex items-center justify-between">
-                <span className="eyebrow text-accent">The 4-Step Journey</span>
-                <span className="text-[11px] font-mono text-muted-foreground">01 — 04</span>
-              </div>
-
-              {processStepsData.map((step, idx) => {
-                const isEven = idx % 2 === 1;
-
-                return (
-                  <div
-                    key={step.number}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center"
-                  >
-                    {/* Copy Block */}
-                    <div
-                      className={cn(
-                        "lg:col-span-6 flex flex-col justify-center",
-                        isEven ? "lg:order-2" : "lg:order-1"
-                      )}
-                    >
-                      <div className="flex flex-col gap-4 max-w-lg">
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono text-xs text-accent font-semibold tracking-widest px-2.5 py-1 bg-accent-subtle border border-accent/20">
-                            STEP {step.number}
-                          </span>
-                          <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground font-mono">
-                            {step.subtitle}
-                          </span>
-                        </div>
-
-                        <h2 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight">
-                          {step.title}
-                        </h2>
-
-                        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans">
-                          {step.description}
-                        </p>
-
-                        <div className="pt-2 border-t border-border/80 flex items-start gap-2 text-xs text-muted-foreground">
-                          <CheckCircle2 className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                          <span className="font-sans leading-relaxed">{step.detail}</span>
-                        </div>
-                      </div>
+            <section className="space-y-6" aria-labelledby="steps-heading">
+              <h2 id="steps-heading" className="font-display text-3xl sm:text-4xl border-b border-border pb-4">From choosing a set to wearing it</h2>
+              <ol className="grid gap-4 sm:grid-cols-2 sm:gap-6">
+                {processStepsData.map((step) => (
+                  <li key={step.number} className="border border-border bg-surface p-5 sm:p-7 flex flex-col gap-3">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-sm text-accent" aria-hidden="true">{step.number}</span>
+                      <h3 className="font-display text-2xl sm:text-3xl">{step.title}</h3>
                     </div>
-
-                    {/* Image Block */}
-                    <div
-                      className={cn(
-                        "lg:col-span-6",
-                        isEven ? "lg:order-1" : "lg:order-2"
-                      )}
-                    >
-                      <div className="relative w-full overflow-hidden bg-surface-subtle border border-border">
-                        <ImagePlaceholder
-                          ratio={step.imagePlaceholder.ratio}
-                          label={step.imagePlaceholder.label}
-                          sublabel={step.imagePlaceholder.sublabel}
-                          interactive
-                          className="w-full shadow-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    <p className="text-muted-foreground leading-relaxed">{step.description}</p>
+                    <p className="border-t border-border pt-3 text-sm text-muted-foreground">{step.detail}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
 
             {/* ─────────────────────────────────────────────────────────────
                 03. HELPFUL CARE & PREPARATION STRIP

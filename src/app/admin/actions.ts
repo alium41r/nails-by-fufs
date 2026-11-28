@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { Prisma } from "@/generated/prisma/client";
 import { invalidateCatalogue } from "@/lib/catalogue-cache";
 import { getAdminUser } from "@/lib/admin/auth";
 import {
@@ -31,6 +32,7 @@ import {
   isCustomOrderStatus,
   normalizeAdminNote,
 } from "@/lib/admin/lifecycle";
+import { majorToMinor } from "@/lib/currency";
 import { getPrisma } from "@/lib/prisma/db";
 import {
   ALLOWED_IMAGE_TYPES,
@@ -125,14 +127,14 @@ export async function updateProductAction(formData: FormData) {
     } else {
       const destination = await getPrisma().collections.findUnique({
         where: { id: value },
-        select: { title: true, archived_at: true },
+        select: { title: true, archived_at: true, products: { where: { id }, select: { id: true }, take: 1 } },
       });
       if (!destination) {
         redirect(
           `/admin/products/${id}?error=${encodeURIComponent("That collection no longer exists.")}`,
         );
       }
-      if (destination.archived_at) {
+      if (destination.archived_at && destination.products.length === 0) {
         redirect(
           `/admin/products/${id}?error=${encodeURIComponent(
             `“${destination.title}” is archived, so its products stay hidden. Restore it first, or choose another collection.`,
@@ -173,20 +175,19 @@ export async function updateProductAction(formData: FormData) {
   redirect(`/admin/products/${id}?saved=1`);
 }
 
-/**
- * Price. An absent price means "no verified price": the storefront shows its
- * placeholder and checkout refuses the product. When it is present the currency
- * is always PKR — the store has no other — and the database CHECK enforces the
- * same pairing and the same code.
- */
 export async function updateProductPriceAction(formData: FormData) {
   if (!(await assertAdmin())) redirect("/admin/login?error=not_admin");
 
   const id = text(formData, "id");
-  const parsed = parsePricePair(text(formData, "price"));
+  const majorField = formData.get("price_pkr");
+  const major = typeof majorField === "string" ? majorField.trim() : "";
+  if (major && (!/^\d+(?:\.\d{1,2})?$/.test(major) || majorToMinor(Number(major)) > 2_147_483_647)) {
+    redirect(`/admin/products/${id}?error=${encodeURIComponent("Enter a price in rupees with up to two decimal places.")}#price`);
+  }
+  const parsed = parsePricePair(majorField === null ? text(formData, "price") : major && String(majorToMinor(Number(major))));
 
   if (!parsed.ok) {
-    redirect(`/admin/products/${id}?error=${encodeURIComponent(parsed.error)}`);
+    redirect(`/admin/products/${id}?error=${encodeURIComponent(parsed.error)}#price`);
   }
 
   try {
@@ -195,13 +196,13 @@ export async function updateProductPriceAction(formData: FormData) {
       data: { price_minor: parsed.priceMinor, currency: parsed.currency },
     });
   } catch {
-    redirect(`/admin/products/${id}?error=${encodeURIComponent("The price could not be saved.")}`);
+    redirect(`/admin/products/${id}?error=${encodeURIComponent("The price could not be saved.")}#price`);
   }
 
   revalidatePath("/admin");
   revalidatePath(`/admin/products/${id}`);
   invalidateCatalogue();
-  redirect(`/admin/products/${id}?saved=1`);
+  redirect(`/admin/products/${id}?saved=Price%20saved.#price`);
 }
 
 /** Visibility flags and display order. Deactivate rather than delete. */
@@ -211,7 +212,7 @@ export async function updateProductVisibilityAction(formData: FormData) {
   const id = text(formData, "id");
   const isActive = formData.get("is_active") === "on";
   const featured = formData.get("featured") === "on";
-  const displayOrder = parseDisplayOrder(text(formData, "display_order"));
+  const displayOrder = formData.has("display_order") ? parseDisplayOrder(text(formData, "display_order")) : undefined;
 
   if (displayOrder === "invalid") {
     redirect(`/admin/products/${id}?error=${encodeURIComponent("Display order must be a whole number.")}`);
@@ -220,7 +221,7 @@ export async function updateProductVisibilityAction(formData: FormData) {
   try {
     await getPrisma().products.update({
       where: { id },
-      data: { is_active: isActive, featured, display_order: displayOrder },
+      data: { is_active: isActive, featured, ...(displayOrder === undefined ? {} : { display_order: displayOrder }) },
     });
   } catch {
     redirect(`/admin/products/${id}?error=${encodeURIComponent("Visibility could not be saved.")}`);
@@ -229,7 +230,7 @@ export async function updateProductVisibilityAction(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath(`/admin/products/${id}`);
   invalidateCatalogue();
-  redirect(`/admin/products/${id}?saved=1`);
+  redirect(`/admin/products/${id}?saved=Visibility%20saved.#visibility`);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -585,6 +586,8 @@ export async function updateCustomOrderStatusAction(formData: FormData) {
   const id = text(formData, "id");
   const next = text(formData, "status");
   const note = normalizeAdminNote(formData.get("admin_note"));
+  const expectedStatus = formData.get("expected_status");
+  if (!isUuid(id)) redirect("/admin/custom-orders");
 
   const prisma = getPrisma();
   const request = await prisma.custom_order_requests.findUnique({
@@ -595,7 +598,11 @@ export async function updateCustomOrderStatusAction(formData: FormData) {
     redirect(`/admin/custom-orders?error=${encodeURIComponent("That request no longer exists.")}`);
   }
 
-  if (!isCustomOrderStatus(next) || !canTransitionCustomOrder(request.status, next)) {
+  if (expectedStatus !== null && expectedStatus !== request.status) {
+    redirect(`/admin/custom-orders/${id}?error=${encodeURIComponent("Status changed. Review this request and try again.")}`);
+  }
+
+  if (!isCustomOrderStatus(next) || (next !== request.status && !canTransitionCustomOrder(request.status, next))) {
     const from = isCustomOrderStatus(request.status)
       ? CUSTOM_ORDER_STATUS_LABELS[request.status]
       : request.status;
@@ -604,13 +611,18 @@ export async function updateCustomOrderStatusAction(formData: FormData) {
     );
   }
 
-  try {
-    await prisma.custom_order_requests.update({
-      where: { id },
-      data: { status: next, status_updated_at: new Date(), admin_note: note },
-    });
-  } catch {
-    redirect(`/admin/custom-orders/${id}?error=${encodeURIComponent("The status could not be saved.")}`);
+  const result = await prisma.custom_order_requests.updateMany({
+    where: { id, status: request.status },
+    data: {
+      status: next,
+      admin_note: note,
+      ...(next === request.status ? {} : { status_updated_at: new Date() }),
+    },
+  }).catch(() => redirect(
+    `/admin/custom-orders/${id}?error=${encodeURIComponent("The status could not be saved.")}`,
+  ));
+  if (result.count === 0) {
+    redirect(`/admin/custom-orders/${id}?error=${encodeURIComponent("Status changed. Review this request and try again.")}`);
   }
 
   revalidatePath("/admin");
@@ -638,6 +650,8 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   const id = text(formData, "id");
   const next = text(formData, "status");
   const note = normalizeAdminNote(formData.get("admin_note"));
+  const expectedStatus = formData.get("expected_status");
+  if (!isUuid(id)) redirect("/admin/appointments");
 
   const prisma = getPrisma();
   const request = await prisma.appointment_requests.findUnique({
@@ -648,7 +662,11 @@ export async function updateAppointmentStatusAction(formData: FormData) {
     redirect(`/admin/appointments?error=${encodeURIComponent("That request no longer exists.")}`);
   }
 
-  if (!isAppointmentStatus(next) || !canTransitionAppointment(request.status, next)) {
+  if (expectedStatus !== null && expectedStatus !== request.status) {
+    redirect(`/admin/appointments/${id}?error=${encodeURIComponent("Status changed. Review this appointment and try again.")}`);
+  }
+
+  if (!isAppointmentStatus(next) || (next !== request.status && !canTransitionAppointment(request.status, next))) {
     const from = isAppointmentStatus(request.status)
       ? APPOINTMENT_STATUS_LABELS[request.status]
       : request.status;
@@ -660,7 +678,7 @@ export async function updateAppointmentStatusAction(formData: FormData) {
   const date = isoDate(request.preferred_date);
   const time = request.preferred_time;
 
-  if (next === "confirmed") {
+  if (next === "confirmed" && request.status !== next) {
     // Narrow, targeted lookup: same requested date and time, already confirmed.
     const sameSlot = await prisma.appointment_requests.findMany({
       where: { status: "confirmed", preferred_date: request.preferred_date, preferred_time: time },
@@ -681,27 +699,31 @@ export async function updateAppointmentStatusAction(formData: FormData) {
     if (conflicts.length > 0) {
       redirect(
         `/admin/appointments/${id}?error=${encodeURIComponent(
-          `Another confirmed appointment already holds ${describeSlot(date, time)} (${conflicts[0].name}). Resolve that one first — this request was NOT confirmed.`,
+          `${conflicts[0].name} already has a confirmed appointment on ${describeSlot(date, time)}.`,
         )}`,
       );
     }
   }
 
-  try {
-    await prisma.appointment_requests.update({
-      where: { id },
-      data: { status: next, status_updated_at: new Date(), admin_note: note },
-    });
-  } catch (error) {
-    const message = String((error as { message?: string })?.message ?? "");
-    if (message.includes("appointment_requests_confirmed_slot_key") || message.includes("unique")) {
+  const result = await prisma.appointment_requests.updateMany({
+    where: { id, status: request.status },
+    data: {
+      status: next,
+      admin_note: note,
+      ...(next === request.status ? {} : { status_updated_at: new Date() }),
+    },
+  }).catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       redirect(
         `/admin/appointments/${id}?error=${encodeURIComponent(
-          `That slot was confirmed by someone else a moment ago. ${describeSlot(date, time)} now has two confirmed appointments — resolve the clash.`,
+          `Another appointment was just confirmed on ${describeSlot(date, time)}.`,
         )}`,
       );
     }
     redirect(`/admin/appointments/${id}?error=${encodeURIComponent("The status could not be saved.")}`);
+  });
+  if (result.count === 0) {
+    redirect(`/admin/appointments/${id}?error=${encodeURIComponent("Status changed. Review this appointment and try again.")}`);
   }
 
   revalidatePath("/admin");

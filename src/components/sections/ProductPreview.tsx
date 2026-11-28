@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 
 import { Container } from "@/components/layout/Container";
-import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { ProductCard } from "@/components/shop/ProductCard";
 import { StudioContent } from "@/components/studio/StudioContent";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import type { ProductPreviewContent } from "@/lib/site-content-schema";
@@ -80,45 +80,11 @@ export function ProductPreview({
           {/* Product Grid: 2 columns mobile, 4 columns desktop */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
             {products.slice(0, content.productLimit).map((product) => (
-              <Link
-                key={product.id}
-                href={content.cardHref}
-                className="group flex flex-col gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-xs"
-                aria-label={`${product.name} - ${product.descriptor} - ${product.price}`}
-              >
-                {/* Dominant 4:5 Product Photography Placeholder */}
-                <div className="relative w-full overflow-hidden">
-                  <ImagePlaceholder
-                    ratio="portrait"
-                    src={product.images[0]?.url ?? null}
-                    label={product.imagePlaceholder.label}
-                    sublabel={product.imagePlaceholder.sublabel}
-                    interactive
-                    className="w-full shadow-xs"
-                  />
-                  {product.tag && (
-                    <span className="absolute top-2.5 right-2.5 text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 bg-surface/95 text-foreground border border-border/80 shadow-xs">
-                      {product.tag}
-                    </span>
-                  )}
-                </div>
-
-                {/* Restrained Metadata */}
-                <div className="flex flex-col gap-1 px-0.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="font-display text-base sm:text-lg text-foreground font-normal tracking-wide group-hover:text-accent transition-colors truncate">
-                      {product.name}
-                    </h3>
-                    <span className="text-xs font-mono text-muted-foreground shrink-0">
-                      {product.price}
-                    </span>
-                  </div>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground font-sans truncate">
-                    {product.descriptor}
-                  </p>
-                </div>
-              </Link>
+              <ProductCard key={product.id} product={product} href={content.cardHref === "/shop" ? undefined : content.cardHref} />
             ))}
+            {products.length === 0 && (
+              <p className="col-span-full text-muted-foreground">Looking for a set? <Link href="/custom" className="text-accent underline underline-offset-4">Send us a custom request.</Link></p>
+            )}
           </div>
 
           {/* Mobile "View All" CTA Link */}

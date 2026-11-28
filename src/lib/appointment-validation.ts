@@ -69,9 +69,18 @@ export function isValidRequestToken(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
-/** Today as YYYY-MM-DD in UTC — the same basis the database CHECK uses. */
-export function todayIsoUtc(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
+const studioDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Karachi",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The date in Lahore, independent of the visitor's time zone. */
+export function todayAtStudio(now: Date = new Date()): string {
+  const parts = studioDateFormatter.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((value) => value.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 /**
@@ -103,7 +112,7 @@ export function isValidTime(value: string): boolean {
  */
 export function validateAppointmentRequest(
   raw: unknown,
-  today: string = todayIsoUtc(),
+  today: string = todayAtStudio(),
 ): AppointmentValidation {
   const input = asRecord(raw);
   const errors: AppointmentErrors = {};
@@ -145,7 +154,7 @@ export function validateAppointmentRequest(
   } else if (!isValidIsoDate(preferredDate)) {
     errors.preferredDate = "Please choose a valid date";
   } else if (preferredDate < today) {
-    errors.preferredDate = "Please choose a date in the future";
+    errors.preferredDate = "Please choose today or a later date";
   }
 
   const preferredTime = readText(input.preferredTime);
@@ -160,7 +169,7 @@ export function validateAppointmentRequest(
     if (!isValidIsoDate(alternateDate)) {
       errors.alternateDate = "Please choose a valid date";
     } else if (alternateDate < today) {
-      errors.alternateDate = "Please choose a date in the future";
+      errors.alternateDate = "Please choose today or a later date";
     } else if (alternateDate === preferredDate) {
       errors.alternateDate = "Please choose a different alternate date";
     }

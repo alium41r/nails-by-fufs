@@ -1,14 +1,4 @@
-/**
- * Checkout form contract (frontend).
- *
- * This file is the single description of what the checkout UI collects. The
- * backend phase should treat `CheckoutFormState` / `CheckoutSubmission` as the
- * input contract and re-validate everything on the server — the client
- * validation below is for presentation only and is never authoritative.
- *
- * Deliberately NOT collected here: prices, totals, shipping fees, tax,
- * discounts or payment-method data. Those are decided server-side.
- */
+/** Contact and delivery fields shared by checkout and order validation. */
 
 export interface CheckoutFormState {
   // Contact
@@ -136,24 +126,3 @@ export function trimCheckoutForm(state: CheckoutFormState): CheckoutFormState {
   const entries = CHECKOUT_FIELD_ORDER.map((field) => [field, state[field].trim()] as const);
   return Object.fromEntries(entries) as unknown as CheckoutFormState;
 }
-
-/**
- * What the checkout sends to the server. Line items carry identity, options and
- * quantity only — exactly like the existing `placeOrder` input in
- * `src/app/cart/actions.ts`. `orderToken` is the same client-minted idempotency
- * UUID used by the bag.
- */
-export interface CheckoutSubmission {
-  orderToken: string;
-  items: { productId: string; size: string; length: string; quantity: number }[];
-  customer: Pick<CheckoutFormState, "fullName" | "email" | "phone">;
-  delivery: Pick<
-    CheckoutFormState,
-    "country" | "addressLine1" | "addressLine2" | "city" | "region" | "postalCode" | "deliveryNotes"
-  >;
-}
-
-/** What the UI expects back. `fieldErrors` are shown inline next to the fields. */
-export type CheckoutSubmitResult =
-  | { ok: true }
-  | { ok: false; message: string; fieldErrors?: CheckoutErrors; details?: string[] };

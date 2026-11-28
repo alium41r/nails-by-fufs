@@ -1,3 +1,5 @@
+import { AdminSubmit } from "@/components/admin/AdminSubmit";
+import { isUuid } from "@/lib/admin/paths";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { FileText } from "lucide-react";
@@ -16,7 +18,7 @@ import {
   AdminSection,
   StatusPill,
 } from "@/components/admin/ui/primitives";
-import { AdminButton, Field, Select, TextArea } from "@/components/admin/ui/controls";
+import { adminButtonClass, Field, Select, TextArea } from "@/components/admin/ui/controls";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,7 @@ export default async function AdminCustomOrderPage({
 }) {
   await requireAdmin("/admin/custom-orders");
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const prisma = getPrisma();
   const request = await prisma.custom_order_requests.findUnique({ where: { id } });
@@ -62,10 +65,11 @@ export default async function AdminCustomOrderPage({
     : request.status;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-4xl flex-col gap-7">
       <AdminPageHeader
-        back={{ href: "/admin/custom-orders", label: "Custom Orders" }}
+        back={{ href: "/admin/custom-orders", label: "Back to custom orders" }}
         title={request.name}
+        actions={<a href={`mailto:${request.email}`} className={adminButtonClass()}>Email customer</a>}
         count={`Submitted ${readable(request.created_at)}${
           request.status_updated_at ? ` · last updated ${readable(request.status_updated_at)}` : ""
         }`}
@@ -81,7 +85,7 @@ export default async function AdminCustomOrderPage({
         </p>
       </div>
 
-      <AdminSection title="The brief">
+      <AdminSection title="Design brief">
         <AdminFieldList
           fields={[
             { label: "Shape", value: request.shape },
@@ -100,7 +104,6 @@ export default async function AdminCustomOrderPage({
 
       <AdminSection
         title="Reference files"
-        description="Held in private storage. Opening one authorises you and creates a link valid for 60 seconds."
         divided
       >
         {attachments.length === 0 ? (
@@ -135,16 +138,18 @@ export default async function AdminCustomOrderPage({
       </AdminSection>
 
       <AdminSection
-        title="Your review"
-        description="This records your decision only. The customer's brief above is never altered, and nothing is emailed, texted or sent on your behalf."
+        title="Review request"
+        description="Contact the customer directly to share your decision or ask for details."
         divided
       >
-        <form action={updateCustomOrderStatusAction} className="flex flex-col gap-5">
+        <form action={updateCustomOrderStatusAction} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4 sm:p-5">
           <input type="hidden" name="id" value={request.id} />
+          <input type="hidden" name="expected_status" value={request.status} />
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Move to" htmlFor="co-status">
-              <Select id="co-status" name="status" defaultValue={nextStatuses[0] ?? ""}>
+            <Field label="Status" htmlFor="co-status">
+              <Select id="co-status" name="status" defaultValue={request.status}>
+                <option value={request.status}>{statusLabel} (current)</option>
                 {nextStatuses.map((value) => (
                   <option key={value} value={value}>
                     {CUSTOM_ORDER_STATUS_LABELS[value]}
@@ -154,10 +159,10 @@ export default async function AdminCustomOrderPage({
             </Field>
 
             <Field
-              label="Internal note"
+              label="Private note"
               htmlFor="co-note"
               optional
-              hint="Only visible to you."
+              hint="Only visible in the Control Center."
               className="sm:col-span-1"
             >
               <TextArea
@@ -165,14 +170,15 @@ export default async function AdminCustomOrderPage({
                 name="admin_note"
                 defaultValue={request.admin_note ?? ""}
                 rows={3}
+                maxLength={2000}
               />
             </Field>
           </div>
 
           <div>
-            <AdminButton type="submit" variant="primary">
-              Save review
-            </AdminButton>
+            <AdminSubmit variant="primary">
+              Save request
+            </AdminSubmit>
           </div>
         </form>
       </AdminSection>

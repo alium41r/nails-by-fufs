@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AdminSubmit } from "@/components/admin/AdminSubmit";
+import { isUuid } from "@/lib/admin/paths";
 import { notFound } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 
@@ -18,7 +20,7 @@ import {
   AdminSection,
   StatusPill,
 } from "@/components/admin/ui/primitives";
-import { AdminButton, Field, Select, TextArea } from "@/components/admin/ui/controls";
+import { adminButtonClass, Field, Select, TextArea } from "@/components/admin/ui/controls";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,7 @@ export default async function AdminAppointmentPage({
 }) {
   await requireAdmin("/admin/appointments");
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const prisma = getPrisma();
   const request = await prisma.appointment_requests.findUnique({ where: { id } });
@@ -78,10 +81,12 @@ export default async function AdminAppointmentPage({
   const nextStatuses = appointmentNextStatuses(request.status);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-4xl flex-col gap-7">
       <AdminPageHeader
-        back={{ href: "/admin/appointments", label: "Appointments" }}
-        title={describeSlot(date, time)}
+        back={{ href: "/admin/appointments", label: "Back to appointments" }}
+        title={request.name}
+        description={`${readable(request.preferred_date)} at ${time}`}
+        actions={<a href={`tel:${request.phone.replace(/[^+\d]/g, "")}`} className={adminButtonClass()}>Call customer</a>}
         count={`Requested ${readable(request.created_at)}${
           request.status_updated_at ? ` · last updated ${readable(request.status_updated_at)}` : ""
         }`}
@@ -93,7 +98,7 @@ export default async function AdminAppointmentPage({
         </StatusPill>
         <p className="text-[13px] text-muted-foreground">
           {request.phone}
-          {request.email ? ` · ${request.email}` : ""}
+          {request.email && <> · <a href={`mailto:${request.email}`} className="text-accent">{request.email}</a></>}
         </p>
       </div>
 
@@ -116,7 +121,7 @@ export default async function AdminAppointmentPage({
               href={`/admin/appointments/${conflicts[0].id}`}
               className="w-fit font-medium underline underline-offset-2"
             >
-              Open the conflicting request →
+              View the confirmed booking
             </Link>
           </div>
         </div>
@@ -142,16 +147,18 @@ export default async function AdminAppointmentPage({
       </AdminSection>
 
       <AdminSection
-        title="Your decision"
-        description="Confirming records that this time is held for the customer. The studio's address is never shown here — share it with them yourself once confirmed."
+        title="Booking decision"
+        description="After confirming, contact the customer with the time and location."
         divided
       >
-        <form action={updateAppointmentStatusAction} className="flex flex-col gap-5">
+        <form action={updateAppointmentStatusAction} className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-4 sm:p-5">
           <input type="hidden" name="id" value={request.id} />
+          <input type="hidden" name="expected_status" value={request.status} />
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Move to" htmlFor="ap-status">
-              <Select id="ap-status" name="status" defaultValue={nextStatuses[0] ?? ""}>
+            <Field label="Status" htmlFor="ap-status">
+              <Select id="ap-status" name="status" defaultValue={request.status}>
+                <option value={request.status}>{statusLabel} (current)</option>
                 {nextStatuses.map((value) => (
                   <option
                     key={value}
@@ -165,28 +172,25 @@ export default async function AdminAppointmentPage({
               </Select>
             </Field>
 
-            <Field label="Internal note" htmlFor="ap-note" optional hint="Only visible to you.">
+            <Field label="Private note" htmlFor="ap-note" optional hint="Only visible in the Control Center.">
               <TextArea
                 id="ap-note"
                 name="admin_note"
                 defaultValue={request.admin_note ?? ""}
                 rows={3}
+                maxLength={2000}
               />
             </Field>
           </div>
 
           <div>
-            <AdminButton type="submit" variant="primary">
-              Save decision
-            </AdminButton>
+            <AdminSubmit variant="primary">
+              Save booking
+            </AdminSubmit>
           </div>
         </form>
       </AdminSection>
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        No email, SMS or WhatsApp message is sent by the system, and no working-hours or
-        availability calendar exists — confirming here records the decision, nothing more.
-      </p>
     </div>
   );
 }

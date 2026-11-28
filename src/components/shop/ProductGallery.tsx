@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { CatalogueImage, CatalogueProduct } from "@/lib/catalogue";
+import { productReferencePhoto } from "@/lib/nail-photography";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { useStudio, useStudioImages } from "@/lib/studio/hooks";
 import { cn } from "@/lib/utils";
@@ -11,9 +12,10 @@ export interface ProductGalleryProps {
   images: CatalogueImage[];
   productName: string;
   productId?: string;
+  productSlug: string;
 }
 
-export function ProductGallery({ images: initialImages, productName, productId }: ProductGalleryProps) {
+export function ProductGallery({ images: initialImages, productName, productId, productSlug }: ProductGalleryProps) {
   const { isEditing, openImageManager } = useStudio();
 
   // Synthetic stub to hook into studio drafts if productId is supplied
@@ -26,38 +28,26 @@ export function ProductGallery({ images: initialImages, productName, productId }
   }, [productId, productName, initialImages]);
 
   const { catalogueImages } = useStudioImages(productStub);
-  const images = productId ? catalogueImages : initialImages;
+  const images = (productId ? catalogueImages : initialImages).filter((image) => image.url);
+  const reference = images.length === 0 ? productReferencePhoto(productSlug) : undefined;
 
   const [activeIndex, setActiveIndex] = useState(0);
   const safeActiveIndex = Math.min(activeIndex, Math.max(0, images.length - 1));
 
-  /**
-   * A gallery always renders at least the "awaiting photography" placeholder,
-   * so this fallback only exists to keep the component from dereferencing
-   * `undefined` if a caller ever passes an empty list.
-   */
-  const activeImage =
-    images[safeActiveIndex] ||
-    images[0] || {
-      id: `placeholder-${productName}`,
-      label: productName,
-      sublabel: "4:5 • PRODUCT SHOT",
-      alt: `${productName} press-on nail set`,
-      ratio: "portrait" as const,
-      url: null,
-    };
+  const activeImage = images[safeActiveIndex];
 
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* Primary Display View */}
       <div className="relative w-full overflow-hidden bg-surface-subtle group/gallery">
         <ImagePlaceholder
-          ratio={activeImage.ratio || "portrait"}
-          src={activeImage.url ?? null}
-          label={activeImage.label}
-          sublabel={activeImage.sublabel}
+          ratio="portrait"
+          src={activeImage?.url ?? reference?.url}
+          label={productName}
+          alt={activeImage?.alt ?? reference?.alt ?? ""}
+          sizes="(max-width: 1023px) 94vw, 50vw"
+          eager
           className="w-full shadow-xs transition-all duration-300"
-          aria-label={`${productName} — ${activeImage.alt}`}
         />
 
         {/* Studio Mode: Manage Photos Overlay Button */}
@@ -75,12 +65,16 @@ export function ProductGallery({ images: initialImages, productName, productId }
         )}
       </div>
 
+      {reference && (
+        <p className="text-sm text-muted-foreground">Style reference. Your set is made by hand in your chosen size and length.</p>
+      )}
+
       {/* Multi-Angle Thumbnails */}
       {(images.length > 1 || (isEditing && productId)) && (
         <div
           className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3"
-          role="tablist"
-          aria-label="Product image thumbnails"
+          role="group"
+          aria-label="Product photos"
         >
           {images.map((image, idx) => {
             const isSelected = idx === safeActiveIndex;
@@ -88,8 +82,7 @@ export function ProductGallery({ images: initialImages, productName, productId }
               <div key={image.id} className="relative group/thumb">
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={isSelected}
+                  aria-pressed={isSelected}
                   aria-label={`View ${image.label}`}
                   onClick={() => setActiveIndex(idx)}
                   className={cn(
@@ -99,14 +92,7 @@ export function ProductGallery({ images: initialImages, productName, productId }
                       : "border-border hover:border-foreground/40 opacity-70 hover:opacity-100"
                   )}
                 >
-                  <div className="aspect-square bg-surface-subtle p-2 flex flex-col items-center justify-center text-center">
-                    <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground line-clamp-1">
-                      0{idx + 1}
-                    </span>
-                    <span className="text-[10px] font-display text-foreground line-clamp-1">
-                      {image.label.split(" ")[0]}
-                    </span>
-                  </div>
+                  <ImagePlaceholder ratio="square" src={image.url} alt="" sizes="100px" />
                 </button>
               </div>
             );

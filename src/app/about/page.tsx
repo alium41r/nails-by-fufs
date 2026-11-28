@@ -5,11 +5,11 @@ import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { nailPhoto } from "@/lib/nail-photography";
 import {
   aboutHero,
   aboutStory,
   aboutPhilosophy,
-  studioVisual,
   aboutCta,
 } from "@/data/about";
 import { Sparkles, Heart } from "lucide-react";
@@ -64,9 +64,10 @@ export default function AboutPage() {
                   <div className="relative w-full overflow-hidden bg-surface-subtle border border-border">
                     <ImagePlaceholder
                       ratio="portrait"
-                      label={aboutHero.imagePlaceholder.label}
-                      sublabel={aboutHero.imagePlaceholder.sublabel}
-                      interactive
+                      src={nailPhoto("about")}
+                      alt="A nail technician brushing polish onto a nail"
+                      sizes="(max-width: 1023px) 94vw, 45vw"
+                      eager
                       className="w-full max-h-[520px] shadow-xs"
                     />
                   </div>
@@ -100,14 +101,14 @@ export default function AboutPage() {
             {/* ─────────────────────────────────────────────────────────────
                 03. STUDIO WORKSPACE LOOKBOOK BANNER
             ───────────────────────────────────────────────────────────── */}
-            <div className="relative w-full overflow-hidden bg-surface-subtle border border-border">
-              <ImagePlaceholder
-                ratio="wide"
-                label={studioVisual.label}
-                sublabel={studioVisual.sublabel}
-                className="w-full max-h-[480px] shadow-xs"
-              />
-            </div>
+            <section className="space-y-5" aria-labelledby="inspiration-heading">
+              <h2 id="inspiration-heading" className="font-display text-3xl sm:text-4xl">Manicure inspiration</h2>
+              <div className="grid grid-cols-3 gap-2 sm:gap-5">
+                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-pink")} alt="Pink nails beside a chrysanthemum" sizes="30vw" />
+                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-red")} alt="Red manicure and a bracelet" sizes="30vw" />
+                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-dark")} alt="Black manicure beside a green leaf" sizes="30vw" />
+              </div>
+            </section>
 
             {/* ─────────────────────────────────────────────────────────────
                 04. PHILOSOPHY & VALUES (3-Column Minimalist Strip)

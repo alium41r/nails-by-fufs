@@ -18,18 +18,21 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       id,
       disabled,
       rows = 4,
+      "aria-describedby": describedBy,
+      "aria-invalid": ariaInvalid,
       ...props
     },
     ref
   ) => {
     const textareaId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+    const messageId = textareaId && (error || helperText) ? `${textareaId}-message` : undefined;
 
     return (
       <div className="w-full flex flex-col gap-1.5 text-left">
         {label && (
           <label
             htmlFor={textareaId}
-            className="text-xs font-medium tracking-wider uppercase text-foreground/80"
+            className="text-sm font-medium text-foreground"
           >
             {label}
           </label>
@@ -40,8 +43,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           rows={rows}
           disabled={disabled}
+          aria-invalid={ariaInvalid ?? Boolean(error)}
+          aria-describedby={[describedBy, messageId].filter(Boolean).join(" ") || undefined}
           className={cn(
-            "w-full p-3.5 bg-surface text-foreground placeholder:text-muted-foreground/50 text-sm leading-relaxed",
+            "w-full p-3.5 bg-surface text-foreground placeholder:text-muted-foreground/75 text-base sm:text-sm leading-relaxed",
             "border border-border transition-colors duration-150 resize-y",
             "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent",
             "disabled:bg-surface-subtle disabled:text-muted-foreground disabled:cursor-not-allowed",
@@ -52,10 +57,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         />
 
         {error && (
-          <p className="text-xs text-rose-600 mt-0.5">{error}</p>
+          <p id={messageId} className="text-sm text-rose-700 dark:text-rose-300 mt-0.5">{error}</p>
         )}
         {!error && helperText && (
-          <p className="text-xs text-muted-foreground mt-0.5">{helperText}</p>
+          <p id={messageId} className="text-sm text-muted-foreground mt-0.5">{helperText}</p>
         )}
       </div>
     );

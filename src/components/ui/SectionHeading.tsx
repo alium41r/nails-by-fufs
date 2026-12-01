@@ -51,7 +51,7 @@ export function SectionHeading({
           )}
           <h2
             className={cn(
-              "font-display font-light tracking-tight text-foreground leading-[1.15]",
+              "font-display font-light tracking-tight text-foreground leading-[1.1] text-balance",
               titleSizes[size]
             )}
           >

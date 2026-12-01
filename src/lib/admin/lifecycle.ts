@@ -17,10 +17,25 @@ export const CUSTOM_ORDER_STATUSES = ["pending_review", "in_review", "accepted",
 export type CustomOrderStatus = (typeof CUSTOM_ORDER_STATUSES)[number];
 
 export const CUSTOM_ORDER_STATUS_LABELS: Record<CustomOrderStatus, string> = {
-  pending_review: "Pending review",
-  in_review: "In review",
+  pending_review: "New",
+  in_review: "Reviewing",
   accepted: "Accepted",
   declined: "Declined",
+};
+
+/** The big buttons on a custom request, in the order they are shown. */
+export const CUSTOM_ORDER_ACTIONS: Record<CustomOrderStatus, readonly { to: CustomOrderStatus; label: string; tone: "primary" | "secondary" | "danger" }[]> = {
+  pending_review: [
+    { to: "accepted", label: "Accept", tone: "primary" },
+    { to: "in_review", label: "Mark reviewing", tone: "secondary" },
+    { to: "declined", label: "Decline", tone: "danger" },
+  ],
+  in_review: [
+    { to: "accepted", label: "Accept", tone: "primary" },
+    { to: "declined", label: "Decline", tone: "danger" },
+  ],
+  accepted: [{ to: "in_review", label: "Reopen", tone: "secondary" }],
+  declined: [{ to: "in_review", label: "Reopen", tone: "secondary" }],
 };
 
 /**
@@ -46,6 +61,40 @@ export function canTransitionCustomOrder(from: string, to: CustomOrderStatus): b
 
 export function customOrderNextStatuses(from: string): readonly CustomOrderStatus[] {
   return isCustomOrderStatus(from) ? CUSTOM_ORDER_TRANSITIONS[from] : [];
+}
+
+const MONTHS = [
+  "january", "february", "march", "april", "may", "june",
+  "july", "august", "september", "october", "november", "december",
+];
+
+/**
+ * The customer's "needed by" as a calendar date, when it can be read as one.
+ *
+ * The custom form stores the date in words ("Sunday 20 December 2026"); older
+ * requests may hold free text ("Wedding weekend"), which returns null and is
+ * shown as typed.
+ */
+export function parseNeededBy(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim();
+  if (!text) return null;
+  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return text;
+  const words = text.toLowerCase().match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\s+(\d{4})\b/);
+  if (!words) return null;
+  const month = MONTHS.findIndex((name) => name === words[2] || name.slice(0, 3) === words[2]);
+  const day = Number(words[1]);
+  if (month < 0 || day < 1 || day > 31) return null;
+  return `${words[3]}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * A WhatsApp number the customer gave. There is no phone column on custom
+ * requests, so the form appends a "WhatsApp: 0300 1234567" line to the notes.
+ */
+export function extractWhatsAppFromNotes(notes: string | null | undefined): string | null {
+  const match = (notes ?? "").match(/WhatsApp:\s*([+\d][\d\s()-]{6,24}\d)/i);
+  return match ? match[1].trim() : null;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -1,7 +1,41 @@
 @import "tailwindcss";
 
+/*
+ * Theme bridge.
+ *
+ * Tailwind v4 does not read tailwind.config.ts, so before this block the
+ * semantic colours only existed as a handful of hand-written classes. Every
+ * variant (`hover:`, `focus-visible:ring-accent`, `group-hover:text-accent`)
+ * and every opacity modifier (`border-border/60`) silently produced nothing —
+ * including every focus ring on the site. Mapping the tokens here makes the
+ * whole utility surface work, with the values still switching per theme.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  /* Refined modern pink indie beauty tokens */
+  /* Light — soft cashmere rose, pearl blush, deep cherry burgundy */
   --background: #FCEEF2;
   --foreground: #22141B;
 
@@ -9,7 +43,7 @@
   --surface-subtle: #F7E2EB;
 
   --muted: #F2DAE5;
-  --muted-foreground: #7E636E;
+  --muted-foreground: #7A5F6A;
 
   --border: #E8CCD8;
   --border-subtle: #F3DEE8;
@@ -21,56 +55,54 @@
 
   --ring: #942948;
 
+  --success: #2F7A55;
+  --success-subtle: #E2F2E9;
+  --warning: #9A5B12;
+  --warning-subtle: #FBEBD3;
+  --danger: #B4233C;
+  --danger-subtle: #FBE1E5;
+
+  --glow: rgba(148, 41, 72, 0.10);
+  --shadow-color: 330 30% 30%;
+
   /* Typography fallback definitions (overridden by next/font) */
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 .dark {
-  /* Dark Theme Tokens: Deep Espresso Charcoal, Warm Ivory, Luminous Berry Rose */
+  /* Dark — deep espresso charcoal, warm ivory, luminous rose */
   --background: #171214;
   --foreground: #F6EFEA;
 
-  --surface: #221B1E;
-  --surface-subtle: #2C2226;
+  --surface: #201A1D;
+  --surface-subtle: #2A2125;
 
   --muted: #271E22;
-  --muted-foreground: #A69B9E;
+  --muted-foreground: #ABA0A3;
 
-  --border: #3B2E33;
-  --border-subtle: #2F2428;
+  --border: #3A2D32;
+  --border-subtle: #2E2428;
 
   --accent: #E8829C;
   --accent-hover: #F2A3B8;
   --accent-foreground: #171214;
-  --accent-subtle: #311620;
+  --accent-subtle: #331823;
 
   --ring: #E8829C;
+
+  --success: #7BCB9F;
+  --success-subtle: #17291F;
+  --warning: #E9B56F;
+  --warning-subtle: #2D2113;
+  --danger: #F08A9B;
+  --danger-subtle: #351A20;
+
+  --glow: rgba(232, 130, 156, 0.09);
+  --shadow-color: 330 30% 2%;
 }
 
-/* Centralized Brand Design Token Utilities (Standard CSS Linter Compatible) */
-.bg-background { background-color: var(--background); }
-.text-background { color: var(--background); }
-.bg-foreground { background-color: var(--foreground); }
-.text-foreground { color: var(--foreground); }
-
-.bg-surface { background-color: var(--surface); }
-.bg-surface-subtle { background-color: var(--surface-subtle); }
-
-.bg-muted { background-color: var(--muted); }
-.text-muted { color: var(--muted); }
-.text-muted-foreground { color: var(--muted-foreground); }
-
-.border-border { border-color: var(--border); }
-.border-border-subtle { border-color: var(--border-subtle); }
-
-.bg-accent { background-color: var(--accent); }
-.hover\:bg-accent-hover:hover { background-color: var(--accent-hover); }
-.text-accent { color: var(--accent); }
-.hover\:text-accent-hover:hover { color: var(--accent-hover); }
-.text-accent-foreground { color: var(--accent-foreground); }
-.bg-accent-subtle { background-color: var(--accent-subtle); }
-
+/* Hand-written token classes kept for any markup that predates the bridge. */
 .font-display { font-family: var(--font-display); }
 .font-sans { font-family: var(--font-sans); }
 
@@ -86,12 +118,108 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  /* Decorative glows may bleed past the edge; never let them create sideways scroll. `clip` keeps sticky headers working. */
+  overflow-x: clip;
 }
 
 /* Restrained selection styling */
 ::selection {
   background-color: var(--accent-subtle);
   color: var(--foreground);
+}
+
+/*
+ * A single ambient rose glow behind the page. It is fixed to the viewport so it
+ * reads as light in the room rather than a gradient on a section, and it is
+ * soft enough to disappear behind photography.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 32rem at 85% -8%, var(--glow), transparent 70%),
+    radial-gradient(40rem 28rem at -10% 40%, var(--glow), transparent 70%);
+}
+
+/* One consistent, visible keyboard focus treatment everywhere. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared surface + motion primitives ------------------------------------ */
+@utility card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+@utility card-soft {
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  background-color: color-mix(in oklab, var(--surface) 70%, transparent);
+}
+
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 8px 24px -12px hsl(var(--shadow-color) / 0.25);
+}
+
+@utility shadow-lift {
+  box-shadow:
+    0 2px 4px hsl(var(--shadow-color) / 0.08),
+    0 24px 48px -20px hsl(var(--shadow-color) / 0.45);
+}
+
+@utility glass {
+  background-color: color-mix(in oklab, var(--background) 78%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@utility animate-rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-fade {
+  animation: fade-in 0.3s ease-out both;
+}
+
+@utility animate-sheet {
+  animation: sheet-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Editorial micro-typography utilities */

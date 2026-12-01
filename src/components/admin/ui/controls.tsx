@@ -122,8 +122,8 @@ export function CheckboxField({
 /* Buttons                                                                     */
 /* -------------------------------------------------------------------------- */
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "attention";
-type ButtonSize = "sm" | "md";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "attention" | "accent" | "whatsapp";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-foreground text-background hover:opacity-90",
@@ -134,6 +134,10 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   // For retiring/hiding something — reversible, but worth pausing over.
   attention:
     "border border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-900/60 dark:text-amber-400 dark:hover:bg-amber-950/30",
+  // The one big next step on a screen.
+  accent: "bg-accent text-accent-foreground shadow-sm hover:bg-accent-hover",
+  // Hand-off to WhatsApp, where almost every customer conversation happens.
+  whatsapp: "border border-success/35 bg-success-subtle text-success hover:border-success/60",
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -141,6 +145,8 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   // denser desktop height from `sm` up, where a finger is not the input device.
   sm: "min-h-10 px-3 text-sm sm:min-h-9",
   md: "min-h-11 px-4 text-sm sm:min-h-10",
+  // Thumb-sized, for the primary action of a phone screen.
+  lg: "min-h-12 rounded-xl px-5 text-[15px] font-semibold",
 };
 
 export function adminButtonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md") {

@@ -159,9 +159,33 @@ export async function saveStudioProduct(
   const prisma = getPrisma();
   const current = await prisma.products.findUnique({
     where: { id: input.id },
-    select: { slug: true },
+    select: { slug: true, collection_id: true },
   });
   if (!current) return { ok: false, kind: "not_found", error: "That product no longer exists." };
+
+  /*
+   * Collection, when the caller offers it. Moving a set into an archived
+   * collection would hide it without the owner meaning to, so that is refused —
+   * unless it is the collection the set is already in.
+   */
+  let collectionId: string | null | undefined;
+  if (input.collectionId !== undefined) {
+    if (input.collectionId === null || input.collectionId === "") {
+      collectionId = null;
+    } else if (!isUuid(input.collectionId)) {
+      return { ok: false, kind: "invalid", error: "Choose a collection from the list." };
+    } else {
+      const collection = await prisma.collections.findUnique({
+        where: { id: input.collectionId },
+        select: { id: true, archived_at: true },
+      });
+      if (!collection) return { ok: false, kind: "invalid", error: "That collection no longer exists." };
+      if (collection.archived_at && collection.id !== current.collection_id) {
+        return { ok: false, kind: "invalid", error: "That collection is archived. Pick another one." };
+      }
+      collectionId = collection.id;
+    }
+  }
 
   const raw = {
     // Reuse the stored slug: it is not part of this editor.
@@ -173,7 +197,8 @@ export async function saveStudioProduct(
     defaultLength: input.defaultLength,
     finish: input.finish.trim(),
     tag: tag.value,
-    displayOrder: parseDisplayOrder(input.displayOrder),
+    // Omitted by the editors, which reorder by drag instead of a number.
+    displayOrder: input.displayOrder === undefined ? null : parseDisplayOrder(input.displayOrder),
     included: input.included
       .split("\n")
       .map((line) => line.trim())
@@ -196,12 +221,13 @@ export async function saveStudioProduct(
       default_length: core.defaultLength,
       finish: core.finish,
       tag: core.tag,
-      display_order: core.displayOrder,
+      ...(input.displayOrder !== undefined ? { display_order: core.displayOrder } : {}),
       included: core.included,
       price_minor: parsedPrice.priceMinor,
       currency: parsedPrice.currency,
       is_active: input.isActive,
       featured: input.featured,
+      ...(collectionId !== undefined ? { collection_id: collectionId } : {}),
     });
   } catch (error) {
     if (error instanceof VersionMismatchError) {
@@ -209,7 +235,7 @@ export async function saveStudioProduct(
         ok: false,
         kind: "conflict",
         error:
-          "This product changed elsewhere since you opened the editor. Your edits were not saved — reload to see the current values.",
+          "This set was changed somewhere else (another tab or device) after you opened it, so your changes weren’t saved. Reload to see the latest version.",
         state: await loadStudioManagement(),
       };
     }
@@ -264,13 +290,13 @@ export async function saveStudioCollection(
   const tag = normalizeOptionalText(input.tag, MAX_TAG_LENGTH);
   if (!tag.ok) return { ok: false, kind: "invalid", error: tag.error };
 
-  const displayOrder = parseDisplayOrder(input.displayOrder);
+  const displayOrder = input.displayOrder === undefined ? undefined : parseDisplayOrder(input.displayOrder);
   if (displayOrder === "invalid") {
     return { ok: false, kind: "invalid", error: "Display order must be a whole number." };
   }
 
   const title = input.title.trim();
-  if (title.length === 0) return { ok: false, kind: "invalid", error: "Collection title is required." };
+  if (title.length === 0) return { ok: false, kind: "invalid", error: "Give the collection a name." };
 
   try {
     await guardedUpdateCollection(input.id, input.expectedUpdatedAt, {
@@ -280,7 +306,7 @@ export async function saveStudioCollection(
       tag: tag.value,
       is_active: input.isActive,
       featured: input.featured,
-      display_order: displayOrder,
+      ...(displayOrder !== undefined ? { display_order: displayOrder } : {}),
     });
   } catch (error) {
     if (error instanceof VersionMismatchError) {
@@ -288,7 +314,7 @@ export async function saveStudioCollection(
         ok: false,
         kind: "conflict",
         error:
-          "This collection changed elsewhere since you opened the editor. Your edits were not saved — reload to see the current values.",
+          "This collection was changed somewhere else (another tab or device) after you opened it, so your changes weren’t saved. Reload to see the latest version.",
         state: await loadStudioManagement(),
       };
     }

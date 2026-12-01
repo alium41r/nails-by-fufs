@@ -4,46 +4,41 @@ export interface AboutSectionPoint {
 }
 
 export const aboutHero = {
-  eyebrow: "Behind the Studio",
+  eyebrow: "About",
   title: "Made by Fufs.",
   description:
-    "Fatima makes press-on nails by hand in Lahore, from everyday neutrals to one-off custom sets.",
-
+    "Fatima, known as Fufs, makes press-on nails by hand in Lahore — from everyday neutrals to one-off custom sets.",
 };
 
 export const aboutStory = {
-  eyebrow: "The Studio Story",
-  title: "Inside the studio.",
+  eyebrow: "The studio",
+  title: "Small batches, made by hand.",
   paragraphs: [
-    "Nails by Fufs started with a simple idea: wear the nails you love whenever you want.",
-    "Fatima shapes, paints and finishes each set by hand in small batches.",
-    "Choose a design from the shop, or share an idea for a set of your own.",
+    "Nails by Fufs started with a simple idea: wear the nails you love whenever you want, without the salon chair.",
+    "Fufs shapes, paints and finishes every set herself, in small batches, in your size.",
+    "Choose a design from the shop, or share an idea and she'll make a set of your own.",
   ],
 };
 
 export const aboutPhilosophy: AboutSectionPoint[] = [
   {
-    title: "Hand-Finished Care",
-    description:
-      "Individually detailed with high-grade gel coats and sealed for lasting shine and protection.",
+    title: "Finished by hand",
+    description: "Each nail is painted, detailed and sealed for a glossy, lasting finish.",
   },
   {
-    title: "Thoughtful Aesthetics",
-    description:
-      "A curated palette of deep cherry wines, sheer milky glazes, tactile velvets, and soft blush tones.",
+    title: "Colours with a mood",
+    description: "Deep cherries, milky glazes, soft velvets and blush tones — chosen to wear together.",
   },
   {
-    title: "Gentle & Reusable",
-    description:
-      "Designed for damage-free wear with easy warm water removal and reusable presentation storage.",
+    title: "Gentle and reusable",
+    description: "Comes off with warm water, without damage, so you can wear your set again.",
   },
 ];
 
 export const aboutCta = {
-  eyebrow: "Explore the Work",
+  eyebrow: "Explore",
   title: "Find a set made for your mood.",
-  description:
-    "Explore our current ready-to-wear series or commission a custom set created directly with Fatima.",
-  primaryCta: { label: "Explore Collection", href: "/shop" },
-  secondaryCta: { label: "Commission Custom Set", href: "/custom" },
+  description: "Browse ready-to-wear designs, or ask Fufs to make one just for you.",
+  primaryCta: { label: "Browse the shop", href: "/shop" },
+  secondaryCta: { label: "Request a custom set", href: "/custom" },
 };

@@ -1,121 +1,131 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import React, { useMemo, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { searchProducts, getDiscoveryTags } from "@/lib/search";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import { Button } from "@/components/ui/Button";
-import { Search, X, ArrowRight } from "lucide-react";
+import { Search, X, ArrowRight, SearchX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface SearchInnerProps {
-  initialQuery: string;
-  products: CatalogueProduct[];
-}
-
-function SearchInner({ initialQuery, products }: SearchInnerProps) {
-  const router = useRouter();
+/**
+ * Search as you type.
+ *
+ * Results update on every keystroke from the already-loaded catalogue, and the
+ * query is mirrored into `?q=` with `replaceState` so the page can be shared or
+ * reloaded. The input is deliberately *not* remounted when the URL changes —
+ * that used to drop focus mid-word — instead an outside change to `?q=` (the
+ * header search, the back button) is adopted while rendering.
+ */
+export function SearchContent({ products }: { products: CatalogueProduct[] }) {
   const pathname = usePathname();
-  const [inputValue, setInputValue] = useState(initialQuery);
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") || "";
+  const inputRef = useRef<HTMLInputElement>(null);
 
+  const [inputValue, setInputValue] = useState(urlQuery);
+  const [seenUrlQuery, setSeenUrlQuery] = useState(urlQuery);
+
+  if (urlQuery !== seenUrlQuery) {
+    setSeenUrlQuery(urlQuery);
+    if (urlQuery !== inputValue.trim()) setInputValue(urlQuery);
+  }
+
+  const query = inputValue.trim();
   const discoveryTags = useMemo(() => getDiscoveryTags(), []);
+  const matchingProducts = useMemo(
+    () => (query ? searchProducts(products, { query }) : []),
+    [query, products],
+  );
+  const suggestions = useMemo(() => searchProducts(products).slice(0, 4), [products]);
 
-  // Filter products deterministically based on active query
-  const matchingProducts = useMemo(() => {
-    if (!initialQuery.trim()) return [];
-    return searchProducts(products, { query: initialQuery.trim() });
-  }, [initialQuery, products]);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = inputValue.trim();
-    if (trimmed) {
-      router.replace(`${pathname}?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.replace(pathname);
-    }
+  const writeQuery = (value: string) => {
+    const trimmed = value.trim();
+    const next = trimmed ? `${pathname}?q=${encodeURIComponent(trimmed)}` : pathname;
+    window.history.replaceState(null, "", next);
   };
 
-  const handleClearQuery = () => {
-    setInputValue("");
-    router.replace(pathname);
+  const setQuery = (value: string) => {
+    setInputValue(value);
+    writeQuery(value);
   };
 
-  const handleSelectTag = (tag: string) => {
-    setInputValue(tag);
-    router.replace(`${pathname}?q=${encodeURIComponent(tag)}`);
+  const clear = () => {
+    setQuery("");
+    inputRef.current?.focus();
   };
 
   return (
-    <div className="py-10 sm:py-14 lg:py-18 bg-background">
+    <div className="bg-background pb-16 pt-8 sm:pb-24 sm:pt-12">
       <Container size="wide">
         <div className="flex flex-col gap-10 sm:gap-14">
-          {/* Search Header & Input Box */}
-          <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full text-center">
-            <div className="flex flex-col gap-2">
-              <span className="eyebrow text-accent tracking-[0.2em]">Studio Search</span>
-              <h1 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight text-balance">
-                {initialQuery.trim() ? (
-                  <>Results for &ldquo;{initialQuery}&rdquo;</>
-                ) : (
-                  <>Search the Studio</>
-                )}
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 text-center">
+            <div className="flex flex-col gap-2 animate-rise">
+              <span className="eyebrow text-accent">Search</span>
+              <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+                Find a set
               </h1>
-              {initialQuery.trim() && (
-                <p className="text-xs font-mono text-muted-foreground">
-                  {matchingProducts.length}{" "}
-                  {matchingProducts.length === 1 ? "set found" : "sets found"}
-                </p>
-              )}
             </div>
 
-            {/* Accessible Search Input Field */}
-            <form onSubmit={handleSearchSubmit} className="relative flex items-center w-full">
-              <Search className="absolute left-4 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                writeQuery(inputValue);
+                inputRef.current?.blur();
+              }}
+              className="relative flex w-full items-center"
+            >
+              <label htmlFor="studio-search" className="sr-only">
+                Search press-on sets
+              </label>
+              <Search className="pointer-events-none absolute left-5 size-5 text-muted-foreground" aria-hidden="true" />
               <input
-                type="text"
+                ref={inputRef}
+                id="studio-search"
+                type="search"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                placeholder="Search by finish, shape (e.g. Almond), or collection..."
-                aria-label="Search press-on sets"
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Try “almond”, “glazed” or “cherry”"
                 className={cn(
-                  "w-full h-12 sm:h-13 pl-11 pr-10 bg-surface text-foreground placeholder:text-muted-foreground/60 text-xs sm:text-sm font-sans",
-                  "border border-border rounded-xs shadow-xs transition-colors",
-                  "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent"
+                  "h-14 w-full rounded-full border border-border bg-surface pl-13 pr-14 text-base text-foreground shadow-soft",
+                  "placeholder:text-muted-foreground/70 transition-colors [&::-webkit-search-cancel-button]:hidden",
+                  "focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 )}
               />
               {inputValue && (
                 <button
                   type="button"
-                  onClick={handleClearQuery}
-                  aria-label="Clear search input"
-                  className="absolute right-3.5 text-muted-foreground hover:text-foreground p-1 transition-colors cursor-pointer"
+                  onClick={clear}
+                  aria-label="Clear search"
+                  className="absolute right-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="size-4" aria-hidden="true" />
                 </button>
               )}
             </form>
 
-            {/* Curated Discovery Tags */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground mr-1">
-                Explore:
-              </span>
+            <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Popular searches">
               {discoveryTags.map((tag) => {
-                const isActive = initialQuery.toLowerCase() === tag.toLowerCase();
+                const isActive = query.toLowerCase() === tag.toLowerCase();
                 return (
                   <button
                     key={tag}
                     type="button"
-                    onClick={() => handleSelectTag(tag)}
+                    aria-pressed={isActive}
+                    onClick={() => setQuery(tag)}
                     className={cn(
-                      "text-[11px] uppercase tracking-wider px-3 py-1 rounded-xs transition-colors cursor-pointer border",
+                      "inline-flex min-h-10 items-center rounded-full border px-4 text-sm transition-colors cursor-pointer",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       isActive
-                        ? "bg-foreground text-background border-foreground font-medium"
-                        : "bg-surface text-foreground border-border hover:border-accent hover:text-accent"
+                        ? "border-accent bg-accent-subtle text-accent font-medium"
+                        : "border-border bg-surface text-foreground hover:border-accent/50",
                     )}
                   >
                     {tag}
@@ -123,70 +133,70 @@ function SearchInner({ initialQuery, products }: SearchInnerProps) {
                 );
               })}
             </div>
+
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {query
+                ? `${matchingProducts.length} ${matchingProducts.length === 1 ? "set" : "sets"} for “${query}”`
+                : ""}
+            </p>
           </div>
 
-          {/* Search Content Display */}
-          {initialQuery.trim() !== "" ? (
+          {query ? (
             matchingProducts.length > 0 ? (
-              /* Results Grid */
-              <div className="flex flex-col gap-6">
-                <div className="flex items-center justify-between border-b border-border pb-3">
-                  <span className="eyebrow text-accent">Matching Handcrafted Sets</span>
-                  <Link
-                    href="/shop"
-                    className="inline-flex items-center gap-1 text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <span>View All in Shop</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-accent" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-                  {matchingProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 sm:gap-y-12 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8">
+                {matchingProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
               </div>
             ) : (
-              /* Calm No-Results State */
-              <div className="py-16 sm:py-20 text-center flex flex-col items-center gap-5 bg-surface-subtle/30 border border-border p-8 rounded-xs max-w-xl mx-auto w-full">
-                <span className="eyebrow text-accent">No Sets Found</span>
-                <h2 className="font-display font-light text-2xl sm:text-3xl text-foreground">
-                  No sets found for &ldquo;{initialQuery}&rdquo;
+              <div className="card mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-6 py-14 text-center">
+                <span className="inline-flex size-12 items-center justify-center rounded-full bg-accent-subtle text-accent">
+                  <SearchX className="size-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-display text-2xl font-light text-foreground sm:text-3xl">
+                  Nothing for &ldquo;{query}&rdquo; yet
                 </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-sm leading-relaxed">
-                  We couldn&apos;t find any sets matching your query. Try searching for a specific nail shape (e.g. Almond, Oval), finish (e.g. Glazed, Velvet), or collection name.
+                <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+                  Try a shape like Almond or a finish like Glazed — or ask Fufs to make exactly what you have in mind.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <Button variant="outline" size="sm" onClick={handleClearQuery}>
-                    Clear Search
+                  <Button href="/shop" variant="primary" size="md">
+                    Browse all sets
                   </Button>
-                  <Button href="/shop" variant="primary" size="sm">
-                    Browse All Sets
+                  <Button href="/custom" variant="outline" size="md">
+                    Request a custom set
                   </Button>
                 </div>
               </div>
             )
           ) : (
-            /* Empty Query State */
-            <div className="py-12 text-center flex flex-col items-center gap-6 max-w-lg mx-auto">
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Discover our handcrafted press-on sets by shape, finish, or collection edit.
-              </p>
-              <Button href="/shop" variant="outline" size="md">
-                Browse Full Catalog
-              </Button>
-            </div>
+            suggestions.length > 0 && (
+              <section aria-labelledby="search-suggestions" className="flex flex-col gap-6">
+                <div className="flex items-end justify-between gap-4">
+                  <h2
+                    id="search-suggestions"
+                    className="font-display text-2xl font-light tracking-tight text-foreground sm:text-3xl"
+                  >
+                    Featured sets
+                  </h2>
+                  <Link
+                    href="/shop"
+                    className="group/all inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span>See all</span>
+                    <ArrowRight className="size-4 text-accent transition-transform group-hover/all:translate-x-0.5" aria-hidden="true" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-4 lg:gap-x-8">
+                  {suggestions.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              </section>
+            )
           )}
         </div>
       </Container>
     </div>
   );
-}
-
-export function SearchContent({ products }: { products: CatalogueProduct[] }) {
-  const searchParams = useSearchParams();
-  const urlQuery = searchParams.get("q") || "";
-
-  return <SearchInner key={urlQuery} initialQuery={urlQuery} products={products} />;
 }

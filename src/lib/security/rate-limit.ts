@@ -46,6 +46,11 @@ export const RATE_LIMITS = {
   /** Places an order. Deliberately low: a person does not order 8 times an hour. */
   orderPlacement: { windowSeconds: 60 * 60, maxHits: 8 },
   /**
+   * "Find my order" on /track: reference + phone/email. Low, so the 8-character
+   * reference cannot be brute-forced against a known phone number or email.
+   */
+  trackingLookup: { windowSeconds: 15 * 60, maxHits: 10 },
+  /**
    * Admin image and cover uploads.
    *
    * The allowlist is the real boundary; this bounds the one admin operation that

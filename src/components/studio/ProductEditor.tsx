@@ -4,16 +4,24 @@ import React, { useEffect, useRef, useState } from "react";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import type { StudioProductManagement } from "@/lib/admin/studio-management";
 import { parsePrice } from "@/lib/studio/derive";
-import { majorUnitsHint, STORE_CURRENCY } from "@/lib/currency";
 import { useStudio } from "@/lib/studio/hooks";
 import { useStudioManagement } from "@/lib/studio/management";
 import type { ProductDraft } from "@/lib/studio/types";
 import {
   StudioField,
   StudioInput,
+  StudioSelect,
   StudioSwitch,
   StudioTextArea,
 } from "./fields";
+import {
+  FINISH_SUGGESTIONS,
+  SET_LENGTHS,
+  TAG_SUGGESTIONS,
+  cleanRupees,
+  rupeesFromMinor,
+  shapeOptions,
+} from "@/components/admin/products/set-options";
 import { Check, RotateCcw, AlertTriangle, Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,29 +39,11 @@ interface ProductEditorProps {
   onClose: () => void;
 }
 
-const SHAPE_SUGGESTIONS = ["Almond", "Coffin", "Square", "Stiletto", "Oval", "Squoval"];
-const FINISH_SUGGESTIONS = ["High Gloss", "Velvet Matte", "Cat Eye Gloss", "Satin Pearl", "Chrome Mirror"];
-const TAG_SUGGESTIONS = ["New", "Bestseller", "Studio Edit", "Limited Edition", "Archived"];
-
 /**
- * Requested focus targets that are not simple `id` lookups.
- *
- * The quick chips on the product page ask for targets like `length`, `active`
- * and `featured`, which have no input of their own, so they are mapped to the
- * element that actually owns the control.
+ * Requested focus targets that are not simple `id` lookups: the quick chips on
+ * the product page ask for `length`, `active` and `featured`, which map to the
+ * element that owns the control.
  */
-/**
- * Reads the display-order field. Empty means "no explicit order", which the
- * server stores as NULL; anything else must be a whole number.
- */
-function parseDisplayOrderInput(value: number | string): number | null {
-  if (typeof value === "number") return Number.isInteger(value) ? value : null;
-  const trimmed = value.trim();
-  if (trimmed === "") return null;
-  const parsed = Number(trimmed);
-  return Number.isInteger(parsed) ? parsed : null;
-}
-
 const FOCUS_FIELD_TARGETS: Record<string, string> = {
   length: "studio-length-group",
   active: "studio-field-active",
@@ -77,13 +67,13 @@ export function ProductEditor({
    */
   const basePrice = {
     priceMinor: management.priceMinor,
-    amount: management.priceMinor === null ? "" : (management.priceMinor / 100).toFixed(2),
+    amount: rupeesFromMinor(management.priceMinor),
   };
   const initialPriceStr =
     draft.priceMinor !== undefined
       ? draft.priceMinor === null
         ? ""
-        : (draft.priceMinor / 100).toFixed(2)
+        : rupeesFromMinor(draft.priceMinor)
       : basePrice.amount;
 
   // Form states initialized from draft or base product
@@ -102,9 +92,6 @@ export function ProductEditor({
   );
   const [isActive, setIsActive] = useState(draft.isActive ?? management.isActive);
   const [featured, setFeatured] = useState(draft.featured ?? management.featured);
-  const [displayOrder, setDisplayOrder] = useState<number | string>(
-    draft.displayOrder ?? management.displayOrder ?? "",
-  );
 
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -147,7 +134,7 @@ export function ProductEditor({
     setErrorMessage(null);
 
     if (!trimmedName) {
-      setErrorMessage("A product needs a name before it can be saved.");
+      setErrorMessage("Give the set a name before saving.");
       return;
     }
 
@@ -167,7 +154,6 @@ export function ProductEditor({
         .filter(Boolean),
       isActive,
       featured,
-      displayOrder: parseDisplayOrderInput(displayOrder),
     };
 
     setIsSaving(true);
@@ -179,11 +165,11 @@ export function ProductEditor({
       const result = await saveProduct(product.id, updatedDraft);
 
       if (result.success) {
-        showBanner("Saved. The storefront now shows the published values.");
+        showBanner("Saved. Customers now see this version.");
         return;
       }
 
-      setErrorMessage(result.message ?? "The product could not be saved.");
+      setErrorMessage(result.message ?? "That didn’t save. Please try again.");
       if (result.conflict) {
         // Keep the draft, but re-read the fields so the owner can see what the
         // record looks like now and retry deliberately.
@@ -199,7 +185,7 @@ export function ProductEditor({
     setName(management.name);
     setDescriptor(management.descriptor);
     setDescription(management.description);
-    setPriceStr(management.priceMinor === null ? "" : (management.priceMinor / 100).toFixed(2));
+    setPriceStr(rupeesFromMinor(management.priceMinor));
     setShape(management.shape);
     setLength(management.defaultLength);
     setFinish(management.finish);
@@ -207,7 +193,6 @@ export function ProductEditor({
     setIncludedStr(management.included.join("\n"));
     setIsActive(management.isActive);
     setFeatured(management.featured);
-    setDisplayOrder(management.displayOrder ?? "");
   };
 
   /**
@@ -221,168 +206,128 @@ export function ProductEditor({
     rebaseProduct(product.id);
     syncFormFromServer();
     setErrorMessage(null);
-    showBanner("Reverted to the saved catalogue values.", 3000);
+    showBanner("Changes undone.", 3000);
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-5">
-      {/* Editorial Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <span className="eyebrow text-accent">Product Editor</span>
-          <h2 className="font-display text-xl text-foreground font-normal line-clamp-1">
+    <div className="flex flex-col gap-5 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="eyebrow text-accent">Edit set</span>
+          <h2 className="line-clamp-1 font-display text-2xl font-light text-foreground">
             {name || product.name}
           </h2>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">
-            ID: {product.id.slice(0, 8)}... • Slug: {product.slug}
-          </span>
         </div>
 
         <button
           type="button"
           onClick={() => openImageManager(product.id)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-mono uppercase tracking-wider bg-surface-subtle text-foreground border border-border hover:border-accent transition-colors rounded-xs cursor-pointer shrink-0"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-subtle/60 px-3.5 text-[13px] text-foreground transition-colors hover:border-accent/60"
         >
-          <Images className="w-3.5 h-3.5 text-accent" />
-          <span>Photos</span>
+          <Images className="size-4 text-accent" aria-hidden="true" />
+          Photos
         </button>
       </div>
 
       {savedBanner && (
-        <div className="p-3 bg-emerald-950/20 dark:bg-emerald-950/50 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in-50 rounded-xs">
-          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+        <div role="status" className="flex items-center gap-2 rounded-xl bg-success-subtle p-3 text-[13px] text-success animate-fade">
+          <Check className="size-4 shrink-0" aria-hidden="true" />
           <span>{savedBanner}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="p-3 bg-rose-500/10 border border-rose-400/40 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 rounded-xs"
-        >
-          <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+        <div role="alert" className="flex items-start gap-2 rounded-xl bg-danger-subtle p-3 text-[13px] text-danger">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Main Form Fields */}
       <div className="flex flex-col gap-4">
-        {/* Name */}
-        <StudioField label="Product Name" htmlFor="studio-field-name">
+        <StudioField label="Name" htmlFor="studio-field-name">
           <StudioInput
             id="studio-field-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Noir Velvet"
+            placeholder="e.g. Cherry Glaze"
           />
         </StudioField>
 
-        {/* Descriptor */}
-        <StudioField label="Descriptor / Subtitle" htmlFor="studio-field-descriptor" hint="Displayed under title">
+        <StudioField label="Price" htmlFor="studio-field-price" hint="In rupees">
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted-foreground">
+              Rs
+            </span>
+            <StudioInput
+              id="studio-field-price"
+              inputMode="decimal"
+              autoComplete="off"
+              value={priceStr}
+              onChange={(e) => setPriceStr(cleanRupees(e.target.value))}
+              placeholder="4500"
+              className="pl-10"
+            />
+          </div>
+        </StudioField>
+        {!priceStr && (
+          <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+            Without a price, customers can see this set but can’t order it.
+          </p>
+        )}
+
+        <StudioField
+          label="Short description"
+          htmlFor="studio-field-descriptor"
+          hint="One line under the name"
+        >
           <StudioInput
             id="studio-field-descriptor"
             value={descriptor}
             onChange={(e) => setDescriptor(e.target.value)}
-            placeholder="e.g. Handcrafted Deep Berry Velvet Matte Press-On Set"
+            placeholder="e.g. Deep cherry gloss with a soft chrome edge"
           />
         </StudioField>
 
-        {/* Price */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="col-span-1">
-            <StudioField label="Currency" htmlFor="studio-field-currency">
-              {/*
-                A fixed value, not a select. The store prices in PKR and nothing
-                else, and the previous dropdown offered USD, GBP, EUR and more —
-                which is exactly how a rupee store gets a dollar price.
-              */}
-              <p
-                id="studio-field-currency"
-                className="flex h-9 items-center rounded-xs border border-white/10 bg-white/5 px-3 text-sm text-muted-foreground"
-              >
-                {STORE_CURRENCY}
-              </p>
-            </StudioField>
-          </div>
-
-          <div className="col-span-2">
-            <StudioField
-              label="Price"
-              htmlFor="studio-field-price"
-              hint={!priceStr ? "Leave empty for the no-price placeholder" : majorUnitsHint()}
-            >
-              <div className="relative">
-                <StudioInput
-                  id="studio-field-price"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={priceStr}
-                  onChange={(e) => setPriceStr(e.target.value)}
-                  placeholder="e.g. 4500.00"
-                />
-              </div>
-            </StudioField>
-          </div>
-        </div>
-
-        {!priceStr && (
-          <div className="p-2.5 bg-rose-500/10 border border-rose-400/30 text-rose-600 dark:text-rose-400 text-[11px] flex items-center gap-2 rounded-xs">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              Unpriced items display the no-price placeholder on the storefront. Enter an amount
-              above to make this set checkout-eligible. It is always a {STORE_CURRENCY} amount.
-            </span>
-          </div>
-        )}
-
-        {/* Description */}
-        <StudioField label="Description Narrative" htmlFor="studio-field-description">
+        <StudioField label="More about this set" htmlFor="studio-field-description">
           <StudioTextArea
             id="studio-field-description"
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Detailed description of the set, style, and mood..."
           />
         </StudioField>
 
-        {/* Shape & Length */}
-        <div className="grid grid-cols-2 gap-3">
-          <StudioField label="Nail Shape" htmlFor="studio-field-shape">
-            <StudioInput
-              id="studio-field-shape"
-              list="shape-datalist"
-              value={shape}
-              onChange={(e) => setShape(e.target.value)}
-              placeholder="e.g. Almond"
-            />
-            <datalist id="shape-datalist">
-              {SHAPE_SUGGESTIONS.map((s) => (
-                <option key={s} value={s} />
+        <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+          <StudioField label="Shape" htmlFor="studio-field-shape">
+            <StudioSelect id="studio-field-shape" value={shape} onChange={(e) => setShape(e.target.value)}>
+              {shapeOptions(shape).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
               ))}
-            </datalist>
+            </StudioSelect>
           </StudioField>
 
-          <StudioField label="Default Length" htmlFor="studio-length-group">
+          <StudioField label="Length" htmlFor="studio-length-group">
             <div
               id="studio-length-group"
               tabIndex={-1}
-              role="group"
-              aria-label="Default length"
-              className="grid grid-cols-3 gap-1 pt-0.5 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+              role="radiogroup"
+              aria-label="Length"
+              className="grid grid-cols-3 gap-1 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
-              {(["Short", "Medium", "Long"] as const).map((l) => (
+              {SET_LENGTHS.map((l) => (
                 <button
                   key={l}
                   type="button"
-                  aria-pressed={length === l}
+                  role="radio"
+                  aria-checked={length === l}
                   onClick={() => setLength(l)}
                   className={cn(
-                    "h-9 text-xs font-mono rounded-xs border transition-colors cursor-pointer",
+                    "h-10 cursor-pointer rounded-full border text-xs transition-colors",
                     length === l
-                      ? "bg-accent text-accent-foreground border-accent font-semibold"
-                      : "bg-background border-border text-foreground hover:border-foreground/40"
+                      ? "border-accent bg-accent-subtle font-medium text-accent"
+                      : "border-border bg-background text-foreground hover:border-accent/50",
                   )}
                 >
                   {l}
@@ -392,15 +337,14 @@ export function ProductEditor({
           </StudioField>
         </div>
 
-        {/* Finish & Tag */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
           <StudioField label="Finish" htmlFor="studio-field-finish">
             <StudioInput
               id="studio-field-finish"
               list="finish-datalist"
               value={finish}
               onChange={(e) => setFinish(e.target.value)}
-              placeholder="e.g. High Gloss"
+              placeholder="e.g. Glossy"
             />
             <datalist id="finish-datalist">
               {FINISH_SUGGESTIONS.map((f) => (
@@ -409,13 +353,12 @@ export function ProductEditor({
             </datalist>
           </StudioField>
 
-          <StudioField label="Product Tag" htmlFor="studio-field-tag" hint="Optional badge">
+          <StudioField label="Badge" htmlFor="studio-field-tag" hint="Optional, e.g. “New”">
             <StudioInput
               id="studio-field-tag"
               list="tag-datalist"
               value={tag}
               onChange={(e) => setTag(e.target.value)}
-              placeholder="e.g. New"
             />
             <datalist id="tag-datalist">
               {TAG_SUGGESTIONS.map((t) => (
@@ -425,74 +368,49 @@ export function ProductEditor({
           </StudioField>
         </div>
 
-        {/* What's In The Box */}
-        <StudioField
-          label="Included in the Box"
-          htmlFor="studio-field-included"
-          hint="One guarantee or item per line"
-        >
+        <StudioField label="What’s in the box" htmlFor="studio-field-included" hint="One thing per line">
           <StudioTextArea
             id="studio-field-included"
             rows={4}
             value={includedStr}
             onChange={(e) => setIncludedStr(e.target.value)}
-            placeholder="10 Handcrafted press-on nails&#10;Full application prep kit&#10;Custom storage gift case"
+            placeholder={"10 press-on nails\nNail glue and prep pad\nMini file"}
           />
         </StudioField>
 
-        {/* Display order */}
-        <StudioField
-          label="Display Order"
-          htmlFor="studio-field-display-order"
-          hint="Lower shows first · leave empty for no explicit order"
-        >
-          <StudioInput
-            id="studio-field-display-order"
-            type="number"
-            step="1"
-            value={displayOrder}
-            onChange={(e) => setDisplayOrder(e.target.value)}
-            placeholder="e.g. 1"
-          />
-        </StudioField>
-
-        {/* Visibility & Featured */}
-        <div className="flex flex-col gap-2 pt-2 border-t border-border">
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
           <StudioSwitch
             id="studio-field-active"
-            label="Active Catalogue Status"
-            description="Inactive items are hidden from public customer browsing."
+            label="Show in shop"
+            description="When off, customers can’t see or order this set."
             checked={isActive}
             onChange={setIsActive}
           />
           <StudioSwitch
             id="studio-field-featured"
-            label="Featured Product"
-            description="Prioritizes this set in home and studio highlights."
+            label="Show on homepage"
+            description="Puts this set in the homepage picks."
             checked={featured}
             onChange={setFeatured}
           />
         </div>
       </div>
 
-      {/* Footer Actions.
-          The bar stays on one line and every control is at least 36px tall, which
-          is what makes it usable with a thumb at the bottom of a phone screen. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-2 sticky bottom-0 bg-surface py-2">
+      <div className="sticky bottom-0 -mx-4 mt-1 flex items-center justify-between gap-2 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5">
         <button
           type="button"
           onClick={handleRevert}
-          className="touch-target inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          className="touch-target inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Revert</span>
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          Undo changes
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center rounded-full px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
           >
             Close
           </button>
@@ -500,9 +418,9 @@ export function ProductEditor({
             type="button"
             disabled={isSaving}
             onClick={handleSaveDraft}
-            className="touch-target inline-flex items-center justify-center px-4 py-2 bg-foreground text-background text-xs font-mono uppercase tracking-[0.16em] rounded-xs hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-foreground px-6 text-[13px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Save Draft"}
+            {isSaving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

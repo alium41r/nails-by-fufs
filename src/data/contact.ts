@@ -1,18 +1,22 @@
 /**
  * Contact page copy.
  *
- * The previous version of this page also carried a contact *form* whose submit
- * handler was a timer that showed a success state without sending anything. That
- * flow has been removed: until a real contact backend exists, the page publishes
- * the studio's direct contact details instead of pretending to deliver a message.
- *
- * The form state/validation helpers that only that form used (ContactFormState,
- * contactInquiryReasons, INITIAL_CONTACT_STATE) were removed with it.
+ * WhatsApp is the studio's main channel, so the page leads with it; phone,
+ * email and Instagram follow. There is no contact *form*: an earlier version had
+ * one whose submit handler only faked success, and until a real backend exists
+ * the page publishes direct contact details rather than pretend to deliver a
+ * message.
  */
 
 export const contactHero = {
-  eyebrow: "Get in Touch",
-  title: "Contact the Studio",
+  eyebrow: "Contact",
+  title: "Say hello to Fufs",
   description:
-    "Questions about a set, sizing, an order or a commission? Reach Fatima directly by email or phone — the studio replies from there.",
+    "Questions about a set, your size, an order or a custom idea? Message the studio — WhatsApp is the quickest way to get a reply.",
+};
+
+export const contactWhatsApp = {
+  title: "Chat on WhatsApp",
+  description: "Send a message any time. Fufs replies personally from the studio.",
+  message: "Hi Fufs! I have a question.",
 };

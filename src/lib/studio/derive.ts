@@ -400,12 +400,12 @@ export function parseCataloguePrice(price: string): {
     return { priceMinor: null, amount: "" };
   }
 
-  const match = trimmed.match(/^(?:PKR\s*)?([0-9]+(?:\.[0-9]+)?)$/i);
+  const match = trimmed.match(/^(?:PKR\s*)?([0-9][0-9,]*(?:\.[0-9]+)?)$/i);
   if (!match) {
     return { priceMinor: null, amount: "" };
   }
 
-  const amount = match[1];
+  const amount = match[1].replace(/,/g, "");
   const value = Number.parseFloat(amount);
   if (!Number.isFinite(value) || value < 0) {
     return { priceMinor: null, amount: "" };

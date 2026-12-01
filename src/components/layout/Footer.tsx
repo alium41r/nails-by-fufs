@@ -1,142 +1,133 @@
 import React from "react";
 import Link from "next/link";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { InstagramIcon, WhatsAppIcon } from "@/components/ui/BrandIcons";
 
 import { Container } from "./Container";
-import { Button } from "@/components/ui/Button";
+import { FOOTER_NAV } from "@/config/navigation";
 import { StudioContent } from "@/components/studio/StudioContent";
-import type {
-  NavSection,
-  NewsletterContent,
-  SiteContact,
-  SiteIdentity,
-  SocialLink,
+import {
+  instagramUrlFor,
+  whatsAppNumberFor,
+  type NewsletterContent,
+  type SiteContact,
+  type SiteIdentity,
+  type SocialLink,
 } from "@/lib/site-content-schema";
+import { whatsAppLink } from "@/lib/whatsapp";
 
-/**
- * The storefront footer.
- *
- * Nav column titles, all thirteen link labels and destinations, the social links,
- * the newsletter block copy and the tagline are owner-managed. The copyright year
- * stays computed and the brand name comes from the identity document, so the two
- * cannot drift.
- *
- * The link columns are rendered from data, so a footer that gains or loses a column
- * still lays out — the grid is a fixed 4-track on desktop (as before), with the
- * brand block spanning 5 of 12 columns.
- */
 export interface FooterProps {
   identity: SiteIdentity;
   contact: SiteContact;
-  footerNav: NavSection[];
   socials: SocialLink[];
   newsletter: NewsletterContent;
 }
 
-export function Footer({ identity, contact, footerNav, socials, newsletter }: FooterProps) {
-  const emailHref = `mailto:${contact.email}`;
+/**
+ * The storefront footer: the studio's direct lines first (WhatsApp, phone,
+ * email, Instagram, where she is), then four short link columns.
+ */
+export function Footer({ identity, contact, socials, newsletter }: FooterProps) {
+  const chat = whatsAppLink(whatsAppNumberFor(contact), "Hi Fufs! I have a question.");
+  const instagram = instagramUrlFor(contact);
+  // Social links still pointing at a platform's home page are placeholders, not profiles.
+  const visibleSocials = socials.filter(
+    (social) =>
+      social.enabled &&
+      !/^https?:\/\/(www\.)?(instagram|tiktok|pinterest)\.com\/?$/i.test(social.href) &&
+      !(instagram && /instagram\.com/i.test(social.href)),
+  );
   const subject = newsletter.emailSubject || "Studio release updates";
-  const visibleSocials = socials.filter((social) => social.enabled &&
-    !/^https?:\/\/(www\.)?(instagram|tiktok|pinterest)\.com\/?$/i.test(social.href));
 
   return (
-    <footer className="w-full bg-surface border-t border-border mt-auto transition-colors duration-150">
-      <Container size="wide" className="py-12 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
-          {/* Brand & Newsletter Column */}
-          <div className="md:col-span-5 flex flex-col gap-6">
+    <footer className="mt-auto w-full border-t border-border bg-surface/80">
+      <Container size="wide" className="py-14 sm:py-16 lg:py-20">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="flex flex-col gap-6 lg:col-span-5">
             <div className="flex flex-col gap-2">
-              <Link href="/" className="inline-block">
-                <span className="font-display font-light text-2xl sm:text-3xl tracking-[0.2em] text-foreground">
-                  {identity.name.toUpperCase()}
-                </span>
+              <Link href="/" className="w-fit font-display text-3xl font-light tracking-[0.2em] text-foreground">
+                {identity.name.toUpperCase()}
               </Link>
               <span className="eyebrow text-accent">{identity.footerTagline}</span>
             </div>
 
-            {/* Newsletter Subscription Box */}
-            <div className="flex flex-col gap-2.5 max-w-sm">
-              <StudioContent
-                target={{ key: "site.newsletter", field: "heading", label: "Footer heading" }}
-                className="text-xs uppercase tracking-wider font-medium text-foreground"
-              >
-                {newsletter.heading}
-              </StudioContent>
-              <StudioContent
-                as="div"
-                target={{ key: "site.newsletter", field: "description", label: "Footer copy" }}
-                className="text-xs text-muted-foreground leading-relaxed"
-              >
-                {newsletter.description}
-              </StudioContent>
+            <StudioContent
+              as="div"
+              target={{ key: "site.newsletter", field: "description", label: "Footer copy" }}
+              className="max-w-sm text-sm leading-relaxed text-muted-foreground"
+            >
+              {newsletter.description}
+            </StudioContent>
 
-              {/* There is no newsletter backend yet. Rather than showing a
-                  subscribe form that cannot send — and confirming a
-                  subscription that never happened — this points at the studio's
-                  real inbox, which is the channel that actually works. */}
-              <StudioContent
-                as="div"
-                target={{ key: "site.newsletter", field: "ctaLabel", label: "Footer button" }}
-              >
-                <Button
-                  href={`${emailHref}?subject=${encodeURIComponent(subject)}`}
-                  variant="primary"
-                  size="sm"
-                  className="mt-1 h-10 px-4 text-[11px] w-full sm:w-auto"
-                >
-                  {newsletter.ctaLabel}
-                </Button>
-              </StudioContent>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Opens your email app, or write to {contact.email}.
-              </p>
-            </div>
+            <ul className="flex flex-col gap-2.5 text-sm">
+              {chat && (
+                <li>
+                  <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 text-foreground hover:text-accent">
+                    <WhatsAppIcon className="size-4 text-accent" />
+                    WhatsApp {whatsAppNumberFor(contact)}
+                  </a>
+                </li>
+              )}
+              <li>
+                <a href={`mailto:${contact.email}?subject=${encodeURIComponent(subject)}`} className="inline-flex items-center gap-2.5 text-foreground hover:text-accent">
+                  <Mail className="size-4 text-accent" aria-hidden="true" />
+                  {contact.email}
+                </a>
+              </li>
+              {contact.phone && (
+                <li>
+                  <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2.5 text-foreground hover:text-accent">
+                    <Phone className="size-4 text-accent" aria-hidden="true" />
+                    Call {contact.phone}
+                  </a>
+                </li>
+              )}
+              {instagram && (
+                <li>
+                  <a href={instagram} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 text-foreground hover:text-accent">
+                    <InstagramIcon className="size-4 text-accent" />
+                    Instagram
+                  </a>
+                </li>
+              )}
+              {contact.addressLines.length > 0 && (
+                <li className="inline-flex items-center gap-2.5 text-muted-foreground">
+                  <MapPin className="size-4 text-accent" aria-hidden="true" />
+                  {contact.addressLines.join(", ")}
+                </li>
+              )}
+            </ul>
           </div>
 
-          {/* Footer Navigation Columns */}
-          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-8">
-            {footerNav.map((section) => {
-              const items = section.items.filter((item) => item.enabled);
-              if (items.length === 0) return null;
-
-              return (
-                <div key={section.key} className="flex flex-col gap-3.5">
-                  <span className="eyebrow text-foreground/90 font-medium">
-                    {section.title}
-                  </span>
-                  <ul className="flex flex-col gap-2 text-xs">
-                    {items.map((item) => (
-                      <li key={item.key}>
-                        <Link
-                          href={item.href}
-                          className="text-muted-foreground hover:text-foreground transition-colors duration-150"
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:col-span-7">
+            {FOOTER_NAV.map((section) => (
+              <div key={section.title} className="flex flex-col gap-4">
+                <span className="eyebrow text-foreground">{section.title}</span>
+                <ul className="flex flex-col gap-2.5 text-sm">
+                  {section.items.map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} className="text-muted-foreground transition-colors hover:text-accent">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>
-            © {new Date().getFullYear()} {identity.name}. All rights reserved.
-          </p>
-
-          {/* Social Links */}
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 text-xs text-muted-foreground sm:flex-row">
+          <p>© {new Date().getFullYear()} {identity.name}. Handmade in Lahore.</p>
           {visibleSocials.length > 0 && (
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-5">
               {visibleSocials.map((social) => (
                 <a
                   key={social.key}
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-foreground transition-colors duration-150 uppercase tracking-widest text-[10px]"
+                  className="text-[11px] uppercase tracking-[0.16em] hover:text-foreground"
                 >
                   {social.label}
                 </a>

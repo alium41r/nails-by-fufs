@@ -44,10 +44,10 @@ export function CollectionCoverVisual({
           <button
             type="button"
             onClick={() => openCollectionEditor(collection.slug, "cover")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider bg-stone-950/90 text-stone-100 hover:bg-accent hover:text-accent-foreground border border-stone-700/80 shadow-md backdrop-blur-xs rounded-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] bg-stone-950/90 text-stone-100 hover:bg-accent hover:text-accent-foreground border border-stone-700/80 shadow-md backdrop-blur-xs rounded-full transition-colors cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5 text-accent" />
-            <span>Edit Cover</span>
+            <span>Change cover</span>
           </button>
         </div>
       )}

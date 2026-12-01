@@ -111,20 +111,24 @@ export function minorToMajor(minor: number | null | undefined): number | null {
 /**
  * Formats a stored price for display, or the placeholder when there is none.
  *
- * Kept as `PKR 4,500.00` rather than Intl's currency style because that is
+ * Written as `PKR 4,500` (or `PKR 4,500.50`) rather than Intl's currency style because that is
  * exactly what the storefront, the admin catalogue list and the Studio price
  * field already rendered (`USD 10.00`), and because it is locale-independent: an
  * `Intl.NumberFormat` call resolves its default locale differently on the server
- * and in the browser, which is a hydration mismatch on a price. The grouping
- * separator is deliberately absent for the same reason — `toFixed` is the one
- * formatting primitive that cannot vary between the two.
+ * and in the browser, which is a hydration mismatch on a price. Grouping is
+ * therefore applied with a plain regular expression over `toFixed`, which
+ * cannot vary between the two.
  *
  * The currency is not a parameter. Passing one would leave a code path that can
  * render a currency the store does not accept.
  */
 export function formatPrice(priceMinor: number | null | undefined): string {
   if (priceMinor === null || priceMinor === undefined) return pricePlaceholder();
-  return `${STORE_CURRENCY} ${(priceMinor / 100).toFixed(2)}`;
+  // Grouped by hand (not Intl) so server and browser always agree; whole rupees
+  // drop the ".00" because that is how prices are written in Pakistan.
+  const [whole, paisa] = (priceMinor / 100).toFixed(2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${STORE_CURRENCY} ${paisa === "00" ? grouped : `${grouped}.${paisa}`}`;
 }
 
 /**

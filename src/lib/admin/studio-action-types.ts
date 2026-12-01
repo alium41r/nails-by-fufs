@@ -38,8 +38,16 @@ export interface StudioProductSaveInput {
   included: string;
   isActive: boolean;
   featured: boolean;
-  /** Empty string means "no explicit order". */
-  displayOrder: string;
+  /**
+   * Empty string means "no explicit order"; `undefined` leaves the stored
+   * position alone (the editors reorder by drag, not by number).
+   */
+  displayOrder?: string;
+  /**
+   * The collection to file the set under. `undefined` leaves it unchanged (the
+   * on-page editor does not offer it); `null` means "no collection".
+   */
+  collectionId?: string | null;
 }
 
 export interface StudioCollectionSaveInput {
@@ -51,7 +59,8 @@ export interface StudioCollectionSaveInput {
   tag: string;
   isActive: boolean;
   featured: boolean;
-  displayOrder: string;
+  /** `undefined` leaves the stored position alone. */
+  displayOrder?: string;
 }
 
 export type StudioUploadTarget =

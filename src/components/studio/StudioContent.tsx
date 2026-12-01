@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
  * call sites do not wrap this component in a styled element of their own — they
  * hand it the styles and expect it to be the element:
  *
- *     <StudioContent className="eyebrow text-accent tracking-[0.2em]">
+ *     <StudioContent className="eyebrow text-accent">
  *
  * Dropping the wrapper there dropped the typography with it, for every customer:
  * every section eyebrow lost its uppercase, letter-spacing and accent colour, and
@@ -101,7 +101,7 @@ export function StudioContent({ target, as, className, children }: StudioContent
       onClick={handleClick}
       className={cn(
         "relative group/studio-content transition-all duration-150",
-        "hover:outline-dashed hover:outline-1 hover:outline-accent/60 hover:outline-offset-2 rounded-xs",
+        "hover:outline-dashed hover:outline-1 hover:outline-accent/60 hover:outline-offset-2 rounded-xl",
         className,
       )}
       title={`Studio Mode: edit ${target.label}`}
@@ -122,8 +122,8 @@ export function StudioContent({ target, as, className, children }: StudioContent
         aria-hidden="true"
         className={cn(
           "studio-content-trigger touch-target hover-reveal inline-flex items-center justify-center gap-1 px-1.5 py-0.5 ml-1.5 align-middle",
-          "text-[9px] font-mono uppercase tracking-wider cursor-pointer",
-          "bg-stone-950/90 text-stone-100 border border-stone-800 rounded-xs shadow-xs",
+          "text-[9px] cursor-pointer",
+          "bg-stone-950/90 text-stone-100 border border-stone-800 rounded-xl shadow-xs",
           "opacity-0 group-hover/studio-content:opacity-100 focus-visible:opacity-100 transition-opacity duration-150",
         )}
       >

@@ -124,10 +124,10 @@ function productPayload(productId: string, draft: ProductDraft, expectedUpdatedA
     included: (draft.included ?? []).join("\n"),
     isActive: draft.isActive ?? true,
     featured: draft.featured ?? false,
+    // Absent means "leave the position alone": the editors reorder by list,
+    // never by a typed number, so a save must not reset it.
     displayOrder:
-      draft.displayOrder === null || draft.displayOrder === undefined
-        ? ""
-        : String(draft.displayOrder),
+      draft.displayOrder === undefined ? undefined : draft.displayOrder === null ? "" : String(draft.displayOrder),
   };
 }
 
@@ -146,10 +146,10 @@ function collectionPayload(
     tag: draft.tag ?? "",
     isActive: draft.isActive ?? true,
     featured: draft.featured ?? false,
+    // Absent means "leave the position alone": the editors reorder by list,
+    // never by a typed number, so a save must not reset it.
     displayOrder:
-      draft.displayOrder === null || draft.displayOrder === undefined
-        ? ""
-        : String(draft.displayOrder),
+      draft.displayOrder === undefined ? undefined : draft.displayOrder === null ? "" : String(draft.displayOrder),
   };
 }
 

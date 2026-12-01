@@ -2,226 +2,196 @@
 
 import React from "react";
 import Link from "next/link";
+import { ArrowRight, Minus, Plus, Ruler, ShoppingBag, X } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
-import { useCart } from "@/providers/CartProvider";
-import { describeCart, type CartCatalogue } from "@/lib/cart-view";
 import { CartLoading } from "@/components/layout/StorefrontRouteLoading";
 import { Button } from "@/components/ui/Button";
-import { Minus, Plus, Trash2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
+import { useCart } from "@/providers/CartProvider";
+import { describeCart, type CartCatalogue } from "@/lib/cart-view";
+import { MAX_QUANTITY_PER_LINE } from "@/lib/order-validation";
+import { SIZE_LABELS } from "@/lib/fit-profile";
+import { useFitProfile } from "@/lib/use-fit-profile";
+import { setCount } from "@/lib/tracking";
 
 export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
   const { items, totalItems, hydrated, updateQuantity, removeItem } = useCart();
+  const { profile } = useFitProfile();
   const { lines, subtotal, hasUnavailable } = describeCart(items, catalogue);
 
   if (!hydrated) return <CartLoading />;
 
-  return (
-    <div className="py-10 sm:py-14 lg:py-18 bg-background">
-      <Container size="wide">
-        {items.length > 0 ? (
-          <div className="flex flex-col gap-8 sm:gap-10 lg:gap-12">
-            {/* Bag Header */}
-            <div className="flex flex-col gap-2 border-b border-border pb-6">
-              <span className="eyebrow text-accent tracking-[0.2em]">Studio Bag</span>
-              <div className="flex items-baseline justify-between gap-4">
-                <h1 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight">
-                  Your bag
-                </h1>
-                <span className="text-xs sm:text-sm font-mono text-muted-foreground">
-                  {totalItems} {totalItems === 1 ? "item" : "items"}
-                </span>
-              </div>
+  if (items.length === 0) {
+    return (
+      <div className="bg-background py-16 sm:py-24">
+        <Container size="narrow">
+          <div className="mx-auto flex max-w-md animate-rise flex-col items-center gap-6 text-center">
+            <span className="grid size-16 place-items-center rounded-full bg-accent-subtle text-accent">
+              <ShoppingBag className="size-7" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col gap-2">
+              <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground">
+                Your bag is empty
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Find a set you love and it will wait for you here.
+              </p>
             </div>
+            <Button href="/shop" size="lg" rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}>
+              Browse sets
+            </Button>
+            <Link href="/track" className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline">
+              Already ordered? Track your order
+            </Link>
+          </div>
+        </Container>
+      </div>
+    );
+  }
 
-            {/* Editorial Split: Items List (Left) & Order Summary (Right) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 xl:gap-20 items-start">
-              {/* Left Column: Bag Items */}
-              <div className="lg:col-span-7 xl:col-span-8 flex flex-col divide-y divide-border">
-                {lines.map((item) => (
-                  <div
-                    key={item.id}
-                    className="py-6 first:pt-0 last:pb-0 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6"
-                  >
-                    {/* Product Thumbnail (4:5 Ratio) */}
+  const savedSize = profile ? SIZE_LABELS[profile.recommended] : null;
+
+  return (
+    <div className="bg-background py-10 sm:py-14">
+      <Container size="default">
+        <div className="flex flex-col gap-8">
+          <header className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="eyebrow text-accent">Your bag</span>
+              <h1 className="font-display text-4xl font-light tracking-tight text-foreground sm:text-5xl">
+                {setCount(totalItems)}
+              </h1>
+            </div>
+            {savedSize && (
+              <Link
+                href="/size-guide"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm text-muted-foreground transition-colors hover:border-accent/60 hover:text-foreground"
+              >
+                <Ruler className="size-4 text-accent" aria-hidden="true" />
+                Your saved size: <strong className="font-semibold text-foreground">{savedSize}</strong>
+              </Link>
+            )}
+          </header>
+
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+            <ul className="flex flex-col gap-3 lg:col-span-7" aria-label="Sets in your bag">
+              {lines.map((item) => {
+                const sizeDiffers =
+                  profile !== null && item.available && item.size !== profile.recommended;
+                const description = `${item.name} (${item.sizeLabel}, ${item.length})`;
+                return (
+                  <li key={item.id} className="card flex gap-4 p-3 sm:p-4">
                     <Link
                       href={`/product/${item.productSlug}`}
-                      className="relative w-24 sm:w-28 shrink-0 overflow-hidden bg-surface-subtle border border-border/80 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent group"
+                      className="w-20 shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-24"
                       aria-label={`View ${item.name}`}
                     >
                       <ImagePlaceholder
                         ratio="portrait"
                         src={item.photoUrl}
-                        label={item.name}
+                        label={item.name.charAt(0)}
                         alt=""
-                        sizes="112px"
-                        interactive
-                        className="w-full shadow-2xs"
+                        sizes="96px"
+                        className="p-2"
                       />
                     </Link>
 
-                    {/* Item Details */}
-                    <div className="flex-1 flex flex-col gap-2 min-w-0 w-full">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
                           <Link
                             href={`/product/${item.productSlug}`}
-                            className="font-display text-lg sm:text-xl text-foreground font-light hover:text-accent transition-colors line-clamp-1"
+                            className="line-clamp-2 font-display text-xl font-light leading-tight text-foreground transition-colors hover:text-accent"
                           >
                             {item.name}
                           </Link>
-                          <p className="text-xs text-muted-foreground font-sans">
-                            {item.descriptor}
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            Size {item.sizeLabel} · {item.length}
+                            {item.shape ? ` · ${item.shape}` : ""}
                           </p>
                         </div>
-                        <span className="text-sm text-foreground font-medium text-right">
-                          {item.price}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          aria-label={`Remove ${description}`}
+                          className="-mr-1 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-danger focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                        </button>
                       </div>
 
-                      {/* Selected Configurations */}
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground font-mono">
-                        <span className="px-2 py-0.5 bg-surface border border-border/60 rounded-xs">
-                          Size: <strong className="text-foreground font-medium">{item.sizeLabel}</strong>
-                        </span>
-                        <span className="px-2 py-0.5 bg-surface border border-border/60 rounded-xs">
-                          Length: <strong className="text-foreground font-medium">{item.length}</strong>
-                        </span>
-                        <span className="px-2 py-0.5 bg-surface border border-border/60 rounded-xs">
-                          Shape: <strong className="text-foreground font-medium">{item.shape}</strong>
-                        </span>
-                      </div>
+                      {!item.available && (
+                        <p className="rounded-xl bg-danger-subtle px-3 py-2 text-sm text-danger">
+                          This set is no longer available. Please remove it to continue.
+                        </p>
+                      )}
 
-                      {/* Quantity Controls & Remove Action */}
-                      <div className="flex items-center justify-between gap-4 pt-3 mt-1 border-t border-border/40">
-                        {/* Quantity Stepper */}
-                        <div className="flex items-center border border-border bg-surface h-9 px-2 rounded-xs">
+                      {sizeDiffers && (
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          {profile.recommended === "custom"
+                            ? "Your saved measurements suggest a custom fit — mention it in your order notes."
+                            : `Your saved size is ${savedSize}. Happy with ${item.sizeLabel}? Change it on the set's page if not.`}
+                        </p>
+                      )}
+
+                      <div className="mt-auto flex items-center justify-between gap-3">
+                        <div className="inline-flex items-center rounded-full border border-border bg-surface-subtle/60">
                           <button
                             type="button"
-                            aria-label={`Decrease quantity for ${item.name} (${item.sizeLabel}, ${item.length})`}
+                            aria-label={`One fewer ${description}`}
                             disabled={item.quantity <= 1}
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="h-7 w-7 inline-flex items-center justify-center text-foreground hover:text-accent disabled:opacity-30 cursor-pointer transition-colors"
+                            className="grid size-11 place-items-center rounded-full text-foreground transition-colors hover:text-accent disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                           >
-                            <Minus className="h-3 w-3" />
+                            <Minus className="size-4" aria-hidden="true" />
                           </button>
-                          <span className="font-mono text-xs px-2 min-w-[24px] text-center text-foreground font-medium">
+                          <span className="min-w-6 text-center text-sm font-semibold tabular-nums text-foreground" aria-live="polite">
+                            <span className="sr-only">Quantity </span>
                             {item.quantity}
                           </span>
                           <button
                             type="button"
-                            aria-label={`Increase quantity for ${item.name} (${item.sizeLabel}, ${item.length})`}
-                            disabled={item.quantity >= 10}
+                            aria-label={`One more ${description}`}
+                            disabled={item.quantity >= MAX_QUANTITY_PER_LINE}
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="h-7 w-7 inline-flex items-center justify-center text-foreground hover:text-accent disabled:opacity-30 cursor-pointer transition-colors"
+                            className="grid size-11 place-items-center rounded-full text-foreground transition-colors hover:text-accent disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-ring"
                           >
-                            <Plus className="h-3 w-3" />
+                            <Plus className="size-4" aria-hidden="true" />
                           </button>
                         </div>
-
-                        {/* Remove Button */}
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.id)}
-                          aria-label={`Remove ${item.name} (${item.sizeLabel}, ${item.length}) from bag`}
-                          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-rose-600 transition-colors cursor-pointer py-1 px-2 rounded-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span className="text-[11px] uppercase tracking-wider">Remove</span>
-                        </button>
+                        <span className="text-right text-sm font-semibold text-foreground">{item.price}</span>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  </li>
+                );
+              })}
+            </ul>
 
-                {/* Continue Shopping Link at Bottom of Items */}
-                <div className="pt-6">
-                  <Link
-                    href="/shop"
-                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Continue Shopping</span>
-                  </Link>
-                </div>
+            <aside className="card shadow-soft flex flex-col gap-5 p-5 sm:p-6 lg:sticky lg:top-28 lg:col-span-5" aria-label="Bag total">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-sm text-muted-foreground">Subtotal</span>
+                <span className="text-xl font-semibold text-foreground">
+                  {hasUnavailable ? "—" : subtotal}
+                </span>
               </div>
-
-              {/* Right Column: Order Summary Panel */}
-              <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-28">
-                <div className="p-6 sm:p-8 bg-surface border border-border flex flex-col gap-6 rounded-xs">
-                  <div className="flex flex-col gap-1 border-b border-border pb-4">
-                    <span className="eyebrow text-accent">Order Summary</span>
-                    <h2 className="font-display font-light text-2xl text-foreground">
-                      Summary
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-col gap-3 text-xs">
-                    <div className="flex items-center justify-between text-muted-foreground">
-                      <span>Total Items</span>
-                      <span className="font-mono text-foreground font-medium">{totalItems}</span>
-                    </div>
-
-                    <div className="flex items-baseline justify-between border-t border-border pt-4 text-sm font-medium">
-                      <span className="text-foreground uppercase tracking-wider text-xs">Subtotal</span>
-                      <span className="font-mono text-base text-foreground font-semibold">
-                        {hasUnavailable ? "Review your bag" : subtotal}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Proceed to Checkout */}
-                  <div className="flex flex-col gap-2 pt-2">
-                    {hasUnavailable ? (
-                      <p role="alert" className="text-sm text-muted-foreground">Remove unavailable items from your bag to continue.</p>
-                    ) : <Button
-                      href="/checkout"
-                      variant="primary"
-                      size="lg"
-                      className="w-full min-h-[48px] text-xs uppercase tracking-[0.16em]"
-                    >
-                      Go to checkout
-                    </Button>}
-                    <p className="text-sm text-muted-foreground">Delivery and payment are confirmed by the studio.</p>
-                  </div>
-
-                  {/* Secondary Studio Link */}
-                  <div className="pt-2 border-t border-border/60 text-center">
-                    <Link
-                      href="/custom"
-                      className="text-[11px] text-muted-foreground hover:text-accent transition-colors"
-                    >
-                      Looking for custom artwork? <span className="underline underline-offset-4">Request a bespoke set</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Calm Empty Bag State */
-          <div className="py-20 sm:py-28 text-center flex flex-col items-center gap-6 max-w-md mx-auto">
-            <div className="w-14 h-14 rounded-full bg-surface-subtle border border-border flex items-center justify-center text-muted-foreground">
-              <ShoppingBag className="h-6 w-6" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="eyebrow text-accent tracking-[0.2em]">Shopping Bag</span>
-              <h1 className="font-display font-light text-3xl sm:text-4xl text-foreground tracking-tight">
-                Your bag is empty.
-              </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans">
-                Explore the current collection of press-on sets.
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                No payment now. Fufs confirms your order on WhatsApp, then arranges delivery and payment with you.
               </p>
-            </div>
-
-            <div className="pt-2">
-              <Button href="/shop" variant="primary" size="md" className="min-w-[200px]">
-                <span>Explore Collection</span>
-                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-              </Button>
-            </div>
+              {hasUnavailable ? (
+                <p role="alert" className="rounded-xl bg-danger-subtle px-4 py-3 text-sm text-danger">
+                  Remove the unavailable set to continue.
+                </p>
+              ) : (
+                <Button href="/checkout" size="lg" fullWidth rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}>
+                  Checkout
+                </Button>
+              )}
+              <Link href="/shop" className="text-center text-sm text-muted-foreground hover:text-accent">
+                Keep shopping
+              </Link>
+            </aside>
           </div>
-        )}
+        </div>
       </Container>
     </div>
   );

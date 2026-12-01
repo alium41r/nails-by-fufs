@@ -9,11 +9,12 @@
  * "YYYY-MM-DD" date inputs, the "HH:mm" time input, and the optional fields.
  *
  * The browser is untrusted: the server re-validates every field, including the
- * idempotency token, and rejects past dates. No price, duration, slot or
- * availability rule exists here, because none is defined.
+ * idempotency token, and rejects past dates. `checkRequestedSlot` then checks
+ * the chosen time against the studio's current opening hours and bookings.
  */
 
 import { APPOINTMENT_SERVICES, type AppointmentServiceId } from "@/data/appointment";
+import { availabilityForDay, type BookingSettings } from "@/lib/booking";
 
 export const SERVICE_IDS = APPOINTMENT_SERVICES.map((service) => service.id);
 
@@ -202,4 +203,32 @@ export function validateAppointmentRequest(
       notes: notes.length > 0 ? notes : null,
     },
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Slot check                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const SLOT_TAKEN_MESSAGE = "That time was just taken — please pick another.";
+export const DAY_UNAVAILABLE_MESSAGE = "That day is no longer open for bookings — please pick another.";
+export const BOOKING_PAUSED_MESSAGE =
+  "Online booking is paused for now. Please message the studio on WhatsApp instead.";
+
+/**
+ * Whether `date` at `time` is an offered, still-free slot under the current
+ * settings. Returns null when it is, or a friendly message when it is not.
+ *
+ * `taken` holds the "YYYY-MM-DD HH:mm" keys of confirmed appointments.
+ */
+export function checkRequestedSlot(
+  settings: BookingSettings,
+  date: string,
+  time: string,
+  taken: ReadonlySet<string>,
+  now: Date = new Date(),
+): string | null {
+  if (!settings.enabled) return BOOKING_PAUSED_MESSAGE;
+  const day = availabilityForDay(settings, date, taken, now);
+  if (day.slots.includes(time)) return null;
+  return day.reason && day.reason !== "full" ? DAY_UNAVAILABLE_MESSAGE : SLOT_TAKEN_MESSAGE;
 }

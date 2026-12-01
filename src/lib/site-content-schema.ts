@@ -38,6 +38,7 @@
  */
 
 import type { PlaceholderRatio } from "@/lib/catalogue";
+import { DEFAULT_BOOKING_SETTINGS, parseBookingSettings, type BookingSettings } from "@/lib/booking";
 
 /* -------------------------------------------------------------------------- */
 /* Primitives                                                                  */
@@ -149,9 +150,38 @@ export interface SiteIdentity {
 export interface SiteContact {
   email: string;
   phone: string;
+  /**
+   * The number customers message on WhatsApp. Empty means "same as phone" —
+   * use `whatsAppNumberFor(contact)` rather than reading this directly.
+   */
+  whatsapp: string;
+  /** Instagram handle ("nailsbyfufs") or full profile URL. Empty hides it. */
+  instagram: string;
   addressLines: string[];
   country: string;
   jurisdiction: string;
+}
+
+/** The number to open in WhatsApp: the dedicated one, else the phone. */
+export function whatsAppNumberFor(contact: Pick<SiteContact, "whatsapp" | "phone">): string {
+  return contact.whatsapp.trim() || contact.phone;
+}
+
+/** A full Instagram profile URL from a handle or URL, or null. */
+export function instagramUrlFor(contact: Pick<SiteContact, "instagram">): string | null {
+  const value = contact.instagram.trim();
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  const handle = value.replace(/^@/, "").replace(/[^\w.]/g, "");
+  return handle ? `https://instagram.com/${handle}` : null;
+}
+
+/**
+ * How customers pay, in the studio's own words. Shown on the tracking page once
+ * an order is confirmed and dropped into the studio's WhatsApp confirmation.
+ */
+export interface PaymentContent {
+  instructions: string;
 }
 
 export interface AnnouncementContent {
@@ -339,6 +369,8 @@ export interface SiteContent {
   };
   faq: FaqPageContent;
   policies: Record<string, PolicyPageContent>;
+  booking: BookingSettings;
+  payment: PaymentContent;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -368,6 +400,8 @@ export const CONTENT_KEYS = {
   finalCta: "home.finalCta",
   homeNewsletter: "home.newsletter",
   faq: "page.faq",
+  booking: "studio.booking",
+  payment: "studio.payment",
 } as const;
 
 /** Policy page slugs, which are also their storefront routes. */
@@ -462,9 +496,15 @@ export const DEFAULT_IDENTITY: SiteIdentity = {
 export const DEFAULT_CONTACT: SiteContact = {
   email: "sorry360.you@gmail.com",
   phone: "03081364285",
+  whatsapp: "",
+  instagram: "",
   addressLines: ["Sector M, DHA Phase 5, Lahore"],
   country: "Pakistan",
   jurisdiction: "Pakistan",
+};
+
+export const DEFAULT_PAYMENT: PaymentContent = {
+  instructions: "",
 };
 
 export const DEFAULT_ANNOUNCEMENT: AnnouncementContent = {
@@ -1330,11 +1370,22 @@ export function parseContact(value: unknown): SiteContact {
   return {
     email: str(raw.email, DEFAULT_CONTACT.email),
     phone: str(raw.phone, DEFAULT_CONTACT.phone),
+    whatsapp: strAllowEmpty(raw.whatsapp, DEFAULT_CONTACT.whatsapp),
+    instagram: strAllowEmpty(raw.instagram, DEFAULT_CONTACT.instagram),
     // An empty address list is meaningful (the owner may not publish one), so
     // it is preserved rather than replaced by the default.
     addressLines: Array.isArray(raw.addressLines) ? addressLines : DEFAULT_CONTACT.addressLines,
     country: strAllowEmpty(raw.country, DEFAULT_CONTACT.country),
     jurisdiction: strAllowEmpty(raw.jurisdiction, DEFAULT_CONTACT.jurisdiction),
+  };
+}
+
+export function parsePayment(value: unknown): PaymentContent {
+  const raw = record(value);
+  return {
+    instructions: typeof raw.instructions === "string"
+      ? raw.instructions.slice(0, 1000)
+      : DEFAULT_PAYMENT.instructions,
   };
 }
 
@@ -1599,6 +1650,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   faq: DEFAULT_FAQ,
   policies: DEFAULT_POLICIES,
+  booking: DEFAULT_BOOKING_SETTINGS,
+  payment: DEFAULT_PAYMENT,
 };
 
 /**
@@ -1640,6 +1693,8 @@ export function parseSiteContent(rows: { key: string; value: unknown }[]): SiteC
     },
     faq: parseFaq(get(CONTENT_KEYS.faq)),
     policies,
+    booking: parseBookingSettings(get(CONTENT_KEYS.booking)),
+    payment: parsePayment(get(CONTENT_KEYS.payment)),
   };
 }
 

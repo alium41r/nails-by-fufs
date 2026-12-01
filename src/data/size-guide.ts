@@ -1,10 +1,12 @@
-export interface MeasurementStep {
-  number: string;
-  title: string;
-  subtitle: string;
-  instruction: string;
-  detail: string;
-}
+import { FINGERS, STANDARD_SIZES } from "@/lib/fit-profile";
+
+/**
+ * Copy and reference data for the Fit Finder page (`/size-guide`).
+ *
+ * The size chart is built from `STANDARD_SIZES` in `src/lib/fit-profile.ts`, so
+ * the table customers read can never disagree with the size the Fit Finder
+ * recommends.
+ */
 
 export interface StandardSizeRow {
   size: string;
@@ -19,128 +21,92 @@ export interface ShapeGuideItem {
   bestFor: string;
 }
 
+export interface TapeStep {
+  title: string;
+  instruction: string;
+}
+
 export const sizeGuideHero = {
-  eyebrow: "Fitting Guide",
-  title: "Find your fit.",
+  eyebrow: "Fit Finder",
+  title: "Find my size",
   description:
-    "A proper fit ensures your press-on nails feel comfortable, natural, and secure. Follow this simple guide to find your standard size or measure for custom widths.",
+    "Two minutes, right here on your screen. All you need is any bank card or your CNIC.",
 };
 
-export const measurementSteps: MeasurementStep[] = [
+/** The short how-to shown beside the type-it-in option. */
+export const tapeSteps: TapeStep[] = [
   {
-    number: "01",
-    title: "Tape & Align",
-    subtitle: "Across the widest curve",
-    instruction:
-      "Press a piece of clear adhesive tape horizontally across the widest part of your natural nail bed, pressing firmly into the sidewalls.",
-    detail: "Ensure the tape lies smooth and flat against the natural curve of your nail.",
+    title: "Tape",
+    instruction: "Press a strip of clear tape across the widest part of the nail.",
   },
   {
-    number: "02",
-    title: "Mark the Sidewalls",
-    subtitle: "Pinpoint the widest edges",
-    instruction:
-      "Using a fine-tip pen or marker, draw a distinct mark on the tape at the exact left and right edges where your nail meets the skin.",
-    detail: "Keep your finger relaxed to mark the accurate natural boundary.",
+    title: "Mark",
+    instruction: "Mark both edges of the nail on the tape with a fine pen.",
   },
   {
-    number: "03",
-    title: "Measure with Ruler",
-    subtitle: "Read in millimeters (mm)",
-    instruction:
-      "Remove the tape, place it flat against a standard millimeter ruler, and measure the distance between the two marked lines.",
-    detail: "Always record your measurement in millimeters (mm) for precision.",
-  },
-  {
-    number: "04",
-    title: "Match Your Size",
-    subtitle: "Compare against our chart",
-    instruction:
-      "Record the measurements for all 10 fingers (thumb to pinky on both hands) and match them with our standard preset sizes or choose Custom.",
-    detail: "It is normal for your dominant hand to measure slightly larger.",
+    title: "Measure",
+    instruction: "Stick the tape on a ruler and read the gap in millimetres.",
   },
 ];
 
-export const fingerLabels = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+export const fingerLabels: string[] = [...FINGERS];
 
-export const standardSizesData: StandardSizeRow[] = [
-  {
-    size: "XS",
-    label: "Extra Small",
-    measurements: [14, 10, 11, 10, 8],
-    description: "Ideal for petite, narrow nail beds.",
-  },
-  {
-    size: "S",
-    label: "Small",
-    measurements: [15, 11, 12, 11, 9],
-    description: "Common for smaller to average nail beds.",
-  },
-  {
-    size: "M",
-    label: "Medium",
-    measurements: [16, 12, 13, 12, 10],
-    description: "Our most versatile and popular standard fit.",
-  },
-  {
-    size: "L",
-    label: "Large",
-    measurements: [17, 13, 14, 13, 11],
-    description: "Suited for wider, flatter nail beds.",
-  },
-];
+const sizeDescriptions: Record<string, string> = {
+  xs: "Petite, narrow nails",
+  s: "Smaller nails",
+  m: "Our most common fit",
+  l: "Wider, flatter nails",
+};
+
+export const standardSizesData: StandardSizeRow[] = STANDARD_SIZES.map((size) => ({
+  size: size.label,
+  label: size.name,
+  measurements: [...size.widths],
+  description: sizeDescriptions[size.id] ?? "",
+}));
 
 export const shapeGuideData: ShapeGuideItem[] = [
   {
     name: "Almond",
-    description: "Softly tapered sides with a rounded feminine tip.",
-    bestFor: "Versatile everyday elegance & elongating fingers",
+    description: "Soft tapered sides with a rounded tip.",
+    bestFor: "Everyday elegance",
   },
   {
     name: "Short Square",
-    description: "Clean straight edge with crisp 90-degree corners.",
-    bestFor: "Active daily wear, typing, and minimalist looks",
+    description: "A clean straight edge with crisp corners.",
+    bestFor: "Typing and busy days",
   },
   {
     name: "Oval",
-    description: "Gently curved arch following the natural cuticle line.",
-    bestFor: "Classic, timeless natural look",
+    description: "A gentle curve that follows your cuticle.",
+    bestFor: "A classic, natural look",
   },
   {
     name: "Stiletto",
-    description: "Dramatic sculpted taper ending in a sharp tip.",
-    bestFor: "Bold statement styles & special occasions",
+    description: "A dramatic taper to a fine point.",
+    bestFor: "Statement looks and events",
   },
   {
     name: "Coffin",
-    description: "Tapered sides terminating in a modern flat tip.",
-    bestFor: "Fashion-forward looks & medium-to-long lengths",
+    description: "Tapered sides ending in a flat tip.",
+    bestFor: "Medium and long lengths",
   },
 ];
 
 export const sizeGuideAdvice = [
   {
-    title: "Size Up if In-Between",
+    title: "In between sizes?",
     description:
-      "If your millimeter measurement falls between two sizes, we recommend choosing the slightly larger size. A press-on that is slightly wide can be gently filed on the sides, but a nail that is too small cannot be enlarged.",
+      "Go one size up. A press-on that is a little wide can be filed on the sides, but one that is too narrow can’t be made bigger.",
   },
   {
-    title: "Both Hands Matter",
+    title: "Which hand?",
     description:
-      "Nails on your dominant hand are often 0.5–1mm wider than your non-dominant hand. If your sizes differ, you can enter custom measurements for both hands on the custom order page.",
+      "Measure the hand you write with. It is often half a millimetre wider than the other.",
   },
   {
-    title: "Custom Sizing is Complimentary",
+    title: "Still not sure?",
     description:
-      "If standard sizes don’t fit, choose Custom on the product page. We’ll confirm your measurements when we contact you about your order.",
+      "Choose Custom on any set, or request a custom-fit set. We’ll check your sizes with you when we message you.",
   },
 ];
-
-export const sizeGuideCta = {
-  eyebrow: "Next Step",
-  title: "Ready to choose your set?",
-  description:
-    "Browse our ready-to-wear collections or commission a bespoke custom set tailored to your exact measurements.",
-  primaryCta: { label: "Shop All Sets", href: "/shop" },
-  secondaryCta: { label: "Request Custom Set", href: "/custom" },
-};

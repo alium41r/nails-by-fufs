@@ -91,7 +91,7 @@ describe("Studio Mode: Price parsing & formatting", () => {
   });
 
   it("formats every price in PKR or returns the placeholder", () => {
-    expect(formatPrice(4500)).toBe("PKR 45.00");
+    expect(formatPrice(4500)).toBe("PKR 45");
     expect(formatPrice(1250)).toBe("PKR 12.50");
     expect(formatPrice(null)).toBe(PRICE_PLACEHOLDER);
     expect(formatPrice(undefined)).toBe(PRICE_PLACEHOLDER);
@@ -114,7 +114,7 @@ describe("Studio Mode: Draft application", () => {
     const merged = applyProductDraft(mockProduct, draft);
 
     expect(merged.name).toBe("Noir Velvet Deluxe");
-    expect(merged.price).toBe("PKR 55.00");
+    expect(merged.price).toBe("PKR 55");
     expect(merged.shape).toBe("Coffin");
     expect(merged.length).toBe("Long");
     expect(merged.tag).toBe("Bestseller");
@@ -245,11 +245,16 @@ describe("Studio Mode: catalogue price parsing (revert path)", () => {
     }
   });
 
+  it("reads a grouped storefront price back into paisa", () => {
+    expect(parseCataloguePrice(formatPrice(450000))).toEqual({ priceMinor: 450000, amount: "4500" });
+    expect(parsePrice(formatPrice(1234550)).priceMinor).toBe(1234550);
+  });
+
   it("survives a round trip through parsePrice", () => {
     const base = parseCataloguePrice("PKR 45.00");
     const reparsed = parsePrice(base.amount);
     expect(reparsed).toEqual({ priceMinor: 4500 });
-    expect(formatPrice(reparsed.priceMinor)).toBe("PKR 45.00");
+    expect(formatPrice(reparsed.priceMinor)).toBe("PKR 45");
   });
 });
 

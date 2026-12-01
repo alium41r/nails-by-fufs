@@ -28,17 +28,6 @@ interface CollectionEditorProps {
   onClose: () => void;
 }
 
-/**
- * Reads the display-order field. Empty means "no explicit order" (NULL).
- */
-function parseDisplayOrderInput(value: number | string): number | null {
-  if (typeof value === "number") return Number.isInteger(value) ? value : null;
-  const trimmed = value.trim();
-  if (trimmed === "") return null;
-  const parsed = Number(trimmed);
-  return Number.isInteger(parsed) ? parsed : null;
-}
-
 export function CollectionEditor({
   management,
   collection,
@@ -55,9 +44,6 @@ export function CollectionEditor({
   const [tag, setTag] = useState(draft.tag ?? management.tag ?? "");
   const [isActive, setIsActive] = useState(draft.isActive ?? management.isActive);
   const [featured, setFeatured] = useState(draft.featured ?? management.featured);
-  const [displayOrder, setDisplayOrder] = useState<number | string>(
-    draft.displayOrder ?? management.displayOrder ?? "",
-  );
   /**
    * A file picked from disk is uploaded straight to Storage and the collection is
    * repointed at the persisted URL. The local object URL below exists only for
@@ -174,7 +160,7 @@ export function CollectionEditor({
     setErrorMessage(null);
 
     if (!title.trim()) {
-      setErrorMessage("A collection needs a title before it can be saved.");
+      setErrorMessage("Give the collection a name before saving.");
       return;
     }
 
@@ -185,7 +171,6 @@ export function CollectionEditor({
       tag: tag.trim(),
       isActive,
       featured,
-      displayOrder: parseDisplayOrderInput(displayOrder),
     };
 
     setIsSaving(true);
@@ -194,10 +179,10 @@ export function CollectionEditor({
     try {
       const result = await saveCollection(management.id, updatedDraft);
       if (result.success) {
-        showBanner("Saved. The storefront now shows the published values.");
+        showBanner("Saved. Customers now see this version.");
         return;
       }
-      setErrorMessage(result.message ?? "The collection could not be saved.");
+      setErrorMessage(result.message ?? "That didn’t save. Please try again.");
       if (result.conflict) syncFormFromServer();
     } finally {
       setIsSaving(false);
@@ -212,7 +197,6 @@ export function CollectionEditor({
     setTag(management.tag ?? "");
     setIsActive(management.isActive);
     setFeatured(management.featured);
-    setDisplayOrder(management.displayOrder ?? "");
   };
 
   /** Discards local edits and returns to the latest saved values. */
@@ -221,7 +205,7 @@ export function CollectionEditor({
     setCoverPreview(null);
     syncFormFromServer();
     setErrorMessage(null);
-    showBanner("Reverted to the saved catalogue values.", 3000);
+    showBanner("Changes undone.", 3000);
   };
 
   const showBanner = (message: string, ms = 4000) => {
@@ -231,34 +215,31 @@ export function CollectionEditor({
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-5">
+    <div className="flex flex-col gap-5 p-4 sm:p-5">
       {/* Header */}
-      <div className="border-b border-border pb-4">
-        <span className="eyebrow text-accent">Collection Editor</span>
-        <h2 className="font-display text-xl text-foreground font-normal line-clamp-1">
+      <div className="flex flex-col gap-0.5">
+        <span className="eyebrow text-accent">Edit collection</span>
+        <h2 className="line-clamp-1 font-display text-2xl font-light text-foreground">
           {title || collection.title}
         </h2>
-        <span className="text-[10px] font-mono text-muted-foreground uppercase">
-          Slug: {collection.slug}
-        </span>
       </div>
 
       {savedBanner && (
-        <div className="p-3 bg-emerald-950/20 dark:bg-emerald-950/50 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in-50 rounded-xs">
-          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+        <div role="status" className="flex items-center gap-2 rounded-xl bg-success-subtle p-3 text-[13px] text-success animate-fade">
+          <Check className="size-4 shrink-0" aria-hidden="true" />
           <span>{savedBanner}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3 bg-rose-500/10 border border-rose-400/40 text-rose-600 dark:text-rose-400 text-xs rounded-xs">
+        <div role="alert" className="rounded-xl bg-danger-subtle p-3 text-[13px] text-danger">
           {errorMessage}
         </div>
       )}
 
       <div className="flex flex-col gap-4">
         {/* Title */}
-        <StudioField label="Collection Title" htmlFor="studio-col-title">
+        <StudioField label="Name" htmlFor="studio-col-title">
           <StudioInput
             id="studio-col-title"
             value={title}
@@ -268,7 +249,7 @@ export function CollectionEditor({
         </StudioField>
 
         {/* Subtitle */}
-        <StudioField label="Subtitle" htmlFor="studio-col-subtitle" hint="Short tagline">
+        <StudioField label="Short line" htmlFor="studio-col-subtitle" hint="Shown under the name">
           <StudioInput
             id="studio-col-subtitle"
             value={subtitle}
@@ -278,31 +259,31 @@ export function CollectionEditor({
         </StudioField>
 
         {/* Tag */}
-        <StudioField label="Eyebrow Tag" htmlFor="studio-col-tag" hint="Shown above title">
+        <StudioField label="Small label" htmlFor="studio-col-tag" hint="Optional, shown above the name">
           <StudioInput
             id="studio-col-tag"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
-            placeholder="e.g. Featured Series"
+            placeholder="e.g. New season"
           />
         </StudioField>
 
         {/* Description */}
-        <StudioField label="Curatorial Statement" htmlFor="studio-col-description">
+        <StudioField label="Description" htmlFor="studio-col-description">
           <StudioTextArea
             id="studio-col-description"
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Editorial description of the collection..."
+            placeholder="A few words about this collection"
           />
         </StudioField>
 
         {/* Cover Image */}
-        <StudioField label="Lookbook Cover Image" hint="Visual banner for lookbooks">
-          <div className="flex flex-col gap-3 p-3 border border-border bg-surface-subtle/20 rounded-xs">
+        <StudioField label="Cover photo" hint="Saves straight away">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-subtle/30 p-3">
             {coverPreviewUrl ? (
-              <div className="relative aspect-video w-full overflow-hidden bg-surface-subtle border border-border rounded-xs">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface-subtle">
                 <Image
                   src={coverPreviewUrl}
                   alt={`${title} cover preview`}
@@ -310,7 +291,7 @@ export function CollectionEditor({
                   className="object-cover"
                   unoptimized
                 />
-                <div className="absolute top-2 right-2 flex items-center gap-1.5 bg-stone-900/80 p-1 rounded-xs backdrop-blur-xs">
+                <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-stone-900/80 p-1 backdrop-blur-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -319,7 +300,7 @@ export function CollectionEditor({
                         fileInputRef.current.click();
                       }
                     }}
-                    className="p-1 text-stone-300 hover:text-stone-100 transition-colors cursor-pointer"
+                    className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-stone-200 transition-colors hover:text-white"
                     title="Replace image"
                     aria-label="Replace cover image"
                   >
@@ -328,7 +309,7 @@ export function CollectionEditor({
                   <button
                     type="button"
                     onClick={handleRemoveCover}
-                    className="p-1 text-rose-400 hover:text-rose-200 transition-colors cursor-pointer"
+                    className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-rose-300 transition-colors hover:text-rose-100"
                     title="Remove cover image"
                     aria-label="Remove cover image"
                   >
@@ -337,7 +318,7 @@ export function CollectionEditor({
                 </div>
               </div>
             ) : persistedCoverUrl ? (
-              <div className="relative aspect-video w-full overflow-hidden bg-surface-subtle border border-border rounded-xs">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface-subtle">
                 <Image
                   src={persistedCoverUrl}
                   alt={title}
@@ -345,7 +326,7 @@ export function CollectionEditor({
                   className="object-cover"
                   unoptimized
                 />
-                <div className="absolute top-2 right-2 flex items-center gap-1.5 bg-stone-900/80 p-1 rounded-xs backdrop-blur-xs">
+                <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-stone-900/80 p-1 backdrop-blur-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -354,7 +335,7 @@ export function CollectionEditor({
                         fileInputRef.current.click();
                       }
                     }}
-                    className="p-1 text-stone-300 hover:text-stone-100 transition-colors cursor-pointer"
+                    className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-stone-200 transition-colors hover:text-white"
                     title="Replace image"
                     aria-label="Replace cover image"
                   >
@@ -363,7 +344,7 @@ export function CollectionEditor({
                   <button
                     type="button"
                     onClick={handleRemoveCover}
-                    className="p-1 text-rose-400 hover:text-rose-200 transition-colors cursor-pointer"
+                    className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-rose-300 transition-colors hover:text-rose-100"
                     title="Remove cover image"
                     aria-label="Remove cover image"
                   >
@@ -379,11 +360,11 @@ export function CollectionEditor({
                     fileInputRef.current.click();
                   }
                 }}
-                className="border border-dashed border-border hover:border-accent p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors bg-background rounded-xs"
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background p-6 text-center transition-colors hover:border-accent"
               >
                 <ImageIcon className="w-6 h-6 text-muted-foreground" />
-                <span className="text-xs text-foreground font-medium">Click to choose a cover photo</span>
-                <span className="text-[10px] text-muted-foreground">PNG, JPG, or WebP up to 10MB</span>
+                <span className="text-[13px] font-medium text-foreground">Choose a cover photo</span>
+                <span className="text-xs text-muted-foreground">A photo up to 10 MB</span>
               </div>
             )}
 
@@ -397,64 +378,49 @@ export function CollectionEditor({
             />
 
             {isCoverBusy && (
-              <span className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+              <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Upload className="w-3 h-3 shrink-0 animate-pulse" />
-                <span>Uploading cover…</span>
+                <span>Uploading photo…</span>
               </span>
             )}
 
-            <span className="text-[10px] text-muted-foreground leading-relaxed">
-              Covers upload straight to Storage and are saved immediately. The previous
-              object is removed once the new one is recorded.
-            </span>
           </div>
-        </StudioField>
-
-        {/* Display Order */}
-        <StudioField label="Display Order" htmlFor="studio-col-order" hint="Lower appears first">
-          <StudioInput
-            id="studio-col-order"
-            type="number"
-            value={displayOrder}
-            onChange={(e) => setDisplayOrder(e.target.value)}
-          />
         </StudioField>
 
         {/* Visibility Switches */}
         <div className="flex flex-col gap-2 pt-2 border-t border-border">
           <StudioSwitch
             id="studio-col-active"
-            label="Active Catalogue Status"
-            description="Inactive collections and their products are hidden from customers."
+            label="Show in shop"
+            description="When off, this collection and the sets in it are hidden from customers."
             checked={isActive}
             onChange={setIsActive}
           />
           <StudioSwitch
             id="studio-col-featured"
-            label="Featured Hero Collection"
-            description="Grants this series hero banner treatment on /collections."
+            label="Show on homepage"
+            description="Features this collection on the homepage."
             checked={featured}
             onChange={setFeatured}
           />
         </div>
       </div>
 
-      {/* Footer — same shape and touch sizing as the product editor's. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border mt-2 sticky bottom-0 bg-surface py-2">
+      <div className="sticky bottom-0 -mx-4 mt-1 flex items-center justify-between gap-2 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:px-5">
         <button
           type="button"
           onClick={handleRevert}
-          className="touch-target inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          className="touch-target inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Revert</span>
+          <RotateCcw className="size-3.5" aria-hidden="true" />
+          Undo changes
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onClose}
-            className="touch-target inline-flex items-center justify-center px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center rounded-full px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
           >
             Close
           </button>
@@ -462,9 +428,9 @@ export function CollectionEditor({
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="touch-target inline-flex items-center justify-center px-4 py-2 bg-foreground text-background text-xs font-mono uppercase tracking-[0.16em] rounded-xs hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-foreground px-6 text-[13px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Save Draft"}
+            {isSaving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

@@ -86,7 +86,7 @@ export function StudioEditable({
       onClick={handleClick}
       className={cn(
         "studio-editable-zone relative group/editable transition-all duration-150 cursor-pointer",
-        "hover:outline-dashed hover:outline-1 hover:outline-accent/60 hover:outline-offset-2 rounded-xs",
+        "hover:outline-dashed hover:outline-1 hover:outline-accent/60 hover:outline-offset-2 rounded-xl",
         inline ? "inline-flex items-center gap-1.5" : "block",
         className
       )}
@@ -105,8 +105,8 @@ export function StudioEditable({
         type="button"
         tabIndex={-1}
         className={cn(
-          "studio-edit-trigger touch-target hover-reveal inline-flex items-center justify-center gap-1 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider",
-          "bg-stone-950/90 text-stone-100 border border-stone-800 rounded-xs shadow-xs pointer-events-none select-none",
+          "studio-edit-trigger touch-target hover-reveal inline-flex items-center justify-center gap-1 px-1.5 py-0.5 text-[9px]",
+          "bg-stone-950/90 text-stone-100 border border-stone-800 rounded-xl shadow-xs pointer-events-none select-none",
           "opacity-0 group-hover/editable:opacity-100 transition-opacity duration-150",
           inline ? "ml-1.5" : "absolute -top-2.5 right-0 z-20"
         )}

@@ -1,90 +1,85 @@
 import React from "react";
 import type { Metadata } from "next";
+import { CalendarClock } from "lucide-react";
+
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { AppointmentForm } from "@/components/appointment/AppointmentForm";
+import { Button } from "@/components/ui/Button";
+import { WhatsAppIcon } from "@/components/ui/BrandIcons";
+import { BookingFlow } from "@/components/appointment/BookingFlow";
+import { availabilityCalendar, type DayAvailability } from "@/lib/booking";
 import { getSiteContent } from "@/lib/site-content";
-import { Hand, MapPin, CalendarCheck } from "lucide-react";
+import { whatsAppNumberFor } from "@/lib/site-content-schema";
+import { whatsAppLink } from "@/lib/whatsapp";
+import { loadTakenSlots } from "./availability";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Book an Appointment — In-Person Nail Application | Nails by Fufs",
   description:
-    "Request an in-person press-on nail application with Fufs at the studio in Sector M, DHA Phase 5, Lahore. Appointments are confirmed by the studio.",
+    "Pick an open time and request an in-person press-on nail application with Fufs at her studio in Lahore. Appointments are confirmed by the studio on WhatsApp.",
 };
 
-const steps = [
-  {
-    icon: CalendarCheck,
-    title: "Request a time",
-    body: "Share your preferred date, time and contact details.",
-  },
-  {
-    icon: Hand,
-    title: "Get confirmation",
-    body: "Fufs reviews your request and confirms with you directly.",
-  },
-  {
-    icon: MapPin,
-    title: "Get directions",
-    body: "The exact address is shared only once confirmed.",
-  },
-];
-
 /**
- * The locality shown here is owner-managed (`site.contact`), read on the server
- * and handed to the form as a prop.
+ * The booking page: real open times from the owner's opening hours, minus the
+ * times already confirmed. Only dates and times are read for that — nothing
+ * about other customers reaches this page.
  */
 export default async function BookAppointmentPage() {
-  const { contact } = await getSiteContent();
-  const locality = contact.addressLines.join(", ");
+  const { booking, contact } = await getSiteContent();
+  const whatsapp = whatsAppNumberFor(contact);
+  const chat = whatsAppLink(whatsapp, "Hi Fufs! I'd like to book an appointment.");
+
+  let days: DayAvailability[] | null = null;
+  if (booking.enabled) {
+    try {
+      days = availabilityCalendar(booking, await loadTakenSlots());
+    } catch {
+      days = null;
+    }
+  }
 
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
+      <div className="bg-background py-8 sm:py-12 lg:py-16">
         <Container size="wide">
-          <div className="flex flex-col gap-10 sm:gap-14 lg:gap-18">
-            <Breadcrumbs
-              items={[
-                { label: "Home", href: "/" },
-                { label: "Book Appointment" },
-              ]}
-            />
+          <div className="flex flex-col gap-8 sm:gap-12">
+            <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Book an appointment" }]} />
 
-            <div className="flex flex-col items-center text-center gap-4 max-w-2xl mx-auto">
-              <span className="eyebrow text-accent tracking-[0.2em]">In-Person Appointments</span>
-
-              <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-                Book a nail appointment
-              </h1>
-
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-lg">
-                Have Fatima fit and apply your press-ons at the Lahore studio. Choose a date and time that work for you.
-              </p>
-
-              <p className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-foreground mt-1">
-                <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                {locality}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-y border-border bg-surface-subtle/30 px-6 sm:px-8">
-              {steps.map(({ icon: Icon, title, body }) => (
-                <div key={title} className="flex items-start gap-3.5">
-                  <div className="w-8 h-8 rounded-full bg-accent-subtle border border-accent/30 flex items-center justify-center text-accent shrink-0 mt-0.5">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="flex flex-col gap-0.5 text-left">
-                    <span className="text-xs uppercase tracking-wider font-medium text-foreground">{title}</span>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">{body}</p>
-                  </div>
+            {days ? (
+              <BookingFlow
+                initialDays={days}
+                slotMinutes={booking.slotMinutes}
+                location={booking.location}
+                note={booking.note}
+                minNoticeHours={booking.minNoticeHours}
+                maxDaysAhead={booking.maxDaysAhead}
+                whatsapp={whatsapp}
+              />
+            ) : (
+              <div className="card mx-auto flex w-full max-w-xl flex-col items-start gap-5 p-6 animate-rise sm:p-10">
+                <span className="grid size-12 place-items-center rounded-full bg-accent-subtle text-accent">
+                  <CalendarClock className="size-6" aria-hidden="true" />
+                </span>
+                <div className="flex flex-col gap-2">
+                  <h1 className="font-display text-3xl font-light tracking-tight text-balance text-foreground sm:text-4xl">
+                    {booking.enabled ? "Booking is unavailable just now" : "Booking is paused"}
+                  </h1>
+                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {booking.enabled
+                      ? "The calendar could not be loaded. Please try again in a moment, or message the studio on WhatsApp."
+                      : "Online booking is taking a short break. Message Fufs on WhatsApp and she'll find you a time."}
+                  </p>
                 </div>
-              ))}
-            </div>
-
-            <div className="w-full">
-              <AppointmentForm locality={locality} />
-            </div>
+                {chat && (
+                  <Button href={chat} variant="accent" size="lg" fullWidth leftIcon={<WhatsAppIcon className="size-4" />}>
+                    Message us on WhatsApp
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </Container>
       </div>

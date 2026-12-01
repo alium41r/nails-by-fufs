@@ -6,174 +6,116 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { nailPhoto } from "@/lib/nail-photography";
-import {
-  aboutHero,
-  aboutStory,
-  aboutPhilosophy,
-  aboutCta,
-} from "@/data/about";
-import { Sparkles, Heart } from "lucide-react";
+import { aboutHero, aboutStory, aboutPhilosophy, aboutCta } from "@/data/about";
+import { Droplets, Hand, Palette } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "About the Studio — Nails by Fufs",
   description:
-    "Meet Fatima, the independent nail artist behind Nails by Fufs, and explore the craftsmanship and philosophy behind each handcrafted set.",
+    "Meet Fatima, the nail artist behind Nails by Fufs, who makes every press-on set by hand in Lahore.",
 };
+
+const PILLAR_ICONS = [Hand, Palette, Droplets];
 
 export default function AboutPage() {
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
+      <div className="bg-background pb-16 pt-4 sm:pb-24 sm:pt-8">
         <Container size="wide">
-          <div className="flex flex-col gap-16 sm:gap-24 lg:gap-32">
-            {/* ─────────────────────────────────────────────────────────────
-                01. BREADCRUMBS & ASYMMETRICAL EDITORIAL HERO
-            ───────────────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-8">
-              <Breadcrumbs
-                items={[
-                  { label: "Home", href: "/" },
-                  { label: "About Studio" },
-                ]}
-              />
+          <div className="flex flex-col gap-16 sm:gap-24">
+            <div className="flex flex-col gap-6 sm:gap-8">
+              <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "About" }]} />
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center pt-2">
-                {/* Hero Copy (Left 6 Cols) */}
-                <div className="lg:col-span-6 flex flex-col justify-center gap-5">
-                  <span className="eyebrow text-accent tracking-[0.2em]">
-                    {aboutHero.eyebrow}
-                  </span>
-
-                  <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight leading-tight text-balance">
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
+                <div className="order-2 flex flex-col gap-4 lg:order-1 lg:col-span-6 animate-rise">
+                  <span className="eyebrow text-accent">{aboutHero.eyebrow}</span>
+                  <h1 className="font-display text-5xl font-light leading-[1.02] tracking-tight text-foreground text-balance sm:text-6xl lg:text-7xl">
                     {aboutHero.title}
                   </h1>
-
-                  <p className="text-base sm:text-lg text-muted-foreground leading-relaxed font-sans max-w-lg">
+                  <p className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
                     {aboutHero.description}
                   </p>
-
-                  <div className="pt-2">
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <Button href="/shop" variant="primary" size="md">
+                      Browse the shop
+                    </Button>
                     <Button href="/custom" variant="outline" size="md">
-                      Commission a Set
+                      Request a custom set
                     </Button>
                   </div>
                 </div>
 
-                {/* Hero Artist Visual (Right 6 Cols) */}
-                <div className="lg:col-span-6">
-                  <div className="relative w-full overflow-hidden bg-surface-subtle border border-border">
-                    <ImagePlaceholder
-                      ratio="portrait"
-                      src={nailPhoto("about")}
-                      alt="A nail technician brushing polish onto a nail"
-                      sizes="(max-width: 1023px) 94vw, 45vw"
-                      eager
-                      className="w-full max-h-[520px] shadow-xs"
-                    />
-                  </div>
+                <div className="order-1 lg:order-2 lg:col-span-6">
+                  <ImagePlaceholder
+                    ratio="portrait"
+                    src={nailPhoto("about")}
+                    alt="A nail artist brushing polish onto a nail"
+                    sizes="(max-width: 1023px) 94vw, 45vw"
+                    eager
+                    className="mx-auto w-full max-w-md rounded-[2rem] lg:max-w-none"
+                  />
                 </div>
               </div>
             </div>
 
-            {/* ─────────────────────────────────────────────────────────────
-                02. THE STUDIO STORY (Airy Split Layout)
-            ───────────────────────────────────────────────────────────── */}
-            <div className="border-t border-border pt-12 sm:pt-16">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
-                <div className="lg:col-span-5 flex flex-col gap-3">
-                  <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                    <Heart className="h-3.5 w-3.5" />
-                    <span className="eyebrow text-accent">{aboutStory.eyebrow}</span>
-                  </div>
-                  <h2 className="font-display font-light text-3xl sm:text-4xl text-foreground tracking-tight text-balance">
-                    {aboutStory.title}
-                  </h2>
-                </div>
-
-                <div className="lg:col-span-7 flex flex-col gap-5 text-sm sm:text-base text-muted-foreground leading-relaxed font-sans">
-                  {aboutStory.paragraphs.map((p, idx) => (
-                    <p key={idx}>{p}</p>
-                  ))}
-                </div>
+            <section aria-labelledby="story-heading" className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-16">
+              <div className="flex flex-col gap-2 lg:col-span-5">
+                <span className="eyebrow text-accent">{aboutStory.eyebrow}</span>
+                <h2 id="story-heading" className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl">
+                  {aboutStory.title}
+                </h2>
               </div>
-            </div>
-
-            {/* ─────────────────────────────────────────────────────────────
-                03. STUDIO WORKSPACE LOOKBOOK BANNER
-            ───────────────────────────────────────────────────────────── */}
-            <section className="space-y-5" aria-labelledby="inspiration-heading">
-              <h2 id="inspiration-heading" className="font-display text-3xl sm:text-4xl">Manicure inspiration</h2>
-              <div className="grid grid-cols-3 gap-2 sm:gap-5">
-                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-pink")} alt="Pink nails beside a chrysanthemum" sizes="30vw" />
-                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-red")} alt="Red manicure and a bracelet" sizes="30vw" />
-                <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-dark")} alt="Black manicure beside a green leaf" sizes="30vw" />
+              <div className="flex flex-col gap-4 text-base leading-relaxed text-muted-foreground lg:col-span-7 sm:text-lg">
+                {aboutStory.paragraphs.map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
               </div>
             </section>
 
-            {/* ─────────────────────────────────────────────────────────────
-                04. PHILOSOPHY & VALUES (3-Column Minimalist Strip)
-            ───────────────────────────────────────────────────────────── */}
-            <div className="border border-border bg-surface-subtle/30 p-8 sm:p-12 lg:p-14 flex flex-col gap-8">
-              <div className="flex flex-col gap-1 max-w-xl">
-                <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span className="eyebrow text-accent">Our Pillars</span>
-                </div>
-                <h3 className="font-display font-light text-2xl sm:text-3xl text-foreground">
-                  The Studio Standard
-                </h3>
-              </div>
+            <section aria-label="Studio work" className="grid grid-cols-3 gap-2 sm:gap-5">
+              <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-pink")} alt="Pink nails beside a chrysanthemum" sizes="31vw" className="sm:translate-y-6" />
+              <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-red")} alt="Red manicure and a bracelet" sizes="31vw" />
+              <ImagePlaceholder ratio="portrait" src={nailPhoto("editorial-dark")} alt="Black manicure beside a green leaf" sizes="31vw" className="sm:translate-y-6" />
+            </section>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 border-t border-border/80 pt-6">
-                {aboutPhilosophy.map((point, index) => (
-                  <div key={index} className="flex flex-col gap-2">
-                    <span className="text-xs uppercase tracking-[0.14em] font-medium text-foreground font-sans">
-                      {point.title}
-                    </span>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans">
-                      {point.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ─────────────────────────────────────────────────────────────
-                05. CLOSING CTA
-            ───────────────────────────────────────────────────────────── */}
-            <div className="text-center flex flex-col items-center gap-5 max-w-xl mx-auto py-8">
-              <span className="eyebrow text-accent tracking-[0.2em]">
-                {aboutCta.eyebrow}
-              </span>
-
-              <h2 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight text-balance">
-                {aboutCta.title}
+            <section aria-labelledby="pillars-heading" className="flex flex-col gap-8 pt-4">
+              <h2 id="pillars-heading" className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl">
+                What goes into every set
               </h2>
+              <ul className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+                {aboutPhilosophy.map((point, index) => {
+                  const Icon = PILLAR_ICONS[index % PILLAR_ICONS.length];
+                  return (
+                    <li key={point.title} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-6">
+                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-accent-subtle text-accent">
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="font-display text-2xl font-normal text-foreground">{point.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{point.description}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
-              <p className="text-sm text-muted-foreground leading-relaxed font-sans max-w-md -mt-1">
-                {aboutCta.description}
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-3 w-full max-w-xs sm:max-w-none">
-                <Button
-                  href={aboutCta.primaryCta.href}
-                  variant="primary"
-                  size="md"
-                  className="w-full sm:w-auto sm:px-8"
-                >
-                  {aboutCta.primaryCta.label}
-                </Button>
-
-                <Button
-                  href={aboutCta.secondaryCta.href}
-                  variant="outline"
-                  size="md"
-                  className="w-full sm:w-auto sm:px-8"
-                >
-                  {aboutCta.secondaryCta.label}
-                </Button>
+            <section className="relative overflow-hidden rounded-3xl border border-border bg-surface-subtle/60 px-6 py-12 text-center sm:px-12 sm:py-16">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/15 blur-3xl" />
+              <div className="relative mx-auto flex max-w-xl flex-col items-center gap-3">
+                <span className="eyebrow text-accent">{aboutCta.eyebrow}</span>
+                <h2 className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+                  {aboutCta.title}
+                </h2>
+                <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{aboutCta.description}</p>
+                <div className="flex w-full max-w-xs flex-col items-center justify-center gap-3 pt-3 sm:max-w-none sm:flex-row">
+                  <Button href={aboutCta.primaryCta.href} variant="primary" size="md" className="w-full sm:w-auto sm:px-8">
+                    {aboutCta.primaryCta.label}
+                  </Button>
+                  <Button href={aboutCta.secondaryCta.href} variant="outline" size="md" className="w-full sm:w-auto sm:px-8">
+                    {aboutCta.secondaryCta.label}
+                  </Button>
+                </div>
               </div>
-            </div>
+            </section>
           </div>
         </Container>
       </div>

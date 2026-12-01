@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cleanRupees,
+  isSetFilter,
+  matchesSetFilter,
+  needsAttention,
+  rupeesFromMinor,
+  setStatus,
+  shapeOptions,
+} from "@/components/admin/products/set-options";
+
+import {
   MAX_TAG_LENGTH,
   describeCollectionWriteError,
   describeProductWriteError,
@@ -283,5 +293,70 @@ describe("management projection", () => {
     expect(images.map((image) => image.id)).toEqual(["img-a", "img-b"]);
     expect(images[0].isPrimary).toBe(true);
     expect(images[0].sortOrder).toBe(0);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* The one-word set status and the friendly field helpers                      */
+/* -------------------------------------------------------------------------- */
+
+describe("set status", () => {
+  const ready = { archived: false, isActive: true, hasPhoto: true, priced: true, collectionVisible: true };
+
+  it("calls a complete, shown set Live", () => {
+    expect(setStatus(ready).state).toBe("live");
+  });
+
+  it("says Hidden before anything else for a set that is switched off", () => {
+    const status = setStatus({ ...ready, isActive: false, hasPhoto: false, priced: false });
+    expect(status.label).toBe("Hidden");
+    expect(needsAttention(status)).toBe(false);
+  });
+
+  it("flags a shown set hidden by its collection as needing attention", () => {
+    const status = setStatus({ ...ready, collectionVisible: false });
+    expect(status.label).toBe("Hidden");
+    expect(needsAttention(status)).toBe(true);
+  });
+
+  it("asks for a photo before a price", () => {
+    expect(setStatus({ ...ready, hasPhoto: false, priced: false }).label).toBe("Needs photo");
+    expect(setStatus({ ...ready, priced: false }).label).toBe("Needs price");
+  });
+
+  it("puts archived first and keeps it out of the All view", () => {
+    const status = setStatus({ ...ready, archived: true });
+    expect(status.label).toBe("Archived");
+    expect(matchesSetFilter(status, "all")).toBe(false);
+    expect(matchesSetFilter(status, "archived")).toBe(true);
+  });
+
+  it("filters by state", () => {
+    expect(matchesSetFilter(setStatus(ready), "live")).toBe(true);
+    expect(matchesSetFilter(setStatus({ ...ready, priced: false }), "attention")).toBe(true);
+    expect(matchesSetFilter(setStatus({ ...ready, isActive: false }), "hidden")).toBe(true);
+    expect(isSetFilter("attention")).toBe(true);
+    expect(isSetFilter("published")).toBe(false);
+  });
+});
+
+describe("set field helpers", () => {
+  it("keeps the price box to a plain rupee amount", () => {
+    expect(cleanRupees("Rs 4,500")).toBe("4500");
+    expect(cleanRupees("0045")).toBe("45");
+    expect(cleanRupees("4500.505")).toBe("4500.50");
+    expect(cleanRupees("abc")).toBe("");
+  });
+
+  it("shows a stored price in rupees without inventing paisa", () => {
+    expect(rupeesFromMinor(450000)).toBe("4500");
+    expect(rupeesFromMinor(450050)).toBe("4500.50");
+    expect(rupeesFromMinor(null)).toBe("");
+  });
+
+  it("keeps a stored shape that is not a preset", () => {
+    expect(shapeOptions("Almond")).not.toContain("almond");
+    expect(shapeOptions("Ballerina")).toContain("Ballerina");
+    expect(shapeOptions("")).toHaveLength(7);
   });
 });

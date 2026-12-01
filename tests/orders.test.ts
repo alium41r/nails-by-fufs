@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { INITIAL_CHECKOUT_STATE } from "@/data/checkout";
+import { DEFAULT_COUNTRY, INITIAL_CHECKOUT_STATE, parseRememberedDetails } from "@/data/checkout";
+import { parseFitProfile } from "@/lib/fit-profile";
 import {
   MAX_LINE_ITEMS,
   MAX_QUANTITY_PER_LINE,
@@ -156,6 +157,43 @@ describe("submitted checkout details", () => {
   });
 });
 
+describe("simplified checkout", () => {
+  const remembered = {
+    fullName: "Ayesha Khan",
+    phone: "0300 1234567",
+    email: "ayesha@example.com",
+    city: "Lahore",
+    addressLine1: "House 1, Street 2",
+    addressLine2: "",
+    country: "Pakistan",
+  };
+
+  it("accepts an order without region or postal code", () => {
+    const result = validateCheckoutContact({ ...INITIAL_CHECKOUT_STATE, ...remembered, region: "", postalCode: "" });
+    expect(result.ok).toBe(true);
+  });
+
+  it("restores remembered details only when they are complete and valid", () => {
+    expect(parseRememberedDetails(remembered)).toEqual(remembered);
+    // Missing country falls back to Pakistan.
+    expect(parseRememberedDetails({ ...remembered, country: "" })).toMatchObject({ country: DEFAULT_COUNTRY });
+    // Extra keys (notes, prices) are never restored.
+    expect(parseRememberedDetails({ ...remembered, deliveryNotes: "x", price: 1 })).toEqual(remembered);
+    for (const bad of [null, "text", { ...remembered, email: "nope" }, { ...remembered, fullName: "" }, { ...remembered, city: "x".repeat(81) }]) {
+      expect(parseRememberedDetails(bad)).toBeNull();
+    }
+  });
+
+  it("validates the fit profile sent with an order, dropping anything invalid", () => {
+    const profile = parseFitProfile({ widths: [16, 12, 13, 12, 10], method: "tape", recommended: "xs" });
+    // The recommendation is recomputed from the widths, not trusted.
+    expect(profile).toMatchObject({ version: 1, widths: [16, 12, 13, 12, 10], recommended: "m" });
+    for (const bad of [null, "m", { widths: [16, 12] }, { widths: [100, 12, 13, 12, 10] }]) {
+      expect(parseFitProfile(bad)).toBeNull();
+    }
+  });
+});
+
 describe("order tokens and money", () => {
   it("recognises well-formed idempotency tokens only", () => {
     expect(isValidOrderToken(TOKEN)).toBe(true);
@@ -176,11 +214,11 @@ describe("order tokens and money", () => {
   });
 
   it("formats authoritative minor-unit totals without floating point drift", () => {
-    expect(formatMinorUnits(4500)).toBe("PKR 45.00");
-    expect(formatMinorUnits(0)).toBe("PKR 0.00");
+    expect(formatMinorUnits(4500)).toBe("PKR 45");
+    expect(formatMinorUnits(0)).toBe("PKR 0");
     expect(formatMinorUnits(5)).toBe("PKR 0.05");
-    expect(formatMinorUnits(10200)).toBe("PKR 102.00");
-    expect(formatMinorUnits(999999)).toBe("PKR 9999.99");
+    expect(formatMinorUnits(10200)).toBe("PKR 102");
+    expect(formatMinorUnits(999999)).toBe("PKR 9,999.99");
   });
 
   it("keeps one label source for the snapshot", () => {

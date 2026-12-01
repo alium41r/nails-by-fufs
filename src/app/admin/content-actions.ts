@@ -160,6 +160,8 @@ function readBack(key: string, content: ReturnType<typeof parseSiteContent>): un
     "home.finalCta": content.home.finalCta,
     "home.newsletter": content.home.newsletter,
     "page.faq": content.faq,
+    "studio.booking": content.booking,
+    "studio.payment": content.payment,
   };
   if (key in map) return map[key];
 

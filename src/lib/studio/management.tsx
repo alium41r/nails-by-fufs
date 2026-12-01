@@ -125,47 +125,47 @@ const ABSENT_MANAGEMENT: StudioManagementContextValue = {
   saveProduct: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   saveCollection: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   uploadImage: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   deleteImage: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   setPrimaryImage: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   reorderImages: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   updateImageAlt: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   uploadCover: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
   removeCover: async () => ({
     success: false,
     persisted: false,
-    message: "Studio Mode is not active.",
+    message: "Editing isn’t switched on. Reload the page and try again.",
   }),
 };
 
@@ -217,7 +217,7 @@ export function StudioManagementProvider({ children }: { children: React.ReactNo
       setManagement(response.state);
     } catch {
       if (requestId !== requestIdRef.current) return;
-      setLoadError("The catalogue could not be read. Please reload the page.");
+      setLoadError("Your shop details couldn’t be loaded. Please reload the page.");
     } finally {
       hasLoadedOnceRef.current = true;
       if (requestId === requestIdRef.current) setIsLoading(false);
@@ -282,7 +282,7 @@ export function StudioManagementProvider({ children }: { children: React.ReactNo
         return {
           success: false,
           persisted: false,
-          message: "This product is not in the loaded catalogue. Reload the page and try again.",
+          message: "This set can’t be found. Reload the page and try again.",
         };
       }
 
@@ -322,7 +322,7 @@ export function StudioManagementProvider({ children }: { children: React.ReactNo
         return {
           success: false,
           persisted: false,
-          message: "This collection is not in the loaded catalogue. Reload the page and try again.",
+          message: "This collection can’t be found. Reload the page and try again.",
         };
       }
 
@@ -412,7 +412,7 @@ export function StudioManagementProvider({ children }: { children: React.ReactNo
         return {
           success: false,
           persisted: false,
-          message: "This collection is not in the loaded catalogue. Reload the page and try again.",
+          message: "This collection can’t be found. Reload the page and try again.",
         };
       }
 
@@ -437,7 +437,7 @@ export function StudioManagementProvider({ children }: { children: React.ReactNo
         return {
           success: false,
           persisted: false,
-          message: "This collection is not in the loaded catalogue. Reload the page and try again.",
+          message: "This collection can’t be found. Reload the page and try again.",
         };
       }
 

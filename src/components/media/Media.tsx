@@ -71,7 +71,7 @@ export function Media({
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden bg-surface-subtle border border-border group",
+        "relative isolate w-full overflow-hidden rounded-2xl bg-surface-subtle border border-border/60 group",
         ratioClasses[ratio],
         className
       )}
@@ -86,16 +86,14 @@ export function Media({
         onLoad={() => setIsLoading(false)}
         onError={() => setHasError(true)}
         className={cn(
-          "transition-all duration-500",
+          "transition-[opacity,transform,filter] duration-500 ease-out",
           objectFitClasses[objectFit],
           objectPosClasses[objectPosition],
-          isLoading ? "scale-105 blur-sm opacity-0" : "scale-100 blur-0 opacity-100",
-          interactive && "group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+          isLoading ? "scale-[1.02] blur-sm opacity-0" : "blur-0 opacity-100",
+          interactive && !isLoading && "group-hover:scale-[1.04]"
         )}
       />
 
-      {/* Subtle hairline edge frame overlay for high-end editorial finish */}
-      <div className="absolute inset-0 pointer-events-none border border-black/[0.04]" />
     </div>
   );
 }

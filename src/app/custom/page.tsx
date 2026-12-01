@@ -4,92 +4,78 @@ import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CustomOrderForm } from "@/components/custom/CustomOrderForm";
-import { Sparkles, Palette, ShieldCheck } from "lucide-react";
+import { getSiteContent } from "@/lib/site-content";
+import { whatsAppNumberFor } from "@/lib/site-content-schema";
 
 export const metadata: Metadata = {
-  title: "Custom Orders — Bespoke Handcrafted Nails by Fufs",
+  title: "Custom nail sets — Nails by Fufs",
   description:
-    "Commission a one-of-a-kind custom press-on nail set designed and handcrafted by independent artist Fufs.",
+    "Share your nail idea and Fufs will reply with a design and a quote, then make your set by hand in Lahore.",
 };
 
-export default function CustomOrderPage() {
+const HOW_IT_WORKS = [
+  {
+    title: "You share your idea",
+    body: "Describe it, add a few photos and tell us your size. It takes a couple of minutes.",
+  },
+  {
+    title: "Fufs replies with a design & quote",
+    body: "She gets back to you on WhatsApp, Instagram or email to agree the details and price.",
+  },
+  {
+    title: "Your set is made",
+    body: "Once you're happy, your nails are made by hand and sent to you.",
+  },
+] as const;
+
+export default async function CustomOrderPage() {
+  const { contact } = await getSiteContent();
+  const whatsapp = whatsAppNumberFor(contact) || null;
+
+  const intro = (
+    <>
+      <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
+        <span className="eyebrow text-accent">Made for you</span>
+        <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+          Request a custom set
+        </h1>
+        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Have a design in mind? Tell Fufs about it — no payment now, and nothing is made until you&apos;ve agreed the
+          design and price.
+        </p>
+      </div>
+
+      <section aria-labelledby="custom-how-heading" className="mx-auto w-full max-w-4xl">
+        <h2 id="custom-how-heading" className="sr-only">
+          How custom sets work
+        </h2>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {HOW_IT_WORKS.map((item, index) => (
+            <li key={item.title} className="card-soft flex items-start gap-3 rounded-2xl p-4 sm:flex-col sm:p-5">
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-subtle font-display text-lg text-accent"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-foreground">{item.title}</span>
+                <span className="text-sm leading-relaxed text-muted-foreground">{item.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
-        <Container size="wide">
-          <div className="flex flex-col gap-10 sm:gap-14 lg:gap-18">
-            {/* Navigation & Breadcrumbs */}
-            <Breadcrumbs
-              items={[
-                { label: "Home", href: "/" },
-                { label: "Custom orders" },
-              ]}
-            />
-
-            {/* Editorial Hero Header */}
-            <div className="flex flex-col items-center text-center gap-4 max-w-2xl mx-auto">
-              <span className="eyebrow text-accent tracking-[0.2em]">
-                Made to order
-              </span>
-
-              <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-                Request a custom set
-              </h1>
-
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-lg">
-                Share the design you have in mind. Fatima will get in touch to confirm the details, fit and price before making your set.
-              </p>
-            </div>
-
-            {/* 3-Step Process Mini Strip (Airy & Quiet) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-y border-border bg-surface-subtle/30 px-6 sm:px-8">
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-accent-subtle border border-accent/30 flex items-center justify-center text-accent shrink-0 mt-0.5">
-                  <Palette className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col gap-0.5 text-left">
-                  <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    Share your idea
-                  </span>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Upload screenshots, moodboards, or describe your concept.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-accent-subtle border border-accent/30 flex items-center justify-center text-accent shrink-0 mt-0.5">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col gap-0.5 text-left">
-                  <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    Confirm your fit
-                  </span>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    We confirm your exact sizes with a complimentary kit or measurements.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-full bg-accent-subtle border border-accent/30 flex items-center justify-center text-accent shrink-0 mt-0.5">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col gap-0.5 text-left">
-                  <span className="text-xs uppercase tracking-wider font-medium text-foreground">
-                    Made by hand
-                  </span>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    Each custom set is painted, sealed, and packaged by hand in the studio.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Main Custom Order Form */}
-            <div className="w-full">
-              <CustomOrderForm />
-            </div>
+      <div className="bg-background py-8 sm:py-12 lg:py-16">
+        <Container size="default">
+          <div className="flex flex-col gap-8 sm:gap-10">
+            <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Custom sets" }]} />
+            <CustomOrderForm whatsapp={whatsapp} intro={intro} />
           </div>
         </Container>
       </div>

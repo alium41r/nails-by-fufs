@@ -1,5 +1,6 @@
 "use server";
 
+import { parseFitProfile } from "@/lib/fit-profile";
 import { createOrderFromCart, type CreateOrderResult } from "@/lib/order-server";
 import { isValidOrderToken, validateCheckoutContact } from "@/lib/order-validation";
 import { getPrisma } from "@/lib/prisma/db";
@@ -43,10 +44,14 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
     };
   }
 
+  // The saved fit is a helpful extra, never a reason to refuse an order: an
+  // invalid or tampered value is simply dropped.
+  const fitProfile = parseFitProfile(input.fitProfile);
+
   try {
     // One transaction, so an order never exists without its items.
     return await getPrisma().$transaction((tx) =>
-      createOrderFromCart(tx, input.items, orderToken, contact.contact),
+      createOrderFromCart(tx, input.items, orderToken, contact.contact, fitProfile),
     );
   } catch {
     return {

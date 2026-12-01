@@ -8,7 +8,6 @@ import { publicPrice } from "@/lib/currency";
 import { productReferencePhoto } from "@/lib/nail-photography";
 import { useStudioProduct } from "@/lib/studio/hooks";
 import { StudioCardFrame } from "@/components/studio/StudioCardFrame";
-import { cn } from "@/lib/utils";
 
 export interface ProductCardProps {
   product: CatalogueProduct;
@@ -66,44 +65,36 @@ export function ProductCard({ product, className, priority, href }: ProductCardP
       <Link
         href={href ?? `/product/${merged.slug}`}
         prefetch={false}
-        className={cn(
-          "group flex flex-col gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-xs select-none w-full"
-        )}
+        className="group/card flex w-full select-none flex-col gap-3 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-4"
         aria-label={`${merged.name}, ${merged.descriptor}, ${price}`}
       >
-        {/* 4:5 Editorial Image Frame */}
-        <div className="relative w-full overflow-hidden bg-surface-subtle">
+        <div className="relative w-full">
           <ImagePlaceholder
             ratio="portrait"
             src={primary?.url ?? reference?.url}
             alt={primary?.alt ?? reference?.alt ?? ""}
             label={merged.name}
             eager={priority}
-            sizes="(max-width: 639px) 46vw, (max-width: 1023px) 30vw, 23vw"
+            sizes="(max-width: 767px) 46vw, (max-width: 1023px) 30vw, 23vw"
             interactive
-            className="w-full shadow-xs"
+            className="w-full"
           />
 
           {merged.tag && (
-            <span className="absolute top-2.5 right-2.5 text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 bg-surface/95 text-foreground border border-border/80 shadow-xs z-10 font-mono">
+            <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full bg-background/85 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-foreground shadow-soft backdrop-blur-sm sm:left-3 sm:top-3">
               {merged.tag}
             </span>
           )}
         </div>
 
-        {/* Restrained Editorial Typography & Metadata */}
-        <div className="flex flex-col gap-1 px-0.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-            <h3 className="font-display text-lg sm:text-xl text-foreground font-normal group-hover:text-accent transition-colors">
-              {merged.name}
-            </h3>
-            <span className="text-xs font-mono text-muted-foreground shrink-0 font-medium">
-              {price}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground font-sans">
-            {merged.descriptor}
-          </p>
+        <div className="flex flex-col gap-1 px-1">
+          <h3 className="font-display text-lg font-normal leading-snug text-foreground text-balance transition-colors group-hover/card:text-accent sm:text-xl">
+            {merged.name}
+          </h3>
+          {merged.descriptor && (
+            <p className="line-clamp-1 text-xs text-muted-foreground">{merged.descriptor}</p>
+          )}
+          <p className="pt-0.5 text-sm font-medium text-foreground">{price}</p>
         </div>
       </Link>
     </StudioCardFrame>

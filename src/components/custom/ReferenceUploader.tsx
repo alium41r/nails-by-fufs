@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useEffect } from "react";
+import React, { useRef, useState, useCallback, useEffect, useId } from "react";
 import { UploadedReferenceImage } from "@/data/custom-order";
-import { Image as ImageIcon, Plus, AlertCircle, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, AlertCircle, X } from "lucide-react";
 import {
   ALLOWED_REFERENCE_TYPES,
   MAX_REFERENCE_BYTES,
@@ -35,6 +35,8 @@ export function ReferenceUploader({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const inputId = useId();
+  const hintId = `${inputId}-hint`;
 
   // Clean up object URLs when images change or component unmounts
   const imagesRef = useRef(images);
@@ -155,162 +157,122 @@ export function ReferenceUploader({
   const canBrowse = !disabled && !isMaxReached;
 
   return (
-    <div className="flex flex-col gap-3.5 w-full text-left">
-      {/* Hidden File Input */}
+    <div className="flex w-full flex-col gap-3 text-left">
       <input
         ref={fileInputRef}
+        id={inputId}
         type="file"
         multiple
         accept={ALLOWED_REFERENCE_TYPES.join(",")}
         disabled={disabled}
         onChange={handleFileInputChange}
         className="sr-only"
-        aria-label="Upload reference inspiration images"
+        aria-label="Add inspiration photos"
+        tabIndex={-1}
       />
 
-      {/* Main Upload Dropzone Frame */}
-      <div
-        onClick={() => canBrowse && fileInputRef.current?.click()}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        role="button"
-        tabIndex={canBrowse ? 0 : -1}
-        aria-disabled={!canBrowse}
-        onKeyDown={(e) => {
-          if ((e.key === "Enter" || e.key === " ") && canBrowse) {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
-        className={cn(
-          "relative border border-dashed transition-all duration-200 p-6 sm:p-8 flex flex-col items-center justify-center text-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent",
-          isDragging
-            ? "border-accent bg-accent-subtle/40 ring-1 ring-accent"
-            : "border-border hover:border-foreground/40 bg-surface",
-          canBrowse ? "cursor-pointer" : "opacity-75 cursor-default"
-        )}
-      >
-        <div className="flex flex-col items-center gap-2.5 max-w-sm">
-          <div className="w-10 h-10 rounded-full bg-surface-subtle border border-border flex items-center justify-center text-accent">
-            <ImageIcon className="h-5 w-5" />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <p className="text-xs sm:text-sm font-medium text-foreground">
-              {isMaxReached ? (
-                "Maximum reference images attached"
-              ) : (
-                <>
-                  <span className="text-accent underline underline-offset-4">
-                    Click to select photos
-                  </span>{" "}
-                  <span className="hidden sm:inline">or drag & drop</span>
-                </>
-              )}
-            </p>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              JPG, PNG, WebP, HEIC or GIF, up to {formatBytes(maxSizeBytes)} each.
-            </p>
-          </div>
-
-          <div className="pt-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground bg-surface-subtle px-2 py-0.5 border border-border/80">
-              {images.length} / {maxFiles} Attached
+      {images.length === 0 ? (
+        <div
+          onClick={() => canBrowse && fileInputRef.current?.click()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          role="button"
+          tabIndex={canBrowse ? 0 : -1}
+          aria-disabled={!canBrowse}
+          aria-describedby={hintId}
+          onKeyDown={(e) => {
+            if ((e.key === "Enter" || e.key === " ") && canBrowse) {
+              e.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          className={cn(
+            "flex min-h-36 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-6 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/20",
+            isDragging ? "border-accent bg-accent-subtle/60" : "border-border bg-surface-subtle/50 hover:border-accent/60",
+            canBrowse ? "cursor-pointer" : "cursor-default opacity-75",
+          )}
+        >
+          <span className="grid size-11 place-items-center rounded-full bg-accent-subtle text-accent">
+            <ImagePlus className="size-5" aria-hidden="true" />
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-foreground">
+              <span className="sm:hidden">Tap to add photos</span>
+              <span className="hidden sm:inline">Drop photos here or click to choose</span>
             </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Error Message Feedback */}
-      {errorMessage && (
-        <div role="alert" className="flex items-center gap-2 text-xs text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 p-2.5">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* Uploaded Thumbnail Gallery */}
-      {images.length > 0 && (
-        <div className="flex flex-col gap-2.5 pt-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-medium">
-              Attached References ({images.length})
+            <span id={hintId} className="text-xs text-muted-foreground">
+              Screenshots, Pinterest saves, sketches — up to {maxFiles} images, {formatBytes(maxSizeBytes)} each.
             </span>
-
+          </span>
+        </div>
+      ) : (
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={cn(
+            "rounded-2xl border p-3 transition-colors duration-150",
+            isDragging ? "border-accent bg-accent-subtle/60" : "border-border bg-surface-subtle/40",
+          )}
+        >
+          <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" aria-label="Attached photos">
+            {images.map((img, index) => (
+              <li key={img.id} className="relative aspect-square overflow-hidden rounded-xl border border-border bg-surface">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.previewUrl}
+                  alt={`Inspiration photo ${index + 1}: ${img.name}`}
+                  className="size-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={(e) => handleRemove(img.id, e)}
+                  disabled={disabled}
+                  aria-label={`Remove photo ${index + 1} (${img.name})`}
+                  className="absolute right-1 top-1 grid size-9 place-items-center rounded-full bg-background/85 text-foreground shadow-soft backdrop-blur-sm transition-colors hover:bg-danger hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+            {!isMaxReached && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={disabled}
+                  className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-surface text-muted-foreground transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Plus className="size-5" aria-hidden="true" />
+                  <span className="text-xs font-medium">Add more</span>
+                </button>
+              </li>
+            )}
+          </ul>
+          <div className="flex items-center justify-between gap-3 px-1 pt-3 text-xs text-muted-foreground">
+            <span aria-live="polite">
+              {images.length} of {maxFiles} photos
+            </span>
             {images.length > 1 && (
               <button
                 type="button"
                 onClick={handleClearAll}
                 disabled={disabled}
-                className="text-[11px] font-mono text-rose-600 hover:text-rose-700 hover:underline cursor-pointer flex items-center gap-1"
+                className="min-h-9 rounded-full px-2 font-medium hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <Trash2 className="h-3 w-3" />
-                <span>Remove All</span>
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-            {images.map((img, index) => (
-              <div
-                key={img.id}
-                className="group relative border border-border bg-surface-subtle overflow-hidden flex flex-col shadow-xs"
-              >
-                {/* Image Preview */}
-                <div className="relative aspect-square w-full bg-neutral-900/5 flex items-center justify-center overflow-hidden">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img.previewUrl}
-                    alt={`Reference ${index + 1}: ${img.name}`}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                  />
-
-                  {/* Top-Right Floating Delete Icon Button (High Contrast) */}
-                  <button
-                    type="button"
-                    onClick={(e) => handleRemove(img.id, e)}
-                    disabled={disabled}
-                    aria-label={`Delete reference image ${img.name}`}
-                    title="Delete image"
-                    className="absolute top-2 right-2 h-8 w-8 rounded-full bg-white dark:bg-neutral-900 text-rose-600 border border-border shadow-md flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-
-                  <span className="absolute bottom-2 left-2 text-[10px] font-mono bg-surface/95 text-foreground px-2 py-0.5 border border-border/80 shadow-xs">
-                    #{index + 1}
-                  </span>
-                </div>
-
-                {/* File Metadata */}
-                <div className="p-2.5 flex flex-col gap-0.5 border-t border-border bg-surface">
-                  <span className="text-xs text-foreground font-mono truncate font-medium" title={img.name}>
-                    {img.name}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground font-mono">
-                    {img.sizeFormatted}
-                  </span>
-                </div>
-              </div>
-            ))}
-
-            {/* Add More Thumbnail Trigger (if under max) */}
-            {!isMaxReached && (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="aspect-square border border-dashed border-border hover:border-accent bg-surface hover:bg-accent-subtle/30 flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:text-accent transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                aria-label="Add another reference image"
-              >
-                <Plus className="h-5 w-5" />
-                <span className="text-[10px] uppercase tracking-wider font-mono">
-                  Add More
-                </span>
+                Remove all
               </button>
             )}
           </div>
         </div>
+      )}
+
+      {errorMessage && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-subtle px-3 py-2.5 text-sm text-danger">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </p>
       )}
     </div>
   );

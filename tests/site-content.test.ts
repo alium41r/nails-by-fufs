@@ -229,8 +229,8 @@ describe("currency", () => {
   it("formats every price in PKR, whatever a row claims", () => {
     // The stored code is not a formatting input: a legacy row cannot make the
     // storefront render a currency the store does not accept.
-    expect(formatPrice(4500)).toBe("PKR 45.00");
-    expect(formatPrice(450000)).toBe("PKR 4500.00");
+    expect(formatPrice(4500)).toBe("PKR 45");
+    expect(formatPrice(450000)).toBe("PKR 4,500");
     expect(formatPrice(null)).toBe("PKR XX");
     expect(formatPrice(undefined)).toBe("PKR XX");
   });
@@ -293,7 +293,7 @@ describe("product view mapping", () => {
   it("shows the placeholder when unpriced and PKR when priced", () => {
     expect(toProductView(row, []).price).toBe("PKR XX");
     expect(toProductView({ ...row, price_minor: 1000, currency: "PKR" }, []).price).toBe(
-      "PKR 10.00",
+      "PKR 10",
     );
   });
 });
@@ -340,7 +340,9 @@ describe("single source of truth for published business details", () => {
   const PUBLISHING_SURFACES = [
     "src/app/contact/page.tsx",
     "src/app/book-appointment/page.tsx",
-    "src/components/appointment/AppointmentForm.tsx",
+    "src/components/appointment/BookingFlow.tsx",
+    "src/components/layout/Footer.tsx",
+    "src/components/layout/MobileDrawer.tsx",
     "src/components/legal/LegalPage.tsx",
     "src/app/privacy-policy/page.tsx",
     "src/app/returns-refunds/page.tsx",

@@ -23,6 +23,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#171214" },
+    { media: "(prefers-color-scheme: light)", color: "#FCEEF2" },
+  ],
 };
 
 /**
@@ -68,7 +73,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-accent-subtle">
+      <body className="min-h-screen bg-background text-foreground font-sans antialiased">
         <ThemeProvider>
           <CartProvider>{children}</CartProvider>
         </ThemeProvider>

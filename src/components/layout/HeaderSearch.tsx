@@ -91,14 +91,13 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
         aria-label={isOpen ? "Close search" : "Open studio search"}
         aria-expanded={isOpen}
         className={cn(
-          "inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center transition-colors rounded-xs select-none",
-          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent",
+          "inline-flex size-11 items-center justify-center rounded-full transition-colors select-none",
           isOpen
-            ? "text-accent bg-accent-subtle/50"
-            : "text-foreground/80 hover:text-foreground"
+            ? "text-accent bg-accent-subtle"
+            : "text-foreground hover:bg-surface-subtle"
         )}
       >
-        <Search className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+        <Search className="size-[18px]" aria-hidden="true" />
       </button>
 
       {/* Understated Search Dropdown Popover */}
@@ -107,10 +106,10 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
           role="search"
           aria-label="Studio Search"
           className={cn(
-            "fixed inset-x-3 top-20 z-50 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2",
+            "fixed inset-x-3 top-[4.5rem] z-50 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2",
             "w-auto sm:w-[380px] md:w-[420px]",
-            "bg-surface border border-border shadow-xl p-4 flex flex-col gap-3 rounded-xs",
-            "animate-in fade-in-50 duration-150"
+            "bg-surface border border-border shadow-lift p-4 flex flex-col gap-3 rounded-2xl",
+            "animate-rise"
           )}
         >
           {/* Search Input Form */}
@@ -124,9 +123,9 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
               placeholder="Search sets, finishes, shapes..."
               aria-label="Search sets"
               className={cn(
-                "w-full h-11 pl-10 pr-9 bg-surface-subtle/50 text-foreground placeholder:text-muted-foreground/60 text-xs font-sans",
-                "border border-border rounded-xs transition-colors",
-                "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent"
+                "w-full h-12 pl-10 pr-9 bg-surface-subtle/50 text-foreground placeholder:text-muted-foreground/70 text-base sm:text-sm font-sans",
+                "border border-border rounded-full transition-colors",
+                "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent/15"
               )}
             />
             {query && (
@@ -159,7 +158,7 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
                         key={product.id}
                         href={`/product/${product.slug}`}
                         onClick={() => setIsOpen(false)}
-                        className="group flex items-center justify-between gap-3 py-2.5 px-1.5 hover:bg-surface-subtle/60 transition-colors rounded-xs"
+                        className="group flex items-center justify-between gap-3 py-2.5 px-1.5 hover:bg-surface-subtle/60 transition-colors rounded-xl"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           {/* Mini Thumbnail */}
@@ -187,7 +186,7 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
                   <Link
                     href={`/search?q=${encodeURIComponent(query.trim())}`}
                     onClick={() => setIsOpen(false)}
-                    className="mt-1 flex items-center justify-between p-2 text-xs font-medium text-accent hover:bg-accent-subtle/40 transition-colors border border-border/60 rounded-xs"
+                    className="mt-1 flex items-center justify-between p-2 text-xs font-medium text-accent hover:bg-accent-subtle/40 transition-colors border border-border/60 rounded-xl"
                   >
                     <span>View all {totalCount} results</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -217,7 +216,7 @@ export function HeaderSearch({ products }: { products: CatalogueProduct[] }) {
                       setQuery(tag);
                       inputRef.current?.focus();
                     }}
-                    className="text-[11px] px-2.5 py-1 bg-surface-subtle hover:bg-surface-subtle/80 text-foreground border border-border/60 rounded-xs transition-colors cursor-pointer"
+                    className="text-[11px] px-2.5 py-1 bg-surface-subtle hover:bg-surface-subtle/80 text-foreground border border-border/60 rounded-xl transition-colors cursor-pointer"
                   >
                     {tag}
                   </button>

@@ -24,28 +24,51 @@ export interface LegalSection {
   bullets?: string[];
 }
 
-function SectionIndex({ sections }: { sections: LegalSection[] }) {
+function SectionIndexList({ sections }: { sections: LegalSection[] }) {
   return (
-    <nav
-      aria-label="On this page"
-      className="border border-border bg-surface-subtle/30 p-5 sm:p-6 flex flex-col gap-3"
-    >
-      <span className="eyebrow text-accent">On This Page</span>
-      <ol className="flex flex-col gap-1.5 text-xs sm:text-sm">
-        {sections.map((section, index) => (
-          <li key={section.id} className="flex gap-2">
-            <span className="font-mono text-muted-foreground w-5 shrink-0">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <a
-              href={`#${section.id}`}
-              className="text-foreground hover:text-accent transition-colors underline-offset-4 hover:underline"
-            >
-              {section.heading}
-            </a>
-          </li>
-        ))}
-      </ol>
+    <ol className="flex flex-col gap-0.5 text-sm">
+      {sections.map((section, index) => (
+        <li key={section.id}>
+          <a
+            href={`#${section.id}`}
+            className="flex gap-3 rounded-xl px-3 py-2 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="w-5 shrink-0 text-xs leading-5 text-muted-foreground/70">{index + 1}.</span>
+            <span>{section.heading}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * "On this page": a sticky sidebar on desktop, a tap-to-open list on phones so
+ * the policy itself starts on the first screen.
+ */
+function SectionIndex({ sections, variant }: { sections: LegalSection[]; variant: "mobile" | "desktop" }) {
+  if (sections.length === 0) return null;
+
+  if (variant === "mobile") {
+    return (
+      <details className="group/toc rounded-2xl border border-border bg-surface lg:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+          On this page
+          <span aria-hidden="true" className="text-lg leading-none text-muted-foreground transition-transform group-open/toc:rotate-45">
+            +
+          </span>
+        </summary>
+        <nav aria-label="On this page" className="px-1 pb-3">
+          <SectionIndexList sections={sections} />
+        </nav>
+      </details>
+    );
+  }
+
+  return (
+    <nav aria-label="On this page" className="sticky top-28 hidden flex-col gap-3 lg:flex">
+      <span className="eyebrow px-3 text-accent">On this page</span>
+      <SectionIndexList sections={sections} />
     </nav>
   );
 }
@@ -77,10 +100,10 @@ export function BusinessContactBlock({
   return (
     <section
       aria-labelledby="business-details-heading"
-      className="border border-border bg-surface p-6 sm:p-8 flex flex-col gap-5"
+      className="flex flex-col gap-5 rounded-2xl border border-border bg-surface-subtle/50 p-6 sm:p-8"
     >
       <div className="flex flex-col gap-1">
-        <span className="eyebrow text-accent">Business Information</span>
+        <span className="eyebrow text-accent">Business information</span>
         <h2
           id="business-details-heading"
           className="font-display font-light text-2xl text-foreground"
@@ -121,9 +144,9 @@ export function BusinessContactBlock({
 
       <Link
         href="/contact"
-        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-accent hover:underline font-medium"
+        className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-sm text-accent hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span>Contact the Studio</span>
+        <span>Contact the studio</span>
         <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </section>
@@ -155,106 +178,108 @@ export async function LegalPage({
 
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
-        <Container size="narrow">
-          <div className="flex flex-col gap-10 sm:gap-14">
-            <div className="flex flex-col gap-6">
-              <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: title }]} />
+      <div className="bg-background pb-16 pt-4 sm:pb-24 sm:pt-8">
+        <Container size="wide">
+          <div className="flex flex-col gap-8 sm:gap-12">
+            <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: title }]} />
 
-              <div className="flex flex-col gap-3 pt-2">
-                <StudioContent
-                  target={{ key: contentKey, field: "eyebrow", label: "Eyebrow" }}
-                  className="eyebrow text-accent tracking-[0.2em]"
-                >
-                  {eyebrow}
+            <header className="mx-auto flex w-full max-w-3xl flex-col gap-3 lg:mx-0 lg:ml-[calc(16rem+4rem)]">
+              <StudioContent
+                target={{ key: contentKey, field: "eyebrow", label: "Eyebrow" }}
+                className="eyebrow text-accent"
+              >
+                {eyebrow}
+              </StudioContent>
+              <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+                <StudioContent target={{ key: contentKey, field: "title", label: "Title" }}>
+                  {title}
                 </StudioContent>
-                <h1 className="font-display font-light text-4xl sm:text-5xl text-foreground tracking-tight text-balance">
-                  <StudioContent target={{ key: contentKey, field: "title", label: "Title" }}>
-                    {title}
-                  </StudioContent>
-                </h1>
-                <StudioContent
-                  as="div"
-                  target={{ key: contentKey, field: "description", label: "Description" }}
-                  className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-xl"
-                >
-                  {description}
-                </StudioContent>
-                <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground pt-1">
-                  Last updated: {lastUpdated}
-                </p>
-              </div>
-            </div>
+              </h1>
+              <StudioContent
+                as="div"
+                target={{ key: contentKey, field: "description", label: "Description" }}
+                className="max-w-xl text-base leading-relaxed text-muted-foreground"
+              >
+                {description}
+              </StudioContent>
+              {lastUpdated && <p className="pt-1 text-xs text-muted-foreground">Last updated {lastUpdated}</p>}
+            </header>
 
-            {intro && intro.length > 0 && (
-              <div className="flex flex-col gap-4 text-sm text-muted-foreground leading-relaxed font-sans">
-                {intro.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            )}
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
+              <aside className="hidden lg:block">
+                <SectionIndex sections={sections} variant="desktop" />
+              </aside>
 
-            <SectionIndex sections={sections} />
+              <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 lg:mx-0">
+                <SectionIndex sections={sections} variant="mobile" />
 
-            <div className="flex flex-col gap-10 sm:gap-12">
-              {sections.map((section, index) => (
-                <section
-                  key={section.id}
-                  id={section.id}
-                  aria-labelledby={`${section.id}-heading`}
-                  className="flex flex-col gap-4 scroll-mt-28"
-                >
-                  <div className="flex items-baseline gap-3 border-b border-border pb-2">
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <h2
-                      id={`${section.id}-heading`}
-                      className="font-display font-light text-xl sm:text-2xl text-foreground tracking-tight"
-                    >
-                      <StudioContent
-                        target={{
-                          key: contentKey,
-                          field: `sections.${index}.heading`,
-                          label: `Section ${index + 1}`,
-                        }}
-                      >
-                        {section.heading}
-                      </StudioContent>
-                    </h2>
+                {intro && intro.length > 0 && (
+                  <div className="flex flex-col gap-4 text-[15px] leading-7 text-foreground/85 sm:text-base sm:leading-8">
+                    {intro.map((paragraph, index) => (
+                      <p key={`intro-${index}`}>{paragraph}</p>
+                    ))}
                   </div>
+                )}
 
-                  {section.paragraphs?.map((paragraph, paragraphIndex) => (
-                    <StudioContent
-                      // Keyed by position, not by the string: an owner may
-                      // legitimately repeat a line (or two sections may share
-                      // one), and keying on content produced duplicate-key
-                      // warnings the moment that happened.
-                      key={`${section.id}-p-${paragraphIndex}`}
-                      as="div"
-                      target={{
-                        key: contentKey,
-                        field: `sections.${index}.paragraphs.${paragraphIndex}`,
-                        label: `Paragraph ${paragraphIndex + 1}`,
-                      }}
-                      className="text-sm text-muted-foreground leading-relaxed font-sans"
+                <div className="flex flex-col gap-10 sm:gap-12">
+                  {sections.map((section, index) => (
+                    <section
+                      key={section.id}
+                      id={section.id}
+                      aria-labelledby={`${section.id}-heading`}
+                      className="flex scroll-mt-28 flex-col gap-4"
                     >
-                      {paragraph}
-                    </StudioContent>
-                  ))}
+                      <h2
+                        id={`${section.id}-heading`}
+                        className="font-display text-2xl font-normal tracking-tight text-foreground text-balance sm:text-3xl"
+                      >
+                        <StudioContent
+                          target={{
+                            key: contentKey,
+                            field: `sections.${index}.heading`,
+                            label: `Section ${index + 1}`,
+                          }}
+                        >
+                          {section.heading}
+                        </StudioContent>
+                      </h2>
 
-                  {section.bullets && section.bullets.length > 0 && (
-                    <ul className="flex flex-col gap-2 text-sm text-muted-foreground leading-relaxed font-sans list-disc pl-5">
-                      {section.bullets.map((bullet) => (
-                        <li key={bullet}>{bullet}</li>
+                      {section.paragraphs?.map((paragraph, paragraphIndex) => (
+                        <StudioContent
+                          // Keyed by position, not by the string: an owner may
+                          // legitimately repeat a line (or two sections may share
+                          // one), and keying on content produced duplicate-key
+                          // warnings the moment that happened.
+                          key={`${section.id}-p-${paragraphIndex}`}
+                          as="div"
+                          target={{
+                            key: contentKey,
+                            field: `sections.${index}.paragraphs.${paragraphIndex}`,
+                            label: `Paragraph ${paragraphIndex + 1}`,
+                          }}
+                          className="text-[15px] leading-7 text-foreground/85 sm:text-base sm:leading-8"
+                        >
+                          {paragraph}
+                        </StudioContent>
                       ))}
-                    </ul>
-                  )}
-                </section>
-              ))}
-            </div>
 
-            <BusinessContactBlock identity={identity} contact={contact} />
+                      {section.bullets && section.bullets.length > 0 && (
+                        <ul className="flex flex-col gap-2.5 text-[15px] leading-7 text-foreground/85 sm:text-base">
+                          {section.bullets.map((bullet, bulletIndex) => (
+                            <li key={`${section.id}-b-${bulletIndex}`} className="flex gap-3">
+                              <span aria-hidden="true" className="mt-3 size-1.5 shrink-0 rounded-full bg-accent" />
+                              <span>{bullet}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ))}
+                </div>
+
+                <BusinessContactBlock identity={identity} contact={contact} />
+              </div>
+            </div>
           </div>
         </Container>
       </div>

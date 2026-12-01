@@ -3,6 +3,7 @@ import "server-only";
 import type { CheckoutErrors, CheckoutFormState } from "@/data/checkout";
 import type { Prisma } from "@/generated/prisma/client";
 import { STORE_CURRENCY } from "@/lib/currency";
+import type { FitProfile } from "@/lib/fit-profile";
 import {
   SIZE_LABELS,
   isValidCurrency,
@@ -72,6 +73,8 @@ export async function createOrderFromCart(
   rawItems: unknown,
   orderToken: string,
   contact: CheckoutFormState,
+  /** Already validated with `parseFitProfile`; null when none was sent or it was invalid. */
+  fitProfile: FitProfile | null = null,
 ): Promise<CreateOrderResult> {
   // Idempotency first: a retry with the same token returns the original order
   // rather than creating a second one, and never re-prices it.
@@ -176,6 +179,8 @@ export async function createOrderFromCart(
       shipping_region: contact.region || null,
       shipping_postal_code: contact.postalCode || null,
       customer_note: contact.deliveryNotes || null,
+      // Snapshot of the customer's measured widths, so the studio sees exact mm.
+      fit_profile: fitProfile ? (fitProfile as unknown as Prisma.InputJsonObject) : undefined,
     }],
     skipDuplicates: true,
     select: summarySelect,

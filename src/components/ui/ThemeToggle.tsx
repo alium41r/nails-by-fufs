@@ -33,9 +33,9 @@ export function ThemeToggle({
         onClick={toggleTheme}
         aria-label={label}
         className={cn(
-          "inline-flex items-center justify-between gap-3 px-3.5 py-2 text-xs font-medium tracking-wider uppercase",
+          "inline-flex min-h-11 items-center justify-between gap-3 rounded-full px-4 py-2 text-xs font-medium tracking-wider uppercase",
           "border border-border bg-surface text-foreground transition-colors duration-150",
-          "hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent cursor-pointer",
+          "hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
           className
         )}
         {...props}
@@ -65,8 +65,8 @@ export function ThemeToggle({
       aria-label={label}
       title={label}
       className={cn(
-        "relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center text-foreground/80",
-        "transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent cursor-pointer",
+        "relative inline-flex size-11 items-center justify-center rounded-full text-foreground/80",
+        "transition-colors duration-150 hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer",
         className
       )}
       {...props}

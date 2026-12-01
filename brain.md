@@ -5,9 +5,9 @@
 ---
 
 ## Project Metadata
-- **Last Updated**: `2026-09-02`
+- **Last Updated**: `2026-12-01`
 - **Updated By**: `Antigravity AI Agent`
-- **Current Phase**: `MVP Development (Phase 2E Shopping Bag Experience Complete)`
+- **Current Phase**: `Live — Simplicity & Studio Tools Overhaul complete`
 
 ---
 
@@ -108,6 +108,12 @@
   - Phase 2E shopping bag experience: Functional client-side cart provider (`CartProvider.tsx`) with `useSyncExternalStore` and `localStorage` persistence, "Add to Bag" interaction on `ProductOptions.tsx`, real-time header count badge, and dedicated editorial `/cart` bag page with quantity stepper, line removal, subtotal placeholder (`PKR XX`), and calm empty bag state.
 
 ---
+
+### Overhaul (2026-12-01)
+- **Simplified navigation**: Shop · Custom · Book · Find my size (code-defined in `src/config/navigation.ts`); help links in the menu/footer.
+- **New features**: Fit Finder (on-screen card-calibrated nail measuring; saved fit pre-selects sizes and is stored on orders as `orders.fit_profile`), Order & Request Tracker (`/track`), WhatsApp hand-off on every form and in every admin reply (`src/lib/whatsapp.ts`), Live booking calendar with owner-set opening hours (`studio.booking` content doc, `src/lib/booking.ts`), and the admin Today board with one-tap fulfilment (`requested → confirmed → in_progress → shipped → completed`, `src/lib/order-status.ts`).
+- **Design system**: Tailwind v4 `@theme inline` bridge in `globals.css` (fixes previously missing hover/focus/opacity utilities), pill buttons, rounded surfaces, soft rose glow — same espresso/rose palette and Cormorant + Plus Jakarta type.
+- **Migration**: `20261128120000_order_fulfilment_and_fit.sql` must be applied before deploying.
 
 ## 12. Key Technical Assumptions & Stack Decisions
 - **Framework**: Next.js App Router (React 19 / Next.js 15+)

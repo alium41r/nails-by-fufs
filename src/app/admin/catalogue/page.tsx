@@ -1,89 +1,62 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
 import { formatPrice, isPriced } from "@/lib/currency";
+import { publicImageUrl } from "@/lib/catalogue";
+import { collectionReferencePhoto, productReferencePhoto } from "@/lib/nail-photography";
 import { AdminPageHeader, AdminSegmentedNav } from "@/components/admin/ui/primitives";
 import { adminButtonClass } from "@/components/admin/ui/controls";
-import { CatalogueProducts } from "@/components/admin/catalogue/CatalogueProducts";
-import { CatalogueCollections } from "@/components/admin/catalogue/CatalogueCollections";
+import { ProductsGrid, type SetRow } from "@/components/admin/products/ProductsGrid";
+import { CollectionsGrid, type CollectionRow } from "@/components/admin/products/CollectionsGrid";
+import {
+  isSetFilter,
+  matchesSetFilter,
+  setStatus,
+  type SetFilter,
+} from "@/components/admin/products/set-options";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Catalogue — Studio Control Center",
+  title: "Products — Studio Control Center",
   robots: { index: false, follow: false },
 };
 
-export type CatalogueTab = "products" | "collections" | "media";
-export type CatalogueFilter = "all" | "published" | "draft" | "attention" | "archived";
-export type CatalogueSort = "order" | "name" | "price" | "updated";
-export type CatalogueMissing = "all" | "photo" | "price" | "visibility";
+type Tab = "products" | "collections";
 
-const TABS: CatalogueTab[] = ["products", "collections", "media"];
-const FILTERS: CatalogueFilter[] = ["all", "published", "draft", "attention", "archived"];
-const SORTS: CatalogueSort[] = ["order", "name", "price", "updated"];
-const MISSING: CatalogueMissing[] = ["all", "photo", "price", "visibility"];
-
-function oneOf<T extends string>(values: T[], value: string | undefined, fallback: T): T {
-  return values.includes(value as T) ? (value as T) : fallback;
-}
-
-export interface CatalogueProductRow {
-  id: string;
-  name: string;
-  slug: string;
-  isActive: boolean;
-  featured: boolean;
-  displayOrder: number | null;
-  archived: boolean;
-  collectionId: string | null;
-  collectionTitle: string | null;
-  priceMinor: number | null;
-  priceLabel: string;
-  imagePath: string | null;
-  imageCount: number;
-  updatedAt: string;
-  issues: string[];
-}
-
-export interface CatalogueCollectionRow {
-  id: string;
-  title: string;
-  slug: string;
-  isActive: boolean;
-  featured: boolean;
-  displayOrder: number | null;
-  coverPath: string | null;
-  archived: boolean;
-  productCount: number;
-}
-
+/**
+ * Products & collections.
+ *
+ * One visual grid of sets — photo, name, price and a single state — with five
+ * filter chips and a search box. Everything else (details, photos, archive)
+ * lives on the set's own screen, so this page only answers "what do I have, and
+ * what needs me?".
+ *
+ * Older links (`?tab=media&missing=…`, `?filter=published|draft`) still land on
+ * the closest new view rather than an empty page.
+ */
 export default async function AdminCataloguePage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    tab?: string;
-    q?: string;
-    filter?: string;
-    sort?: string;
-    collection?: string;
-    /** Only used by the media tab. */
-    missing?: string;
-  }>;
+  searchParams: Promise<{ tab?: string; q?: string; filter?: string; collection?: string }>;
 }) {
   await requireAdmin("/admin/catalogue");
   const params = await searchParams;
 
-  const tab = oneOf(TABS, params.tab, "products");
-  const query = typeof params.q === "string" ? params.q.trim().slice(0, 200) : "";
-  const filter = oneOf(FILTERS, params.filter, "all");
-  const sort = oneOf(SORTS, params.sort, "order");
+  const tab: Tab = params.tab === "collections" ? "collections" : "products";
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const legacyFilter: Record<string, SetFilter> = { published: "live", draft: "hidden" };
+  const filter: SetFilter =
+    params.tab === "media"
+      ? "attention"
+      : isSetFilter(params.filter)
+        ? params.filter
+        : (legacyFilter[params.filter ?? ""] ?? "all");
   const collectionFilter = typeof params.collection === "string" ? params.collection : "";
-  const missingFilter = oneOf(MISSING, params.missing, "all");
 
   const prisma = getPrisma();
-
   const [collections, products, imageRows] = await Promise.all([
     prisma.collections.findMany({
       orderBy: [{ display_order: { sort: "asc", nulls: "last" } }, { title: "asc" }],
@@ -91,9 +64,9 @@ export default async function AdminCataloguePage({
         id: true,
         title: true,
         slug: true,
+        subtitle: true,
         is_active: true,
         featured: true,
-        display_order: true,
         cover_image_path: true,
         archived_at: true,
         _count: { select: { products: { where: { archived_at: null } } } },
@@ -108,10 +81,8 @@ export default async function AdminCataloguePage({
         price_minor: true,
         is_active: true,
         featured: true,
-        display_order: true,
         archived_at: true,
         collection_id: true,
-        updated_at: true,
         collections: { select: { title: true, is_active: true, archived_at: true } },
       },
     }),
@@ -121,190 +92,116 @@ export default async function AdminCataloguePage({
     }),
   ]);
 
-  const imagesByProduct = new Map<string, { count: number; first: string }>();
+  const firstImage = new Map<string, string>();
   for (const row of imageRows) {
-    const existing = imagesByProduct.get(row.product_id);
-    if (existing) existing.count += 1;
-    else imagesByProduct.set(row.product_id, { count: 1, first: row.storage_path });
+    if (!firstImage.has(row.product_id)) firstImage.set(row.product_id, row.storage_path);
   }
 
-  const productRows: CatalogueProductRow[] = products.map((product) => {
-    const images = imagesByProduct.get(product.id);
-    const priced = isPriced(product.price_minor);
-    const archived = product.archived_at !== null;
-    const hiddenCollection = product.collections
-      ? !product.collections.is_active || product.collections.archived_at !== null
-      : false;
-
-    const issues: string[] = [];
-    if (!archived) {
-      if (!priced) issues.push("No price");
-      if (!images || images.count === 0) issues.push("No photo");
-      if (product.is_active && (hiddenCollection || !product.collection_id)) issues.push("Collection hidden");
-    }
-
+  const rows: SetRow[] = products.map((product) => {
+    const photo = firstImage.get(product.id);
+    const reference = productReferencePhoto(product.slug);
+    const collectionVisible = Boolean(
+      product.collections && product.collections.is_active && product.collections.archived_at === null,
+    );
+    const status = setStatus({
+      archived: product.archived_at !== null,
+      isActive: product.is_active,
+      hasPhoto: Boolean(photo),
+      priced: isPriced(product.price_minor),
+      collectionVisible,
+    });
     return {
       id: product.id,
       name: product.name,
       slug: product.slug,
-      isActive: product.is_active,
       featured: product.featured,
-      displayOrder: product.display_order,
-      archived,
       collectionId: product.collection_id,
       collectionTitle: product.collections?.title ?? null,
-      priceMinor: product.price_minor,
-      priceLabel: priced ? formatPrice(product.price_minor) : "Price on request",
-      imagePath: images?.first ?? null,
-      imageCount: images?.count ?? 0,
-      updatedAt: product.updated_at.toISOString(),
-      issues,
+      priceLabel: isPriced(product.price_minor) ? formatPrice(product.price_minor) : "No price yet",
+      priced: isPriced(product.price_minor),
+      imageUrl: (photo ? publicImageUrl(photo) : null) ?? reference?.url ?? null,
+      isSamplePhoto: !photo && Boolean(reference),
+      status,
     };
   });
 
-  const collectionRows: CatalogueCollectionRow[] = collections.map((collection) => ({
-    id: collection.id,
-    title: collection.title,
-    slug: collection.slug,
-    isActive: collection.is_active,
-    featured: collection.featured,
-    displayOrder: collection.display_order,
-    coverPath: collection.cover_image_path,
-    archived: collection.archived_at !== null,
-    productCount: collection._count.products,
-  }));
+  const counts = Object.fromEntries(
+    (["all", "live", "hidden", "attention", "archived"] as const).map((value) => [
+      value,
+      rows.filter((row) => matchesSetFilter(row.status, value)).length,
+    ]),
+  ) as Record<SetFilter, number>;
 
   const needle = query.toLowerCase();
-  const matchesQuery = (row: { name: string; slug: string }) =>
-    needle.length === 0 ||
-    row.name.toLowerCase().includes(needle) ||
-    row.slug.toLowerCase().includes(needle);
-
-  const matchesFilter = (row: CatalogueProductRow) => {
-    switch (filter) {
-      case "published":
-        return !row.archived && row.isActive;
-      case "draft":
-        return !row.archived && !row.isActive;
-      case "attention":
-        return !row.archived && row.issues.length > 0;
-      case "archived":
-        return row.archived;
-      default:
-        // "all" is the working catalogue; archived rows have their own view.
-        return !row.archived;
-    }
-  };
-
-  const filtered = productRows.filter(
+  const visibleRows = rows.filter(
     (row) =>
-      matchesQuery(row) &&
-      (tab === "media" ? !row.archived && (filter !== "published" || row.isActive) : matchesFilter(row)) &&
+      matchesSetFilter(row.status, filter) &&
+      (needle === "" ||
+        row.name.toLowerCase().includes(needle) ||
+        (row.collectionTitle ?? "").toLowerCase().includes(needle)) &&
       (collectionFilter === "" ||
-        (collectionFilter === "none"
-          ? row.collectionId === null
-          : row.collectionId === collectionFilter)),
+        (collectionFilter === "none" ? row.collectionId === null : row.collectionId === collectionFilter)),
   );
 
-  const sorted = [...filtered].sort((a, b) => {
-    switch (sort) {
-      case "name":
-        return a.name.localeCompare(b.name);
-      case "price":
-        return (a.priceMinor ?? Infinity) - (b.priceMinor ?? Infinity) || a.name.localeCompare(b.name);
-      case "updated":
-        return b.updatedAt.localeCompare(a.updatedAt);
-      default:
-        return (
-          (a.displayOrder ?? Number.MAX_SAFE_INTEGER) -
-            (b.displayOrder ?? Number.MAX_SAFE_INTEGER) || a.name.localeCompare(b.name)
-        );
-    }
+  const collectionRows: CollectionRow[] = collections.map((collection) => {
+    const reference = collectionReferencePhoto(collection.slug);
+    return {
+      id: collection.id,
+      title: collection.title,
+      slug: collection.slug,
+      subtitle: collection.subtitle,
+      isActive: collection.is_active,
+      featured: collection.featured,
+      archived: collection.archived_at !== null,
+      coverUrl: publicImageUrl(collection.cover_image_path) ?? reference?.url ?? null,
+      productCount: collection._count.products,
+    };
   });
 
-  const visible = productRows.filter((row) => !row.archived);
-  const counts = {
-    all: visible.length,
-    published: visible.filter((row) => row.isActive).length,
-    draft: visible.filter((row) => !row.isActive).length,
-    attention: visible.filter((row) => row.issues.length > 0).length,
-    archived: productRows.filter((row) => row.archived).length,
-  };
-
-  const missingIssue = { photo: "No photo", price: "No price", visibility: "Collection hidden" } as const;
-  const issuesToShow = sorted.filter((row) => row.issues.length > 0
-    && (missingFilter === "all" || row.issues.includes(missingIssue[missingFilter]))
-    && (filter !== "published" || missingFilter === "all" || missingFilter === "visibility" || !row.issues.includes("Collection hidden")));
-  const base = "/admin/catalogue";
-  const tabHref = (next: CatalogueTab) => {
-    const search = new URLSearchParams();
-    if (next !== "products") search.set("tab", next);
-    const qs = search.toString();
-    return qs ? `${base}?${qs}` : base;
-  };
-
-  const activeCollections = collectionRows.filter((row) => !row.archived);
+  const collectionName =
+    collectionFilter === "none"
+      ? "No collection"
+      : (collections.find((entry) => entry.id === collectionFilter)?.title ?? null);
 
   return (
     <div className="flex flex-col gap-6">
       <AdminPageHeader
-        title="Products & collections"
-        description="Manage your sets, prices, photos, and what’s live in the shop."
-        count={`${counts.all} product${counts.all === 1 ? "" : "s"} · ${collectionRows.length} collection${collectionRows.length === 1 ? "" : "s"}${
-          counts.attention > 0 ? ` · ${counts.attention} need attention` : ""
-        }`}
-        actions={tab !== "collections" && (
-          <Link href="/admin/products/new" className={adminButtonClass("primary")}>Add product</Link>
-        )}
+        title="Products"
+        description="Your sets and the collections they live in. Tap a set to change its photos, price or details."
+        actions={
+          tab === "products" ? (
+            <Link href="/admin/products/new" className={adminButtonClass("primary")}>
+              <Plus className="size-4" aria-hidden="true" />
+              Add a set
+            </Link>
+          ) : null
+        }
       />
 
       <AdminSegmentedNav
         items={[
-          { label: "Products", href: tabHref("products"), active: tab === "products", count: counts.all },
+          { label: "Sets", href: "/admin/catalogue", active: tab === "products", count: counts.all },
           {
             label: "Collections",
-            href: tabHref("collections"),
+            href: "/admin/catalogue?tab=collections",
             active: tab === "collections",
-            count: collectionRows.length,
+            count: collectionRows.filter((row) => !row.archived).length,
           },
-          { label: "Product checks", href: tabHref("media"), active: tab === "media", count: counts.attention },
         ]}
       />
 
-      {tab === "products" && (
-        <CatalogueProducts
-          key={JSON.stringify({ query, filter, sort, collectionFilter })}
-          products={sorted}
+      {tab === "products" ? (
+        <ProductsGrid
+          key={`${filter}|${query}|${collectionFilter}`}
+          rows={visibleRows}
           counts={counts}
-          query={query}
           filter={filter}
-          sort={sort}
-          collection={collectionFilter}
-          collections={activeCollections.map((row) => ({ id: row.id, title: row.title }))}
-        />
-      )}
-
-      {tab === "collections" && (
-        <CatalogueCollections
-          collections={collectionRows}
           query={query}
-          key={query}
+          collection={collectionFilter ? { id: collectionFilter, title: collectionName ?? "This collection" } : null}
+          canReorder={filter === "all" && query === "" && collectionFilter === ""}
         />
-      )}
-
-      {tab === "media" && (
-        <CatalogueProducts
-          key={JSON.stringify({ query, filter, sort, collectionFilter, missingFilter })}
-          products={issuesToShow}
-          counts={counts}
-          query={query}
-          filter={filter === "published" ? "published" : "all"}
-          sort={sort}
-          collection={collectionFilter}
-          collections={activeCollections.map((row) => ({ id: row.id, title: row.title }))}
-          missing={missingFilter}
-          attentionOnly
-        />
+      ) : (
+        <CollectionsGrid rows={collectionRows} />
       )}
     </div>
   );

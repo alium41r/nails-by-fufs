@@ -110,7 +110,7 @@ export function StudioTagBadge({
         inline
         className={className}
       >
-        <span className="text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 bg-surface-subtle text-foreground border border-border font-mono">
+        <span className="text-[9px] px-2 py-0.5 bg-surface-subtle text-foreground border border-border">
           {merged.tag}
         </span>
       </StudioEditable>
@@ -122,8 +122,8 @@ export function StudioTagBadge({
       <button
         type="button"
         onClick={() => openProductEditor(product.id, "tag")}
-        className="text-[9px] uppercase tracking-wider px-2 py-0.5 border border-dashed border-accent/60 text-accent font-mono hover:bg-accent/5 transition-colors rounded-xs cursor-pointer"
-        title="Add badge tag"
+        className="text-[9px] px-2 py-0.5 border border-dashed border-accent/60 text-accent hover:bg-accent/5 transition-colors rounded-full cursor-pointer"
+        title="Add a badge"
       >
         + Add Tag
       </button>

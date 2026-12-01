@@ -1,5 +1,6 @@
 import React from "react";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Shell } from "@/components/layout/Shell";
@@ -12,9 +13,13 @@ import { StudioBoundary } from "@/components/studio/StudioBoundary";
 import { StudioProductText, StudioTagBadge } from "@/components/studio/StudioText";
 import { ProductStudioStrip } from "@/components/studio/ProductStudioStrip";
 import { StudioIncludedList } from "@/components/studio/StudioIncludedList";
+import { WhatsAppIcon } from "@/components/ui/BrandIcons";
 import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { productBySlug, relatedProducts as getRelatedProducts } from "@/lib/catalogue";
-import { Sparkles, ShieldCheck, RefreshCw, ArrowRight } from "lucide-react";
+import { getSiteContent } from "@/lib/site-content";
+import { whatsAppNumberFor } from "@/lib/site-content-schema";
+import { whatsAppLink } from "@/lib/whatsapp";
+import { ArrowRight, Hand, MessageCircle, RefreshCw } from "lucide-react";
 
 /*
  * `force-dynamic` is no longer needed here.
@@ -54,11 +59,47 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The absolute URL of this page, for the WhatsApp question message.
+ *
+ * There is no configured site origin, so it is rebuilt from the request. The
+ * value only ever lands in a message the visitor sends from their own phone, so
+ * a spoofed Host header can mislead nobody but the person who spoofed it. When
+ * no host is available the message carries the path alone.
+ */
+async function pageUrl(path: string): Promise<string> {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  if (!host) return path;
+  const forwardedProto = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  const proto = forwardedProto || (isLocal ? "http" : "https");
+  return `${proto}://${host}${path}`;
+}
+
+const TRUST_POINTS = [
+  {
+    icon: Hand,
+    title: "Made by hand",
+    text: "Painted and finished by Fufs in Lahore.",
+  },
+  {
+    icon: MessageCircle,
+    title: "Pay after we confirm",
+    text: "Send a request — we message you to confirm first.",
+  },
+  {
+    icon: RefreshCw,
+    title: "Wear again",
+    text: "Gentle removal means you can reuse your set.",
+  },
+] as const;
+
 export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { slug } = await params;
-  const { products } = await getStorefrontCatalogue();
+  const [{ products }, content] = await Promise.all([getStorefrontCatalogue(), getSiteContent()]);
   const product = productBySlug(products, slug);
 
   if (!product) {
@@ -66,160 +107,162 @@ export default async function ProductDetailPage({
   }
 
   const relatedProducts = getRelatedProducts(products, product.slug, 4);
+  const hasCollection = product.collectionSlug !== "";
+  const url = await pageUrl(`/product/${product.slug}`);
+  const askHref = whatsAppLink(
+    whatsAppNumberFor(content.contact),
+    `Hi Fufs! I have a question about ${product.name} (${url}).`,
+  );
 
   return (
     <StudioBoundary products={products} currentProduct={product}>
       <Shell>
-        <div className="py-8 sm:py-12 lg:py-16 bg-background">
+        <div className="bg-background pb-16 pt-4 sm:pb-24 sm:pt-8">
           <Container size="wide">
-            <div className="flex flex-col gap-12 sm:gap-16 lg:gap-24">
-              {/* Breadcrumbs Navigation */}
-              <Breadcrumbs
-                items={[
-                  { label: "Home", href: "/" },
-                  { label: "Shop", href: "/shop" },
-                  { label: product.collectionName, href: `/collections/${product.collectionSlug}` },
-                  { label: product.name },
-                ]}
-              />
+            <div className="flex flex-col gap-16 sm:gap-24">
+              <div className="flex flex-col gap-4 sm:gap-6">
+                <Breadcrumbs
+                  items={[
+                    { label: "Shop", href: "/shop" },
+                    ...(hasCollection
+                      ? [{ label: product.collectionName, href: `/collections/${product.collectionSlug}` }]
+                      : []),
+                  ]}
+                />
 
-              {/* Main Editorial Split: Gallery Left (Col-7), Details Right (Col-5) */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 xl:gap-20 items-start">
-                {/* Left Column: Image Gallery */}
-                <div className="lg:col-span-7">
-                  <ProductGallery
-                    images={product.images}
-                    productName={product.name}
-                    productId={product.id}
-                    productSlug={product.slug}
-                  />
-                </div>
-
-                {/* Right Column: Product Information & Purchase Controls (Sticky on Desktop) */}
-                <div className="lg:col-span-5 lg:sticky lg:top-28 flex flex-col gap-6">
-                  {/* Header Metadata */}
-                  <div className="flex flex-col gap-2 border-b border-border pb-6">
-                    <div className="flex items-center justify-between gap-2">
-                      <Link
-                        href={`/collections/${product.collectionSlug}`}
-                        className="eyebrow text-accent hover:underline"
-                      >
-                        {product.collectionName}
-                      </Link>
-                      <StudioTagBadge product={product} />
-                    </div>
-
-                    <StudioProductText
-                      product={product}
-                      field="name"
-                      as="h1"
-                      className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight leading-tight"
+                {/* Gallery left, details right (sticky on desktop) */}
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-14 xl:gap-20">
+                  <div className="lg:col-span-7">
+                    <ProductGallery
+                      images={product.images}
+                      productName={product.name}
+                      productId={product.id}
+                      productSlug={product.slug}
                     />
+                  </div>
 
-                    <div className="flex items-baseline justify-between gap-4 pt-1">
+                  <div className="flex flex-col gap-7 lg:sticky lg:top-28 lg:col-span-5">
+                    <div className="flex flex-col gap-3">
+                      <div className="flex min-h-6 items-center justify-between gap-3">
+                        {hasCollection ? (
+                          <Link
+                            href={`/collections/${product.collectionSlug}`}
+                            className="eyebrow rounded-full text-accent transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          >
+                            {product.collectionName}
+                          </Link>
+                        ) : (
+                          <span />
+                        )}
+                        <StudioTagBadge product={product} />
+                      </div>
+
+                      <StudioProductText
+                        product={product}
+                        field="name"
+                        as="h1"
+                        className="font-display text-4xl font-light leading-[1.05] tracking-tight text-foreground text-balance sm:text-5xl"
+                      />
+
                       <StudioProductText
                         product={product}
                         field="descriptor"
                         as="p"
-                        className="text-xs sm:text-sm text-muted-foreground font-sans"
+                        className="text-sm text-muted-foreground"
                       />
+
                       <StudioProductText
                         product={product}
                         field="price"
-                        as="span"
-                        className="font-mono text-lg text-foreground font-semibold"
+                        as="p"
+                        className="pt-1 text-2xl font-medium tracking-tight text-foreground sm:text-[1.75rem]"
                       />
                     </div>
-                  </div>
 
-                  {/* Studio Mode Quick Inspector Strip */}
-                  <ProductStudioStrip product={product} />
+                    {/* Studio Mode Quick Inspector Strip */}
+                    <ProductStudioStrip product={product} />
 
-                  {/* Concise Product Narrative */}
-                  <StudioProductText
-                    product={product}
-                    field="description"
-                    as="p"
-                    className="text-sm text-muted-foreground leading-relaxed font-sans"
-                  />
+                    <StudioProductText
+                      product={product}
+                      field="description"
+                      as="p"
+                      className="text-sm leading-relaxed text-muted-foreground sm:text-base"
+                    />
 
-                  {/* Interactive Sizing, Length & Add to Bag Options */}
-                  <ProductOptions product={product} />
+                    {/* Size, length & add to bag */}
+                    <ProductOptions product={product} />
 
-                  {/* Product Care & Studio Guarantees */}
-                  <div className="border-t border-border pt-6 flex flex-col gap-4 text-xs">
-                    <div className="flex items-start gap-3">
-                      <Sparkles className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-foreground uppercase tracking-wider text-[11px]">
-                          Handcrafted by Fufs
+                    {askHref && (
+                      <a
+                        href={askHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group/ask -mt-2 inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-4 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <WhatsAppIcon className="size-4 text-accent" />
+                        <span className="underline decoration-border underline-offset-4 group-hover/ask:decoration-foreground">
+                          Ask about this set on WhatsApp
                         </span>
-                        <span className="text-muted-foreground">
-                          Each set is individually painted, shaped, and inspected in our studio.
-                        </span>
-                      </div>
-                    </div>
+                      </a>
+                    )}
 
-                    <div className="flex items-start gap-3">
-                      <RefreshCw className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-foreground uppercase tracking-wider text-[11px]">
-                          Reusable Wear
-                        </span>
-                        <span className="text-muted-foreground">
-                          Wear for special events with adhesive tabs or multiple days with nail glue.
-                        </span>
-                      </div>
-                    </div>
+                    {/* Calm trust row */}
+                    <ul className="grid grid-cols-3 gap-2 rounded-2xl border border-border/70 bg-surface-subtle/50 p-3 sm:gap-4 sm:p-4">
+                      {TRUST_POINTS.map(({ icon: Icon, title, text }) => (
+                        <li key={title} className="flex flex-col items-center gap-1.5 text-center">
+                          <span className="inline-flex size-9 items-center justify-center rounded-full bg-accent-subtle text-accent">
+                            <Icon className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="text-xs font-medium text-foreground">{title}</span>
+                          <span className="hidden text-[11px] leading-snug text-muted-foreground sm:block">{text}</span>
+                        </li>
+                      ))}
+                    </ul>
 
-                    <div className="flex items-start gap-3">
-                      <ShieldCheck className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-foreground uppercase tracking-wider text-[11px]">
-                          What&apos;s in the box
+                    <details className="group/box rounded-2xl border border-border/70 bg-surface px-4 open:pb-4 sm:px-5" open>
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+                        What&apos;s in the box
+                        <span aria-hidden="true" className="text-lg leading-none text-muted-foreground transition-transform group-open/box:rotate-45">
+                          +
                         </span>
+                      </summary>
+                      <div className="text-sm leading-relaxed">
                         <StudioIncludedList product={product} />
                       </div>
+                    </details>
+                  </div>
+                </div>
+              </div>
+
+              {relatedProducts.length > 0 && (
+                <section aria-labelledby="related-heading" className="flex flex-col gap-6 sm:gap-8">
+                  <div className="flex items-end justify-between gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="eyebrow text-accent">More to love</span>
+                      <h2
+                        id="related-heading"
+                        className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl"
+                      >
+                        You might also like
+                      </h2>
                     </div>
-                  </div>
-                </div>
-              </div>
 
-              {/* Related Products Section ("You Might Also Like") */}
-              <div className="flex flex-col gap-8 pt-12 sm:pt-16 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col gap-1">
-                    <span className="eyebrow text-accent">Studio Recommendations</span>
-                    <h2 className="font-display font-light text-2xl sm:text-3xl text-foreground">
-                      You Might Also Like
-                    </h2>
+                    <Link
+                      href="/shop"
+                      className="group/all inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <span>See all</span>
+                      <ArrowRight className="size-4 text-accent transition-transform group-hover/all:translate-x-0.5" aria-hidden="true" />
+                    </Link>
                   </div>
 
-                  <Link
-                    href="/shop"
-                    className="hidden sm:inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-foreground hover:text-accent transition-colors"
-                  >
-                    <span>Explore All Sets</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-accent" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-                  {relatedProducts.map((rel) => (
-                    <ProductCard key={rel.id} product={rel} />
-                  ))}
-                </div>
-
-                <div className="sm:hidden text-center pt-2">
-                  <Link
-                    href="/shop"
-                    className="inline-flex items-center justify-center gap-2 text-xs uppercase tracking-[0.16em] text-foreground hover:text-accent transition-colors py-3 w-full border border-border bg-surface-subtle/50 min-h-[44px]"
-                  >
-                    <span>Explore All Sets</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-accent" />
-                  </Link>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-4 lg:gap-x-8">
+                    {relatedProducts.map((rel) => (
+                      <ProductCard key={rel.id} product={rel} />
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </Container>
         </div>

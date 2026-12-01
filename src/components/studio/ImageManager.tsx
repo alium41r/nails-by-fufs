@@ -145,11 +145,11 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
     try {
       const result = await uploadImage(product.id, file);
       if (!result.success) {
-        reportFailure("Uploading the photograph", result);
+        reportFailure("Uploading the photo", result);
         return;
       }
       clearLocalPreviews();
-      notifySuccess("Photograph uploaded and saved.");
+      notifySuccess("Photo added.");
     } finally {
       setBusy(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -175,10 +175,10 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
 
     try {
       const result = await uploadImage(product.id, file, targetId);
-      if (!result.success) reportFailure("Replacing the photograph", result);
+      if (!result.success) reportFailure("Replacing the photo", result);
       else {
         clearLocalPreviews();
-        notifySuccess("Photograph replaced and saved.");
+        notifySuccess("Photo replaced.");
       }
     } finally {
       replacingIdRef.current = null;
@@ -204,7 +204,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
       ...images.filter((image) => image.id === imageId),
       ...images.filter((image) => image.id !== imageId),
     ];
-    await runWrite("Setting the cover photograph", () =>
+    await runWrite("Choosing the main photo", () =>
       reorderImages(
         product.id,
         reordered.map((image) => image.id),
@@ -230,7 +230,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
     const [moved] = reordered.splice(from, 1);
     reordered.splice(to, 0, moved);
 
-    await runWrite("Reordering the gallery", () =>
+    await runWrite("Changing the photo order", () =>
       reorderImages(
         product.id,
         reordered.map((image) => image.id),
@@ -244,7 +244,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
     const reordered = moveImage(before, imageId, direction);
     if (reordered === before) return;
 
-    await runWrite("Reordering the gallery", () =>
+    await runWrite("Changing the photo order", () =>
       reorderImages(
         product.id,
         reordered.map((image) => image.id),
@@ -254,7 +254,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
 
   // Delete
   const handleDelete = async (imageId: string) => {
-    await runWrite("Removing the photograph", () => deleteImage(product.id, imageId));
+    await runWrite("Removing the photo", () => deleteImage(product.id, imageId));
   };
 
   // Alt text change
@@ -262,7 +262,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
     const current = currentImages().find((image) => image.id === imageId);
     if (!current || current.alt === alt) return;
 
-    const ok = await runWrite("Updating the alt description", () =>
+    const ok = await runWrite("Saving the photo description", () =>
       updateImageAlt(product.id, imageId, alt),
     );
     if (ok) setAltTexts((prev) => ({ ...prev, [imageId]: alt }));
@@ -295,7 +295,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
   };
 
   const imageCountLabel = useMemo(
-    () => `${studioImages.length} ${studioImages.length === 1 ? "Image" : "Images"}`,
+    () => `${studioImages.length} ${studioImages.length === 1 ? "photo" : "photos"}`,
     [studioImages.length]
   );
 
@@ -304,11 +304,11 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
       {/* Header */}
       <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
         <div>
-          <span className="eyebrow text-accent">Media Management</span>
+          <span className="eyebrow text-accent">Photos</span>
           <h2 className="font-display text-xl text-foreground font-normal line-clamp-1">
-            {product.name} Gallery
+            {product.name}
           </h2>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">
+          <span className="text-[11px] text-muted-foreground">
             {imageCountLabel}
           </span>
         </div>
@@ -316,21 +316,21 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
         <button
           type="button"
           onClick={() => openProductEditor(product.id)}
-          className="text-xs text-muted-foreground hover:text-accent font-mono uppercase underline-offset-4 hover:underline cursor-pointer"
+          className="text-xs text-muted-foreground hover:text-accent underline-offset-4 hover:underline cursor-pointer"
         >
-          ← Edit Details
+          ← Back to details
         </button>
       </div>
 
       {successBanner && (
-        <div className="p-3 bg-emerald-950/20 dark:bg-emerald-950/50 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2 rounded-xs animate-in fade-in-50">
+        <div className="p-3 bg-success-subtle text-success text-xs flex items-center gap-2 rounded-xl animate-in fade-in-50">
           <Check className="w-4 h-4 text-emerald-500 shrink-0" />
           <span>{successBanner}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3 bg-rose-500/10 border border-rose-400/40 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 rounded-xs">
+        <div className="p-3 bg-danger-subtle text-danger text-xs flex items-center gap-2 rounded-xl">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -345,13 +345,13 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
             fileInputRef.current.click();
           }
         }}
-        className="border-2 border-dashed border-border hover:border-accent p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors bg-surface-subtle/30 rounded-xs group"
+        className="border-2 border-dashed border-border hover:border-accent p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors bg-surface-subtle/30 rounded-xl group"
       >
         <div className="p-2.5 rounded-full bg-surface border border-border group-hover:border-accent transition-colors">
           <Plus className="w-5 h-5 text-accent" />
         </div>
         <span className="text-xs text-foreground font-medium">
-          Add New Product Photograph
+          Add a photo
         </span>
         <span className="text-[11px] text-muted-foreground">
           PNG, JPG, WebP up to 10MB • Recommended 4:5 portrait ratio
@@ -361,7 +361,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
           type="file"
           accept="image/*"
           className="hidden"
-          aria-label="Add a product photograph"
+          aria-label="Add a photo"
           onChange={(e) => handleUploadFiles(e.target.files)}
         />
       </div>
@@ -372,21 +372,20 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
         type="file"
         accept="image/*"
         className="hidden"
-        aria-label="Choose a replacement photograph"
+        aria-label="Choose a replacement photo"
         onChange={(e) => handleReplaceFile(e.target.files)}
       />
 
       {/* Image List */}
       <div className="flex flex-col gap-3">
-        <span className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground">
-          Current Gallery Shots ({studioImages.length})
+        <span className="text-[11px] text-muted-foreground">
+          Photos ({studioImages.length}) — the first one is the main photo
         </span>
 
         {studioImages.length === 0 ? (
-          <div className="p-8 text-center text-xs text-muted-foreground border border-border bg-surface-subtle/20 leading-relaxed">
-            This set has no photography yet, so the storefront shows the
-            &ldquo;Awaiting Photography&rdquo; placeholder. Adding a photo here replaces that
-            placeholder with your first shot.
+          <div className="rounded-2xl border border-dashed border-border bg-surface-subtle/20 p-8 text-center text-xs leading-relaxed text-muted-foreground">
+            This set has no photos yet, so the shop shows a placeholder. Adding a photo here replaces that
+            placeholder with your first photo.
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -414,14 +413,14 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                     setDraggingId(null);
                   }}
                   className={cn(
-                    "p-3 border rounded-xs bg-surface flex flex-col gap-3 transition-colors",
+                    "p-3 border rounded-xl bg-surface flex flex-col gap-3 transition-colors",
                     img.isPrimary ? "border-accent/60 ring-1 ring-accent/30" : "border-border",
                     draggingId === img.id && "opacity-60 border-accent",
                   )}
                 >
                   <div className="flex items-start gap-3">
                     {/* Thumbnail preview */}
-                    <div className="relative w-16 h-20 bg-surface-subtle border border-border rounded-xs overflow-hidden shrink-0">
+                    <div className="relative w-16 h-20 bg-surface-subtle border border-border rounded-xl overflow-hidden shrink-0">
                       {img.url ? (
                         <Image
                           src={img.url}
@@ -433,15 +432,15 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center p-1 text-center bg-surface-subtle">
                           <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-[8px] font-mono text-muted-foreground line-clamp-1">
-                            Placeholder
+                          <span className="text-[8px] text-muted-foreground line-clamp-1">
+                            Sample
                           </span>
                         </div>
                       )}
 
                       {img.isPrimary && (
-                        <span className="absolute top-1 left-1 bg-accent text-accent-foreground text-[8px] uppercase tracking-widest px-1 py-0.5 font-mono shadow-xs">
-                          Primary
+                        <span className="absolute top-1 left-1 bg-accent text-accent-foreground text-[8px] px-1 py-0.5 shadow-xs">
+                          Main
                         </span>
                       )}
                     </div>
@@ -449,12 +448,12 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                     {/* Metadata & Controls */}
                     <div className="flex-1 flex flex-col justify-between min-h-[80px]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           <GripVertical
                             className="h-3.5 w-3.5 cursor-grab"
                             aria-hidden="true"
                           />
-                          Shot 0{idx + 1}
+                          Photo {idx + 1}
                         </span>
 
                         <div className="flex items-center gap-1">
@@ -465,8 +464,8 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                               disabled={busy}
                               onClick={() => handleSetPrimary(img.id)}
                               className="touch-target inline-flex items-center justify-center p-1 text-muted-foreground hover:text-accent disabled:opacity-30 transition-colors cursor-pointer"
-                              title="Make this the cover photograph"
-                              aria-label={`Make shot 0${idx + 1} the cover photograph`}
+                              title="Make this the main photo"
+                              aria-label={`Make photo ${idx + 1} the main photo`}
                             >
                               <Star className="w-3.5 h-3.5" />
                             </button>
@@ -479,7 +478,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                             onClick={() => handleMove(img.id, "up")}
                             className="touch-target inline-flex items-center justify-center p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors cursor-pointer"
                             title="Move up"
-                            aria-label={`Move shot 0${idx + 1} up`}
+                            aria-label={`Move photo ${idx + 1} up`}
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -491,7 +490,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                             onClick={() => handleMove(img.id, "down")}
                             className="touch-target inline-flex items-center justify-center p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors cursor-pointer"
                             title="Move down"
-                            aria-label={`Move shot 0${idx + 1} down`}
+                            aria-label={`Move photo ${idx + 1} down`}
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -509,8 +508,8 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                               }
                             }}
                             className="touch-target inline-flex items-center justify-center p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors cursor-pointer"
-                            title="Replace photograph"
-                            aria-label={`Replace shot 0${idx + 1}`}
+                            title="Replace photo"
+                            aria-label={`Replace photo ${idx + 1}`}
                           >
                             <Upload className="w-3.5 h-3.5" />
                           </button>
@@ -521,8 +520,8 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                             disabled={busy}
                             onClick={() => handleDelete(img.id)}
                             className="touch-target inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-700 disabled:opacity-30 transition-colors cursor-pointer"
-                            title="Remove photograph"
-                            aria-label={`Remove shot 0${idx + 1}`}
+                            title="Remove photo"
+                            aria-label={`Remove photo ${idx + 1}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -533,9 +532,9 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                       <div className="flex flex-col gap-1 pt-1">
                         <label
                           htmlFor={`studio-alt-${img.id}`}
-                          className="text-[10px] uppercase font-mono tracking-wider text-muted-foreground"
+                          className="text-[11px] text-muted-foreground"
                         >
-                          Alt Description
+                          Photo description (optional)
                         </label>
                         <StudioInput
                           id={`studio-alt-${img.id}`}
@@ -544,7 +543,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
                             setAltTexts((prev) => ({ ...prev, [img.id]: e.target.value }))
                           }
                           onBlur={(e) => handleAltBlur(img.id, e.target.value)}
-                          placeholder="Accessible image description..."
+                          placeholder="e.g. Almond set in deep cherry gloss"
                           className="h-8 text-xs"
                         />
                       </div>
@@ -562,7 +561,7 @@ export function ImageManager({ product, onClose }: ImageManagerProps) {
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 bg-foreground text-background text-xs font-mono uppercase tracking-[0.16em] rounded-xs hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
+          className="px-4 py-2 bg-foreground text-background text-xs rounded-xl hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
         >
           Done
         </button>

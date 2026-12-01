@@ -1,4 +1,14 @@
-/** Contact and delivery fields shared by checkout and order validation. */
+/**
+ * Contact and delivery fields shared by checkout and order validation.
+ *
+ * The checkout page shows only what the studio needs to deliver in Pakistan:
+ * name, WhatsApp/phone, email, city and one address line (plus optional extras).
+ * Country is sent as "Pakistan" unless the customer says otherwise; region and
+ * postal code are no longer asked for and are sent empty. The full shape is kept
+ * so the server contract and the database columns stay unchanged.
+ */
+
+export const DEFAULT_COUNTRY = "Pakistan";
 
 export interface CheckoutFormState {
   // Contact
@@ -34,15 +44,15 @@ export const INITIAL_CHECKOUT_STATE: CheckoutFormState = {
 /** Top-to-bottom order of the fields on the page; used to focus the first error. */
 export const CHECKOUT_FIELD_ORDER: CheckoutFieldName[] = [
   "fullName",
-  "email",
   "phone",
-  "country",
+  "email",
+  "city",
   "addressLine1",
   "addressLine2",
-  "city",
+  "country",
+  "deliveryNotes",
   "region",
   "postalCode",
-  "deliveryNotes",
 ];
 
 /** DOM id for each field, so errors can move focus to the right control. */
@@ -78,15 +88,15 @@ export function validateCheckoutField(
       return undefined;
 
     case "email":
-      if (!value) return "Please enter your email address";
+      if (!value) return "Please enter your email so we can send your confirmation";
       if (!EMAIL_PATTERN.test(value)) return "Please enter a valid email address";
       return undefined;
 
     case "phone": {
-      if (!value) return "Please enter a phone number";
+      if (!value) return "Please enter your WhatsApp or phone number";
       const digits = value.replace(/\D/g, "");
       if (!PHONE_CHARS_PATTERN.test(value) || digits.length < 7 || digits.length > 15) {
-        return "Please enter a valid phone number";
+        return "Please check this number — for example 0300 1234567";
       }
       return undefined;
     }
@@ -96,7 +106,7 @@ export function validateCheckoutField(
       return undefined;
 
     case "addressLine1":
-      if (!value) return "Please enter your street address";
+      if (!value) return "Please enter your address";
       return undefined;
 
     case "city":
@@ -125,4 +135,43 @@ export function validateCheckoutForm(state: CheckoutFormState): CheckoutErrors {
 export function trimCheckoutForm(state: CheckoutFormState): CheckoutFormState {
   const entries = CHECKOUT_FIELD_ORDER.map((field) => [field, state[field].trim()] as const);
   return Object.fromEntries(entries) as unknown as CheckoutFormState;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Remembered details                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** The fields remembered on this device after a successful order (never notes). */
+export const REMEMBERED_CHECKOUT_FIELDS = [
+  "fullName",
+  "phone",
+  "email",
+  "city",
+  "addressLine1",
+  "addressLine2",
+  "country",
+] as const satisfies readonly CheckoutFieldName[];
+
+export type RememberedCheckoutDetails = Pick<CheckoutFormState, (typeof REMEMBERED_CHECKOUT_FIELDS)[number]>;
+
+/**
+ * Reads remembered details from untrusted storage. Returns null unless every
+ * required field is present and valid, so a half-saved or tampered value never
+ * pre-fills the form with junk.
+ */
+export function parseRememberedDetails(raw: unknown): RememberedCheckoutDetails | null {
+  if (!raw || typeof raw !== "object") return null;
+  const input = raw as Record<string, unknown>;
+  const details = {} as RememberedCheckoutDetails;
+  for (const field of REMEMBERED_CHECKOUT_FIELDS) {
+    const value = input[field];
+    const text = typeof value === "string" ? value.trim() : "";
+    if (text.length > CHECKOUT_FIELD_LIMITS[field]) return null;
+    details[field] = text;
+  }
+  if (!details.country) details.country = DEFAULT_COUNTRY;
+  for (const field of REMEMBERED_CHECKOUT_FIELDS) {
+    if (validateCheckoutField(field, details[field])) return null;
+  }
+  return details;
 }

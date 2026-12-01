@@ -51,9 +51,9 @@ export function ImagePlaceholder({
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden bg-surface-subtle border border-border flex flex-col items-center justify-center p-6 text-center select-none group",
+        "relative isolate w-full overflow-hidden rounded-2xl bg-surface-subtle border border-border/60 flex flex-col items-center justify-center p-6 text-center select-none group",
         ratioClasses[ratio],
-        interactive && "transition-colors duration-200 hover:border-accent/50 hover:bg-surface",
+        interactive && "transition-[border-color,box-shadow] duration-300 hover:border-accent/50 hover:shadow-lift",
         className
       )}
       {...props}
@@ -65,7 +65,7 @@ export function ImagePlaceholder({
           fill
           sizes={sizes}
           unoptimized={!src.startsWith("/images/nails/")}
-          className="object-cover"
+          className={cn("object-cover", interactive && "transition-transform duration-700 ease-out group-hover:scale-[1.04]")}
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : undefined}
         />

@@ -35,6 +35,8 @@ export function describeCart(items: CartItem[], catalogue: CartCatalogue) {
       name: product?.name ?? item.name,
       productSlug: product?.slug ?? item.productSlug,
       price: product ? publicPrice(formatPrice(product.priceMinor)) : "Unavailable",
+      /** Unit price × quantity, or null when unpriced/unavailable. */
+      lineTotalMinor: product && product.priceMinor !== null ? product.priceMinor * item.quantity : null,
       photoUrl: product?.photoUrl ?? productReferencePhoto(item.productSlug)?.url,
       available: Boolean(product),
     };
@@ -43,7 +45,10 @@ export function describeCart(items: CartItem[], catalogue: CartCatalogue) {
   return {
     lines,
     hasUnavailable,
-    subtotal: needsQuote ? "Quote required" : formatPrice(subtotalMinor),
+    needsQuote,
+    /** Display-only; the server re-prices every line. Null when a quote is needed. */
+    subtotalMinor: needsQuote ? null : subtotalMinor,
+    subtotal: needsQuote ? "Price to confirm" : formatPrice(subtotalMinor),
   };
 }
 

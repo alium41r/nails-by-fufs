@@ -13,7 +13,22 @@ import {
   isAppointmentStatus,
   isCustomOrderStatus,
   normalizeAdminNote,
+  CUSTOM_ORDER_ACTIONS,
+  extractWhatsAppFromNotes,
+  parseNeededBy,
 } from "@/lib/admin/lifecycle";
+import {
+  ORDER_TEMPLATES,
+  customMessage,
+  emailLink,
+  instagramDmLink,
+  orderMessage,
+  orderTemplateForStatus,
+  telLink,
+  whatsAppShareLink,
+} from "@/lib/admin/message-templates";
+import { greeting, humanDateTime, relativeDay, startOfLahoreMonth, timeAgo } from "@/lib/admin/human-time";
+import { ORDER_STATUSES } from "@/lib/order-status";
 
 describe("custom order lifecycle", () => {
   it("offers exactly the review, accept and decline states", () => {
@@ -123,5 +138,130 @@ describe("admin note", () => {
     expect(normalizeAdminNote(undefined)).toBeNull();
     expect(normalizeAdminNote(42)).toBeNull();
     expect(normalizeAdminNote("n".repeat(ADMIN_NOTE_MAX + 500))).toHaveLength(ADMIN_NOTE_MAX);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Simplified studio: one-tap buttons, messages and human dates               */
+/* -------------------------------------------------------------------------- */
+
+describe("custom request buttons", () => {
+  it("only offers moves the lifecycle allows", () => {
+    for (const [from, actions] of Object.entries(CUSTOM_ORDER_ACTIONS)) {
+      for (const action of actions) expect(canTransitionCustomOrder(from, action.to)).toBe(true);
+    }
+    expect(CUSTOM_ORDER_ACTIONS.pending_review.map((action) => action.label)).toEqual(["Accept", "Mark reviewing", "Decline"]);
+  });
+});
+
+describe("needed-by dates and WhatsApp numbers in custom requests", () => {
+  it("reads the date the form stores in words, and ISO dates", () => {
+    expect(parseNeededBy("Sunday 20 December 2026")).toBe("2026-12-20");
+    expect(parseNeededBy("5 Jan 2027")).toBe("2027-01-05");
+    expect(parseNeededBy("2026-12-04")).toBe("2026-12-04");
+  });
+
+  it("leaves free text alone", () => {
+    expect(parseNeededBy("Wedding weekend")).toBeNull();
+    expect(parseNeededBy("")).toBeNull();
+    expect(parseNeededBy(null)).toBeNull();
+    expect(parseNeededBy("40 December 2026")).toBeNull();
+  });
+
+  it("finds the WhatsApp line the custom form appends to the notes", () => {
+    expect(extractWhatsAppFromNotes("Keep it subtle.\n\nWhatsApp: 0301 2223334")).toBe("0301 2223334");
+    expect(extractWhatsAppFromNotes("WhatsApp: +92 300 1234567")).toBe("+92 300 1234567");
+    expect(extractWhatsAppFromNotes("No number here")).toBeNull();
+    expect(extractWhatsAppFromNotes(null)).toBeNull();
+  });
+});
+
+describe("order messages", () => {
+  const context = {
+    customerName: "Ayesha Khan",
+    reference: "3F9A12BC",
+    total: "PKR 4500.00",
+    paymentInstructions: "JazzCash 0300 1234567",
+    courier: "TCS",
+    trackingNumber: "TCS123",
+    trackingUrl: "https://example.test/track/order/abc",
+    signature: "Fufs",
+  };
+
+  it("has a template for every status", () => {
+    const ids = ORDER_TEMPLATES.map((template) => template.id);
+    for (const status of ORDER_STATUSES) expect(ids).toContain(orderTemplateForStatus(status));
+  });
+
+  it("puts the total, payment instructions and tracking link in the confirmation", () => {
+    const text = orderMessage("confirmed", context);
+    expect(text).toContain("Hi Ayesha!");
+    expect(text).toContain("PKR 4500.00");
+    expect(text).toContain("JazzCash 0300 1234567");
+    expect(text).toContain("https://example.test/track/order/abc");
+    expect(text).toMatch(/Fufs$/);
+  });
+
+  it("never invents a total that is not set", () => {
+    const text = orderMessage("confirmed", { ...context, total: null, paymentInstructions: "" });
+    expect(text).not.toContain("PKR");
+    expect(text).toContain("I'll send you the total");
+  });
+
+  it("names the courier and tracking number when shipped", () => {
+    const text = orderMessage("shipped", context);
+    expect(text).toContain("Courier: TCS");
+    expect(text).toContain("Tracking number: TCS123");
+    expect(orderMessage("shipped", { ...context, courier: null, trackingNumber: null })).not.toContain("Courier");
+  });
+
+  it("mentions the needed-by date for custom requests when given", () => {
+    expect(customMessage("accepted", { customerName: "Maryam", neededBy: "Saturday 5 December 2026", signature: "Fufs", trackingUrl: null }))
+      .toContain("ready for Saturday 5 December 2026");
+  });
+});
+
+describe("message links", () => {
+  it("builds safe share, email, Instagram and phone links", () => {
+    expect(whatsAppShareLink("Hi there")).toBe("https://wa.me/?text=Hi%20there");
+    expect(emailLink("a@example.test", "Hello", "Body text")).toBe("mailto:a@example.test?subject=Hello&body=Body%20text");
+    expect(emailLink("not an email", "x", "y")).toBeNull();
+    expect(instagramDmLink("@nails.by_fufs")).toBe("https://ig.me/m/nails.by_fufs");
+    expect(instagramDmLink("https://instagram.com/nailsbyfufs/")).toBe("https://ig.me/m/nailsbyfufs");
+    expect(instagramDmLink("bad handle!")).toBeNull();
+    expect(telLink("0300 123-4567")).toBe("tel:03001234567");
+    expect(telLink("")).toBeNull();
+  });
+});
+
+describe("human dates on the Lahore clock", () => {
+  // 2026-12-01 15:40 UTC is 8:40 pm in Lahore.
+  const now = new Date("2026-12-01T15:40:00Z");
+
+  it("says today, yesterday or the date", () => {
+    expect(humanDateTime(new Date("2026-12-01T10:40:00Z"), now)).toBe("Today 3:40 pm");
+    expect(humanDateTime(new Date("2026-11-30T04:00:00Z"), now)).toBe("Yesterday 9 am");
+    expect(humanDateTime(new Date("2026-11-10T04:00:00Z"), now)).toBe("10 Nov, 9 am");
+  });
+
+  it("uses the Lahore day boundary, not UTC", () => {
+    // 20:30 UTC on 30 Nov is already 1:30 am on 1 Dec in Lahore.
+    expect(humanDateTime(new Date("2026-11-30T20:30:00Z"), now)).toBe("Today 1:30 am");
+  });
+
+  it("counts time ago in plain words", () => {
+    expect(timeAgo(new Date("2026-12-01T15:39:30Z"), now)).toBe("just now");
+    expect(timeAgo(new Date("2026-12-01T15:35:00Z"), now)).toBe("5 min ago");
+    expect(timeAgo(new Date("2026-12-01T12:40:00Z"), now)).toBe("3 hours ago");
+    expect(timeAgo(new Date("2026-11-30T12:00:00Z"), now)).toBe("yesterday");
+    expect(timeAgo(new Date("2026-11-28T12:00:00Z"), now)).toBe("3 days ago");
+  });
+
+  it("greets by the Lahore hour and finds the month start", () => {
+    expect(greeting(now)).toBe("Good evening");
+    expect(greeting(new Date("2026-12-01T04:00:00Z"))).toBe("Good morning");
+    expect(startOfLahoreMonth(now).toISOString()).toBe("2026-11-30T19:00:00.000Z");
+    expect(relativeDay("2026-12-02", "2026-12-01")).toBe("Tomorrow");
+    expect(relativeDay("2026-12-04", "2026-12-01")).toBe("Fri 4 Dec");
   });
 });

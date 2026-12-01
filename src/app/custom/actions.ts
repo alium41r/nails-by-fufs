@@ -99,7 +99,7 @@ export async function prepareReferenceUploads(
   }
 }
 export type SubmitCustomOrderResult =
-  | { ok: true; requestId: string; referenceCount: number }
+  | { ok: true; requestId: string; submissionToken: string; referenceCount: number }
   | { ok: false; errors: Record<string, string> };
 
 /**
@@ -196,7 +196,9 @@ export async function submitCustomOrderRequest(
       const referenceCount = await tx.custom_order_attachments.count({
         where: { request_id: request.id },
       });
-      return { ok: true, requestId: request.id, referenceCount };
+      // The token is the private tracking credential (`/track/custom/<token>`);
+      // the caller already holds it, so echoing it back reveals nothing new.
+      return { ok: true, requestId: request.id, submissionToken, referenceCount };
     });
   } catch {
     return {

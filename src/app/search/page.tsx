@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { Shell } from "@/components/layout/Shell";
 import { StudioBoundary } from "@/components/studio/StudioBoundary";
 import { getStorefrontCatalogue } from "@/lib/catalogue-server";
@@ -18,6 +19,11 @@ import { SearchContent } from "./search-content";
  * from a cached catalogue instead of issuing three database queries to another
  * region, which is what took the route's time-to-first-byte from ~385 ms to ~11 ms.
  */
+
+export const metadata: Metadata = {
+  title: "Search — Nails by Fufs",
+  description: "Search handmade press-on nail sets by shape, finish, colour or collection.",
+};
 
 export default async function SearchPage() {
   const { products, collections } = await getStorefrontCatalogue();

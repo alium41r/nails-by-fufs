@@ -8,7 +8,7 @@ import { getAdminUser } from "@/lib/admin/auth";
 import { adminReturnPath } from "@/lib/admin/return-path";
 
 export const metadata: Metadata = {
-  title: "Sign in | Control Center",
+  title: "Sign in | Studio",
   robots: { index: false, follow: false },
 };
 
@@ -26,11 +26,11 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             </span>
             <p className="text-sm font-medium text-accent">Nails by Fufs</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Sign in to your studio</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Use your admin account to open the Control Center.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Sign in to see your orders, requests and bookings.</p>
           </div>
           <AdminLoginForm />
         </div>
-        <Link href="/" className="justify-self-center text-sm font-medium text-muted-foreground hover:text-accent">Back to storefront</Link>
+        <Link href="/" className="justify-self-center text-sm font-medium text-muted-foreground hover:text-accent">Back to the shop</Link>
       </div>
     </div>
   );

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CUSTOM_DRAFT_KEY,
+  INITIAL_CUSTOM_ORDER_STATE,
+  customRequestWhatsAppMessage,
+  fitProfileMeasurements,
+  hasListItem,
+  parseCustomOrderDraft,
+  toggleListItem,
+} from "@/data/custom-order";
+import { createFitProfile } from "@/lib/fit-profile";
+import {
   ALLOWED_REFERENCE_TYPES,
+  earliestNeededBy,
+  normaliseNeededBy,
   MAX_REFERENCE_FILES,
   MAX_REFERENCE_BYTES,
   buildReferencePath,
@@ -118,6 +130,136 @@ describe("validateCustomOrderInput", () => {
     expect(result.ok).toBe(false); // name must be a string
     const ok = validateCustomOrderInput({ ...validOrder, shape_filter: "drop table" });
     expect(ok.ok).toBe(true);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* WhatsApp number and "needed by" date                                        */
+/* -------------------------------------------------------------------------- */
+
+// 10:00 on 28 Nov 2026 in Lahore (UTC+5).
+const NOW = new Date("2026-11-28T05:00:00Z");
+
+describe("WhatsApp number (no phone column — it travels in the notes)", () => {
+  it("appends a valid number to the notes", () => {
+    const result = validateCustomOrderInput({ ...validOrder, whatsapp: " 0300 1234567 " }, NOW);
+    expect(result.ok && result.data.additionalNotes).toBe("Please keep the chrome subtle.\n\nWhatsApp: 0300 1234567");
+
+    const alone = validateCustomOrderInput({ ...validOrder, additionalNotes: "", whatsapp: "+92 300 1234567" }, NOW);
+    expect(alone.ok && alone.data.additionalNotes).toBe("WhatsApp: +92 300 1234567");
+  });
+
+  it("leaves the notes alone when no number is given", () => {
+    const result = validateCustomOrderInput({ ...validOrder, whatsapp: "" }, NOW);
+    expect(result.ok && result.data.additionalNotes).toBe("Please keep the chrome subtle.");
+  });
+
+  it("rejects something that is not a phone number", () => {
+    for (const whatsapp of ["123", "call me", "0".repeat(31)]) {
+      const result = validateCustomOrderInput({ ...validOrder, whatsapp }, NOW);
+      expect(result.ok, whatsapp).toBe(false);
+      if (!result.ok) expect(Object.keys(result.errors)).toEqual(["whatsapp"]);
+    }
+  });
+
+  it("keeps notes plus the number within the database cap", () => {
+    const result = validateCustomOrderInput(
+      { ...validOrder, additionalNotes: "n".repeat(1990), whatsapp: "03001234567" },
+      NOW,
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.additionalNotes).toBeDefined();
+  });
+});
+
+describe("needed-by date", () => {
+  it("offers tomorrow in Lahore as the earliest date", () => {
+    expect(earliestNeededBy(NOW)).toBe("2026-11-29");
+    // 23:30 on 28 Nov in Lahore is still the 28th there.
+    expect(earliestNeededBy(new Date("2026-11-28T18:30:00Z"))).toBe("2026-11-29");
+    // 00:30 on 29 Nov in Lahore, though UTC is still the 28th.
+    expect(earliestNeededBy(new Date("2026-11-28T19:30:00Z"))).toBe("2026-11-30");
+  });
+
+  it("stores a picked future date in words", () => {
+    expect(normaliseNeededBy("2026-12-20", NOW)).toEqual({ ok: true, value: "Sunday, 20 December 2026" });
+    expect(normaliseNeededBy("", NOW)).toEqual({ ok: true, value: null });
+  });
+
+  it("rejects today, past, impossible and far-future dates", () => {
+    expect(normaliseNeededBy("2026-11-28", NOW).ok).toBe(false);
+    expect(normaliseNeededBy("2025-01-01", NOW).ok).toBe(false);
+    expect(normaliseNeededBy("2026-02-30", NOW).ok).toBe(false);
+    expect(normaliseNeededBy("2030-01-01", NOW).ok).toBe(false);
+    expect(normaliseNeededBy("2026-11-29", NOW).ok).toBe(true);
+  });
+
+  it("still accepts free text from older clients, within the cap", () => {
+    expect(normaliseNeededBy("Wedding weekend", NOW)).toEqual({ ok: true, value: "Wedding weekend" });
+    expect(normaliseNeededBy("x".repeat(201), NOW).ok).toBe(false);
+  });
+
+  it("reports a past date on the eventDate field", () => {
+    const result = validateCustomOrderInput({ ...validOrder, eventDate: "2026-01-01" }, NOW);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(Object.keys(result.errors)).toEqual(["eventDate"]);
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Form helpers                                                                */
+/* -------------------------------------------------------------------------- */
+
+describe("custom form helpers", () => {
+  it("toggles colour chips inside the free-text colour field", () => {
+    expect(toggleListItem("", "Red")).toBe("Red");
+    expect(toggleListItem("dusty rose", "Gold")).toBe("dusty rose, Gold");
+    expect(toggleListItem("dusty rose, gold", "Gold")).toBe("dusty rose");
+    expect(hasListItem("Nude, soft pink", "Soft pink")).toBe(true);
+    expect(hasListItem("Nude, soft pink", "Pink")).toBe(false);
+  });
+
+  it("turns a saved fit profile into a measurements line", () => {
+    const profile = createFitProfile([16, 12, 13, 12, 10], "tape");
+    expect(fitProfileMeasurements(profile)).toBe(
+      "Thumb 16 · Index 12 · Middle 13 · Ring 12 · Pinky 10 mm · Recommended size: M (from Find my size)",
+    );
+    const custom = createFitProfile([19, 12, 13, 12, 10], "tape");
+    expect(fitProfileMeasurements(custom)).toContain("Recommended size: custom fit");
+    // Always fits the measurements column (500 chars).
+    expect(fitProfileMeasurements(profile).length).toBeLessThanOrEqual(500);
+  });
+
+  it("writes the WhatsApp hand-off with the reference and the start of the idea", () => {
+    expect(customRequestWhatsAppMessage("ABCD1234", "Milky pink with gold stars")).toBe(
+      "Hi Fufs! I just sent a custom set request (ref ABCD1234) — Milky pink with gold stars",
+    );
+    const long = customRequestWhatsAppMessage("ABCD1234", `${"a".repeat(100)}\n\nmore`);
+    expect(long).toContain(`— ${"a".repeat(80)}…`);
+    expect(customRequestWhatsAppMessage("ABCD1234", "  ")).toBe("Hi Fufs! I just sent a custom set request (ref ABCD1234)");
+  });
+
+  it("restores a saved draft safely", () => {
+    expect(CUSTOM_DRAFT_KEY).toBeTruthy();
+    expect(parseCustomOrderDraft(null)).toBeNull();
+    expect(parseCustomOrderDraft({ step: 2 })).toBeNull();
+
+    const draft = parseCustomOrderDraft({
+      form: { ...INITIAL_CUSTOM_ORDER_STATE, conceptDescription: "Red tips", shape: "squoval", sizingPreference: "nope", name: 42 },
+      step: 7,
+      useSavedFit: "yes",
+      photoCount: 99,
+    });
+    expect(draft).not.toBeNull();
+    expect(draft?.form.conceptDescription).toBe("Red tips");
+    expect(draft?.form.shape).toBe(INITIAL_CUSTOM_ORDER_STATE.shape);
+    expect(draft?.form.sizingPreference).toBe("");
+    expect(draft?.form.name).toBe("");
+    expect(draft?.step).toBe(0);
+    expect(draft?.useSavedFit).toBeNull();
+    expect(draft?.photoCount).toBe(6);
+
+    expect(parseCustomOrderDraft({ form: {}, step: 1, useSavedFit: false })?.useSavedFit).toBe(false);
   });
 });
 

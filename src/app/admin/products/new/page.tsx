@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getPrisma } from "@/lib/prisma/db";
 import { AdminPageHeader } from "@/components/admin/ui/primitives";
-import { CatalogueCreateProduct } from "@/components/admin/catalogue/CatalogueCreate";
+import { NewSetForm } from "@/components/admin/products/NewSetForm";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "New product — Studio Control Center",
+  title: "Add a set — Studio Control Center",
   robots: { index: false, follow: false },
 };
 
@@ -18,17 +18,19 @@ export default async function NewProductPage() {
   const collections = await getPrisma().collections.findMany({
     where: { archived_at: null },
     orderBy: [{ display_order: { sort: "asc", nulls: "last" } }, { title: "asc" }],
-    select: { id: true, title: true },
+    select: { id: true, title: true, is_active: true },
   });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex max-w-2xl flex-col gap-8">
       <AdminPageHeader
-        back={{ href: "/admin/catalogue", label: "Back to products" }}
-        title="Add a product"
-        description="Start with a name. You can add photos, details, and a price after creating the draft."
+        back={{ href: "/admin/catalogue", label: "← Products" }}
+        title="Add a set"
+        description="A few photos, a name and a price is all it takes. You can add more details later."
       />
-      <CatalogueCreateProduct collections={collections} />
+      <NewSetForm
+        collections={collections.map((entry) => ({ id: entry.id, title: entry.title, isActive: entry.is_active }))}
+      />
     </div>
   );
 }

@@ -4,14 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStudio } from "@/lib/studio/hooks";
 import { trackStudioOverlay } from "@/lib/studio/overlay";
-import {
-  Eye,
-  Sliders,
-  LogOut,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, LayoutDashboard, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function StudioToolbar() {
@@ -74,178 +67,124 @@ export function StudioToolbar() {
     <>
       <header
         role="region"
-        aria-label="Studio Mode Toolbar"
+        aria-label="Edit shop toolbar"
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 h-11 px-3 sm:px-4",
-          "bg-stone-950/95 text-stone-100 backdrop-blur-md border-b border-stone-800 shadow-md",
-          "flex items-center justify-between select-none text-xs transition-colors duration-150"
+          "fixed top-0 right-0 left-0 z-50 h-11 px-2 sm:px-4",
+          "border-b border-white/10 bg-stone-950/90 text-stone-100 shadow-md backdrop-blur-md",
+          "flex items-center justify-between gap-2 text-[13px] select-none",
         )}
       >
-        {/* Left: Indicator & Status */}
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span
-                className={cn(
-                  "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
-                  isPreviewMode ? "bg-amber-400" : "bg-emerald-400"
-                )}
-              />
-              <span
-                className={cn(
-                  "relative inline-flex rounded-full h-2 w-2",
-                  isPreviewMode ? "bg-amber-400" : "bg-emerald-500"
-                )}
-              />
-            </span>
-
-            {/*
-              The wordmark shortens rather than disappearing: "STUDIO MODE" is how
-              the owner knows the storefront is in an editing state at all, and on a
-              320px screen it is the difference between the toolbar and the top
-              actions fitting on one line. It is `aria-hidden` because the region
-              already carries the same words as its accessible name.
-            */}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="inline-flex min-w-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1">
             <span
               aria-hidden="true"
-              className="truncate font-mono text-[11px] uppercase tracking-[0.2em] font-semibold text-stone-200"
-            >
-              <span className="hidden min-[380px]:inline">Studio Mode</span>
-              <span className="min-[380px]:hidden">Studio</span>
+              className={cn("size-2 shrink-0 rounded-full", isPreviewMode ? "bg-amber-400" : "bg-emerald-400")}
+            />
+            <span aria-hidden="true" className="truncate font-medium">
+              {isPreviewMode ? "Previewing" : "Editing your shop"}
             </span>
-          </div>
+          </span>
 
-          {/* Mode Pill */}
-          {isPreviewMode ? (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-amber-950/70 text-amber-300 border border-amber-800/60">
-              <Eye className="w-3 h-3" />
-              Customer View
-            </span>
-          ) : (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-stone-900 text-stone-400 border border-stone-800">
-              <Sparkles className="w-3 h-3 text-accent" />
-              Storefront Editor
-            </span>
-          )}
-
-          {/* Pending Drafts Indicator */}
           {pendingCount > 0 && (
             <span
-              title="Local drafts held in this browser session. Nothing has been published."
-              className="inline-flex shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-emerald-950/80 text-emerald-300 border border-emerald-800/80"
+              title="Changes you haven’t saved yet. Customers can’t see them."
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-1 text-xs text-amber-200"
             >
-              <CheckCircle2 className="w-3 h-3 shrink-0" />
+              <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
               {pendingCount}
-              <span className="hidden sm:inline">
-                {" "}
-                {pendingCount === 1 ? "draft" : "drafts"}
-              </span>
+              <span className="hidden sm:inline"> unsaved</span>
+              <span className="sr-only sm:hidden"> unsaved changes</span>
             </span>
           )}
         </div>
 
-        {/* Right: Actions.
-            Icon-only below `sm`, where there is no room for the labels — so each
-            control carries an `aria-label` as well as its desktop `title`, and
-            grows to a fingertip-sized target. */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-          {/* Preview as Customer Toggle */}
+        {/* Icon-only below `sm`; every control keeps an accessible name. */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => setPreviewMode(!isPreviewMode)}
-            aria-label={isPreviewMode ? "Resume editing" : "Preview as a customer"}
+            aria-label={isPreviewMode ? "Back to editing" : "Preview as a customer"}
             aria-pressed={isPreviewMode}
+            title={isPreviewMode ? "Back to editing" : "See the page the way customers do"}
             className={cn(
-              "touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 text-[11px] uppercase tracking-wider font-mono rounded-xs transition-colors cursor-pointer",
+              "touch-target inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 transition-colors",
               isPreviewMode
-                ? "bg-amber-500 text-stone-950 font-medium hover:bg-amber-400"
-                : "bg-stone-900 text-stone-300 hover:text-stone-100 hover:bg-stone-800 border border-stone-800"
+                ? "bg-amber-400 font-medium text-stone-950 hover:bg-amber-300"
+                : "text-stone-200 hover:bg-white/10 hover:text-white",
             )}
-            title={isPreviewMode ? "Return to editing mode" : "Hide editing affordances and preview as a customer"}
           >
-            <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
-              {isPreviewMode ? "Resume Editing" : "Preview Customer"}
-            </span>
+            <Eye className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{isPreviewMode ? "Back to editing" : "Preview"}</span>
           </button>
 
-          {/* Link to Admin Control Center */}
           <Link
             href="/admin"
-            aria-label="Open the Admin Control Center"
-            className="touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 text-[11px] uppercase tracking-wider font-mono bg-stone-900 text-stone-300 hover:text-stone-100 hover:bg-stone-800 border border-stone-800 rounded-xs transition-colors"
-            title="Open traditional Admin Control Center"
+            aria-label="Open dashboard"
+            title="Open dashboard"
+            className="touch-target inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-stone-200 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <Sliders className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Control Center</span>
+            <LayoutDashboard className="size-4" aria-hidden="true" />
+            <span className="hidden md:inline">Open dashboard</span>
           </Link>
 
-          {/* Exit Studio Mode */}
           <button
             type="button"
             onClick={handleExitClick}
-            aria-label="Exit Studio Mode"
-            className="touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 text-[11px] uppercase tracking-wider font-mono text-stone-400 hover:text-stone-100 hover:bg-stone-900 rounded-xs transition-colors cursor-pointer"
-            title="Exit Studio Mode"
+            aria-label="Stop editing"
+            title="Stop editing"
+            className="touch-target inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-medium text-stone-950 transition-colors hover:bg-stone-200"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Exit</span>
+            <LogOut className="size-4 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">Done</span>
           </button>
         </div>
       </header>
 
-      {/* Exit with pending drafts confirmation modal */}
       {showExitConfirm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 animate-in fade-in-50 duration-150">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-stone-950/60 p-4 backdrop-blur-xs animate-fade sm:items-center">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="studio-exit-confirm-title"
             aria-describedby="studio-exit-confirm-body"
-            className="bg-surface border border-border max-w-sm w-full p-5 rounded-xs shadow-2xl flex flex-col gap-4 text-foreground"
+            className="flex w-full max-w-sm flex-col gap-4 rounded-3xl border border-border bg-surface p-5 text-foreground shadow-lift animate-rise"
           >
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
               <div className="flex flex-col gap-1">
-                <h3
-                  id="studio-exit-confirm-title"
-                  className="font-display text-lg font-medium text-foreground"
-                >
-                  Unsaved Local Drafts
+                <h3 id="studio-exit-confirm-title" className="font-display text-xl font-light text-foreground">
+                  You have unsaved changes
                 </h3>
-                <p
-                  id="studio-exit-confirm-body"
-                  className="text-xs text-muted-foreground leading-relaxed"
-                >
-                  You have {pendingCount} unsaved catalogue{" "}
-                  {pendingCount === 1 ? "change" : "changes"} held in this browser session.
-                  Nothing has been published. Keep them for when you return, or discard them?
+                <p id="studio-exit-confirm-body" className="text-sm leading-relaxed text-muted-foreground">
+                  {pendingCount} {pendingCount === 1 ? "change hasn’t" : "changes haven’t"} been saved, so customers
+                  can’t see {pendingCount === 1 ? "it" : "them"}. Keep {pendingCount === 1 ? "it" : "them"} for next
+                  time, or throw {pendingCount === 1 ? "it" : "them"} away?
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-end gap-2 pt-2 border-t border-border">
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
               <button
-                ref={cancelButtonRef}
                 type="button"
-                onClick={() => setShowExitConfirm(false)}
-                className="w-full sm:w-auto px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                onClick={() => handleConfirmExit(false)}
+                className="min-h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
               >
-                Cancel
+                Keep for later
               </button>
               <button
                 type="button"
                 onClick={() => handleConfirmExit(true)}
-                className="w-full sm:w-auto px-3 py-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-300 dark:border-rose-900/60 rounded-xs transition-colors cursor-pointer"
+                className="min-h-11 rounded-full border border-border px-5 text-sm text-danger transition-colors hover:bg-danger-subtle"
               >
-                Discard & Exit
+                Throw away
               </button>
               <button
+                ref={cancelButtonRef}
                 type="button"
-                onClick={() => handleConfirmExit(false)}
-                className="w-full sm:w-auto px-3 py-1.5 text-xs bg-foreground text-background uppercase tracking-wider font-mono rounded-xs transition-colors cursor-pointer"
+                onClick={() => setShowExitConfirm(false)}
+                className="min-h-11 rounded-full px-5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:mr-auto"
               >
-                Keep Drafts & Exit
+                Keep editing
               </button>
             </div>
           </div>

@@ -16,7 +16,7 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
   const imageUrl = siteAssetUrl(content.imagePath);
   return (
     <section
-      className="py-16 sm:py-24 lg:py-28 border-b border-border bg-background"
+      className="py-14 sm:py-20 lg:py-24"
       aria-labelledby="custom-feature-heading"
     >
       <Container size="wide">
@@ -26,14 +26,14 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
             <div className="flex flex-col gap-5 max-w-md">
               <StudioContent
                 target={{ key: "home.customFeature", field: "eyebrow", label: "Eyebrow" }}
-                className="eyebrow text-accent tracking-[0.2em]"
+                className="eyebrow text-accent"
               >
                 {content.eyebrow}
               </StudioContent>
 
               <h2
                 id="custom-feature-heading"
-                className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight leading-tight text-balance"
+                className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight leading-[1.05] text-balance"
               >
                 <StudioContent
                   target={{ key: "home.customFeature", field: "title", label: "Title" }}
@@ -45,7 +45,7 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
               <StudioContent
                 as="div"
                 target={{ key: "home.customFeature", field: "description", label: "Description" }}
-                className="text-sm text-muted-foreground leading-relaxed font-sans"
+                className="text-base text-muted-foreground leading-relaxed font-sans"
               >
                 {content.description}
               </StudioContent>
@@ -55,7 +55,7 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
                   as="div"
                   target={{ key: "home.customFeature", field: "cta", label: "Call to action" }}
                 >
-                  <Button href={content.cta.href} variant="outline" size="md" className="sm:px-8">
+                  <Button href={content.cta.href} variant="primary" size="lg" className="w-full sm:w-auto">
                     {content.cta.label}
                   </Button>
                 </StudioContent>
@@ -72,7 +72,7 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
                 alt={imageUrl ? content.imageAlt : "Hands choosing nail colours from a swatch fan"}
                 sizes="(max-width: 1023px) 94vw, 55vw"
                 interactive
-                className="w-full max-h-[480px] shadow-xs"
+                className="w-full max-h-[520px] rounded-[1.75rem] shadow-lift"
               />
               <StudioImageControl contentKey="home.customFeature" label="bespoke image" />
             </div>

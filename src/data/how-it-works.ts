@@ -1,9 +1,19 @@
+/**
+ * How it works — the customer journey in four plain steps, then wear tips.
+ *
+ * The steps describe how ordering actually works here: there is no checkout
+ * payment. A customer sends a request, the studio confirms it by message
+ * (usually WhatsApp) and arranges payment, then the set is made by hand.
+ */
+
+export type StepIcon = "browse" | "size" | "message" | "gift";
+
 export interface ProcessStepItem {
   number: string;
+  icon: StepIcon;
   title: string;
-  subtitle: string;
   description: string;
-  detail: string;
+  link: { label: string; href: string };
 }
 
 export interface CareNoteItem {
@@ -12,70 +22,69 @@ export interface CareNoteItem {
 }
 
 export const howItWorksHero = {
-  eyebrow: "The Process",
+  eyebrow: "How it works",
   title: "Your set, made simple.",
   description:
-    "Choose a set, find your size, and learn how to apply and remove it at home.",
+    "Pick a design, find your size and send a request. Fufs confirms everything with you on WhatsApp before she starts.",
 };
 
 export const processStepsData: ProcessStepItem[] = [
   {
     number: "01",
-    title: "Choose",
-    subtitle: "Find your shape & aesthetic",
+    icon: "browse",
+    title: "Choose a set",
     description:
-      "Explore ready-to-wear collections in various lengths and finishes, or request a bespoke concept designed around your event or mood.",
-    detail: "Available in Almond, Short Square, Oval, Stiletto, and Coffin shapes.",
+      "Browse ready-to-wear designs in different shapes and lengths — or tell Fufs your own idea for a custom set.",
+    link: { label: "Browse the shop", href: "/shop" },
   },
   {
     number: "02",
-    title: "Size",
-    subtitle: "Ensure a natural, seamless fit",
+    icon: "size",
+    title: "Find your size",
     description:
-      "Use our size guide to find your size from XS to L. Choose Custom if you need a fit based on your own measurements.",
-    detail: "A proper fit ensures comfortable wear and a seamless cuticle line.",
+      "Pick XS to L from the size guide, or measure your nails at home for a fit made just for you.",
+    link: { label: "Find my size", href: "/size-guide" },
   },
   {
     number: "03",
-    title: "Apply",
-    subtitle: "Quick tabs or extended glue",
+    icon: "message",
+    title: "Send your request",
     description:
-      "Prep your natural nails with the included kit. Use adhesive tabs for short wear or nail glue for longer wear.",
-    detail: "Prep wipe, buffer, and cuticle pusher are included with every set.",
+      "No payment online. Fufs messages you to confirm your set and size, and arranges payment with you.",
+    link: { label: "Help & FAQ", href: "/faq" },
   },
   {
     number: "04",
-    title: "Wear & Reuse",
-    subtitle: "Gentle removal & repeat wear",
+    icon: "gift",
+    title: "Made by hand for you",
     description:
-      "Soak in warm soapy water for gentle removal without damaging your natural nails. Store your set in the studio box for your next occasion.",
-    detail: "Handcrafted durability allows multiple wears when cared for gently.",
+      "Your set is painted and finished by hand, then sent to you. Follow its progress any time.",
+    link: { label: "Track my order", href: "/track" },
   },
 ];
 
 export const careNotesData: CareNoteItem[] = [
   {
-    title: "Clean Preparation",
+    title: "Apply",
     description:
-      "Buff gently and wipe away natural oils before application to help the adhesive bond securely.",
+      "Push back cuticles, buff lightly and wipe with the prep pad. Use tabs for a day or two, or glue for longer wear. Press each nail for 15–20 seconds.",
   },
   {
-    title: "No-Force Removal",
+    title: "Remove gently",
     description:
-      "Never pry or force nails off. Soaking in warm water with a drop of cuticle oil allows easy, damage-free removal.",
+      "Never pry them off. Soak your fingertips in warm soapy water with a drop of cuticle oil for 10–15 minutes and they lift away.",
   },
   {
-    title: "Studio Storage",
+    title: "Wear again",
     description:
-      "Keep your nails organized and protected in their original presentation box between wears.",
+      "Clean off any glue and keep your set in its box between wears, ready for the next occasion.",
   },
 ];
 
 export const howItWorksCta = {
-  eyebrow: "Next Step",
-  title: "Ready to find your set?",
-  description:
-    "Browse ready-to-wear seasonal edits or commission a bespoke custom set created just for you.",
-  primaryCta: { label: "Explore Ready-to-Wear", href: "/shop" },
-  secondaryCta: { label: "Request Custom Set", href: "/custom" },
+  eyebrow: "Ready?",
+  title: "Find your next set.",
+  description: "Browse ready-to-wear designs, or ask Fufs to make one just for you.",
+  primaryCta: { label: "Browse the shop", href: "/shop" },
+  secondaryCta: { label: "Request a custom set", href: "/custom" },
 };

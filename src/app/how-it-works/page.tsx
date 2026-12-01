@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -11,139 +12,141 @@ import {
   processStepsData,
   careNotesData,
   howItWorksCta,
+  type StepIcon,
 } from "@/data/how-it-works";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Gift, MessageCircle, Ruler, ShoppingBag } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "How It Works — Nails by Fufs",
   description:
-    "A simple visual guide to sizing, applying, and caring for your handcrafted press-on nails from Nails by Fufs.",
+    "How ordering handmade press-on nails from Nails by Fufs works, plus simple tips for applying, removing and reusing your set.",
+};
+
+const STEP_ICONS: Record<StepIcon, React.ComponentType<{ className?: string }>> = {
+  browse: ShoppingBag,
+  size: Ruler,
+  message: MessageCircle,
+  gift: Gift,
 };
 
 export default function HowItWorksPage() {
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
+      <div className="bg-background pb-16 pt-4 sm:pb-24 sm:pt-8">
         <Container size="wide">
-          <div className="flex flex-col gap-14 sm:gap-20 lg:gap-28">
-            {/* ─────────────────────────────────────────────────────────────
-                01. HEADER & HERO
-            ───────────────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-8">
-              <Breadcrumbs
-                items={[
-                  { label: "Home", href: "/" },
-                  { label: "How It Works" },
-                ]}
-              />
+          <div className="flex flex-col gap-16 sm:gap-24">
+            <div className="flex flex-col gap-6 sm:gap-8">
+              <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "How it works" }]} />
 
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pt-2">
-                <div className="flex flex-col gap-2 max-w-xl">
-                  <span className="eyebrow text-accent tracking-[0.2em]">
-                    {howItWorksHero.eyebrow}
-                  </span>
-                  <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
+              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+                <div className="flex flex-col gap-3 lg:col-span-5 animate-rise">
+                  <span className="eyebrow text-accent">{howItWorksHero.eyebrow}</span>
+                  <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
                     {howItWorksHero.title}
                   </h1>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {howItWorksHero.description}
+                  </p>
                 </div>
-                <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed font-sans">
-                  {howItWorksHero.description}
-                </p>
-              </div>
-
-              {/* Lookbook Process Banner */}
-              <div className="relative w-full overflow-hidden bg-surface-subtle border border-border mt-2">
-                <ImagePlaceholder
-                  ratio="wide"
-                  src={nailPhoto("lookbook")}
-                  alt="Manicured hands resting beside dried flowers"
-                  sizes="(max-width: 1280px) 94vw, 1200px"
-                  eager
-                  className="w-full max-h-[460px] shadow-xs"
-                />
+                <div className="lg:col-span-7">
+                  <ImagePlaceholder
+                    ratio="classic"
+                    src={nailPhoto("lookbook")}
+                    alt="Manicured hands resting beside dried flowers"
+                    sizes="(max-width: 1023px) 94vw, 56vw"
+                    eager
+                    className="w-full rounded-3xl"
+                  />
+                </div>
               </div>
             </div>
 
-            <section className="space-y-6" aria-labelledby="steps-heading">
-              <h2 id="steps-heading" className="font-display text-3xl sm:text-4xl border-b border-border pb-4">From choosing a set to wearing it</h2>
-              <ol className="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                {processStepsData.map((step) => (
-                  <li key={step.number} className="border border-border bg-surface p-5 sm:p-7 flex flex-col gap-3">
-                    <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-sm text-accent" aria-hidden="true">{step.number}</span>
-                      <h3 className="font-display text-2xl sm:text-3xl">{step.title}</h3>
-                    </div>
-                    <p className="text-muted-foreground leading-relaxed">{step.description}</p>
-                    <p className="border-t border-border pt-3 text-sm text-muted-foreground">{step.detail}</p>
+            <section aria-labelledby="steps-heading" className="flex flex-col gap-8">
+              <h2 id="steps-heading" className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl">
+                Four simple steps
+              </h2>
+              <ol className="relative grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+                {/* A quiet thread joining the steps on wide screens */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[12.5%] right-[12.5%] top-11 hidden h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent lg:block"
+                />
+                {processStepsData.map((step) => {
+                  const Icon = STEP_ICONS[step.icon];
+                  return (
+                    <li
+                      key={step.number}
+                      className="relative flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:p-6"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="relative inline-flex size-12 items-center justify-center rounded-full bg-accent-subtle text-accent ring-4 ring-background">
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <span className="font-display text-3xl font-light text-muted-foreground/50" aria-hidden="true">
+                          {step.number}
+                        </span>
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2">
+                        <h3 className="font-display text-2xl font-normal text-foreground">
+                          <span className="sr-only">Step {Number(step.number)}: </span>
+                          {step.title}
+                        </h3>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+                      </div>
+                      <Link
+                        href={step.link.href}
+                        className="group/step inline-flex min-h-11 items-center gap-1.5 self-start rounded-full text-sm text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {step.link.label}
+                        <ArrowRight className="size-4 transition-transform group-hover/step:translate-x-0.5" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+
+            <section
+              aria-labelledby="care-heading"
+              className="grid grid-cols-1 gap-8 rounded-3xl border border-border bg-surface-subtle/60 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12"
+            >
+              <div className="flex flex-col gap-2 lg:col-span-4">
+                <span className="eyebrow text-accent">At home</span>
+                <h2 id="care-heading" className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl">
+                  Tips for the best wear
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Every set comes with a prep kit, tabs and glue.
+                </p>
+              </div>
+              <ol className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:col-span-8">
+                {careNotesData.map((note, index) => (
+                  <li key={note.title} className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-accent" aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h3 className="text-base font-medium text-foreground">{note.title}</h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{note.description}</p>
                   </li>
                 ))}
               </ol>
             </section>
 
-            {/* ─────────────────────────────────────────────────────────────
-                03. HELPFUL CARE & PREPARATION STRIP
-            ───────────────────────────────────────────────────────────── */}
-            <div className="border border-border bg-surface-subtle/30 p-8 sm:p-12 lg:p-14 flex flex-col gap-8">
-              <div className="flex flex-col gap-2 max-w-xl">
-                <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span className="eyebrow text-accent">Helpful Advice</span>
-                </div>
-                <h3 className="font-display font-light text-2xl sm:text-3xl text-foreground">
-                  Tips for Best Wear
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 border-t border-border/80 pt-6">
-                {careNotesData.map((note, index) => (
-                  <div key={index} className="flex flex-col gap-2">
-                    <span className="text-xs uppercase tracking-[0.14em] font-medium text-foreground">
-                      {note.title}
-                    </span>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans">
-                      {note.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ─────────────────────────────────────────────────────────────
-                04. CLOSING FOCUSED CTA
-            ───────────────────────────────────────────────────────────── */}
-            <div className="text-center flex flex-col items-center gap-5 max-w-xl mx-auto py-8">
-              <span className="eyebrow text-accent tracking-[0.2em]">
-                {howItWorksCta.eyebrow}
-              </span>
-
-              <h2 className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight text-balance">
+            <section className="mx-auto flex max-w-xl flex-col items-center gap-3 text-center">
+              <span className="eyebrow text-accent">{howItWorksCta.eyebrow}</span>
+              <h2 className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
                 {howItWorksCta.title}
               </h2>
-
-              <p className="text-sm text-muted-foreground leading-relaxed font-sans max-w-md -mt-1">
-                {howItWorksCta.description}
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-3 w-full max-w-xs sm:max-w-none">
-                <Button
-                  href={howItWorksCta.primaryCta.href}
-                  variant="primary"
-                  size="md"
-                  className="w-full sm:w-auto sm:px-8"
-                >
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{howItWorksCta.description}</p>
+              <div className="flex w-full max-w-xs flex-col items-center justify-center gap-3 pt-3 sm:max-w-none sm:flex-row">
+                <Button href={howItWorksCta.primaryCta.href} variant="primary" size="md" className="w-full sm:w-auto sm:px-8">
                   {howItWorksCta.primaryCta.label}
                 </Button>
-
-                <Button
-                  href={howItWorksCta.secondaryCta.href}
-                  variant="outline"
-                  size="md"
-                  className="w-full sm:w-auto sm:px-8"
-                >
+                <Button href={howItWorksCta.secondaryCta.href} variant="outline" size="md" className="w-full sm:w-auto sm:px-8">
                   {howItWorksCta.secondaryCta.label}
                 </Button>
               </div>
-            </div>
+            </section>
           </div>
         </Container>
       </div>

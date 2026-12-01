@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
@@ -11,6 +12,11 @@ import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { productsInCollection } from "@/lib/catalogue";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, Sparkles } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Collections — Nails by Fufs",
+  description: "Browse every Nails by Fufs collection of handmade press-on nails.",
+};
 
 /*
  * `force-dynamic` is no longer needed here.
@@ -30,39 +36,46 @@ import { ArrowRight, Sparkles } from "lucide-react";
 export default async function CollectionsPage() {
   const { collections, products } = await getStorefrontCatalogue();
 
-  const featuredCollection =
-    collections.find((c) => c.featured && c.slug === "core-edit") || collections[0];
+  const featuredCollection = collections.find((c) => c.featured) || collections[0];
 
   if (!featuredCollection) {
     return (
-      <Shell>
-        <div className="py-16 sm:py-24 text-center text-sm text-muted-foreground">
-          No collections are published yet.
-        </div>
-      </Shell>
+      <StudioBoundary collections={collections} products={products}>
+        <Shell>
+          <Container size="wide">
+            <div className="card my-16 flex flex-col items-center gap-4 px-6 py-16 text-center">
+              <h1 className="font-display text-3xl font-light text-foreground">Collections are coming soon</h1>
+              <p className="max-w-sm text-sm text-muted-foreground">In the meantime, browse every set in the shop.</p>
+              <Button href="/shop" variant="primary" size="md">
+                Browse all sets
+              </Button>
+            </div>
+          </Container>
+        </Shell>
+      </StudioBoundary>
     );
   }
 
   const secondaryCollections = collections.filter((c) => c.slug !== featuredCollection.slug);
+  const featuredCount = productsInCollection(products, featuredCollection.slug).length;
 
   return (
     <StudioBoundary collections={collections} products={products}>
       <Shell>
-        <div className="py-12 sm:py-16 lg:py-20 bg-background">
+        <div className="bg-background pb-16 pt-8 sm:pb-24 sm:pt-12">
           <Container size="wide">
-            <div className="flex flex-col gap-12 sm:gap-16 lg:gap-24">
-              {/* Page Header */}
-              <div className="flex flex-col gap-3 max-w-xl">
-                <span className="eyebrow text-accent tracking-[0.2em]">Curated Series</span>
-                <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
-                  Collections
+            <div className="flex flex-col gap-12 sm:gap-16 lg:gap-20">
+              <header className="flex flex-col gap-2 animate-rise">
+                <span className="eyebrow text-accent">Collections</span>
+                <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
+                  Find your edit
                 </h1>
-                <p className="text-sm text-muted-foreground leading-relaxed font-sans max-w-md">
-                  Seasonal edits and focused design series created by independent nail artist Fufs.
+                <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Small series of sets, each with its own mood. Every one is made by hand.
                 </p>
-              </div>
+              </header>
 
-              {/* Featured Hero Collection (Lookbook Banner Treatment) */}
+              {/* Featured collection: big cover with text overlaid */}
               <StudioCardFrame
                 entityType="collection"
                 id={featuredCollection.slug}
@@ -70,84 +83,83 @@ export default async function CollectionsPage() {
                 isMissingImage={!featuredCollection.coverImageUrl}
                 featured={featuredCollection.featured}
               >
-                <div className="relative border-y border-border py-8 sm:py-12 bg-surface-subtle/20 w-full">
-                  <div className="flex flex-col gap-6">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                      <div className="flex flex-col gap-2 max-w-xl">
-                        <StudioCollectionText
-                          collection={featuredCollection}
-                          field="tag"
-                          fallback="Featured Series"
-                          as="span"
-                          className="eyebrow text-accent"
-                        />
-                        <StudioCollectionText
-                          collection={featuredCollection}
-                          field="title"
-                          as="h2"
-                          className="font-display font-light text-3xl sm:text-4xl lg:text-5xl text-foreground tracking-tight"
-                        />
-                        <StudioCollectionText
-                          collection={featuredCollection}
-                          field="subtitle"
-                          as="p"
-                          className="text-xs uppercase tracking-[0.16em] text-muted-foreground font-mono"
-                        />
-                      </div>
-                      <StudioCollectionText
-                        collection={featuredCollection}
-                        field="description"
-                        as="p"
-                        className="text-sm text-muted-foreground max-w-md leading-relaxed font-sans"
-                      />
+                <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
+                  <Link
+                    href={`/collections/${featuredCollection.slug}`}
+                    className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:col-span-7"
+                    aria-label={`View ${featuredCollection.title}`}
+                  >
+                    <ImagePlaceholder
+                      ratio="classic"
+                      src={featuredCollection.coverImageUrl ?? collectionReferencePhoto(featuredCollection.slug)?.url}
+                      alt=""
+                      label={featuredCollection.title}
+                      sizes="(max-width: 1023px) 94vw, 56vw"
+                      interactive
+                      eager
+                      className="w-full rounded-3xl"
+                    />
+                  </Link>
+
+                  <div className="flex flex-col gap-3 lg:col-span-5">
+                    <StudioCollectionText
+                      collection={featuredCollection}
+                      field="tag"
+                      fallback="Featured"
+                      as="span"
+                      className="eyebrow text-accent"
+                    />
+                    <StudioCollectionText
+                      collection={featuredCollection}
+                      field="title"
+                      as="h2"
+                      className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl lg:text-5xl"
+                    />
+                    <StudioCollectionText
+                      collection={featuredCollection}
+                      field="subtitle"
+                      as="p"
+                      className="text-sm text-muted-foreground"
+                    />
+                    <StudioCollectionText
+                      collection={featuredCollection}
+                      field="description"
+                      as="p"
+                      className="text-sm leading-relaxed text-muted-foreground sm:text-base"
+                    />
+                    <div className="flex flex-wrap items-center gap-4 pt-3">
+                      <Button
+                        href={`/collections/${featuredCollection.slug}`}
+                        variant="primary"
+                        size="md"
+                        rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}
+                      >
+                        View collection
+                      </Button>
+                      <span className="text-sm text-muted-foreground">
+                        {featuredCount} {featuredCount === 1 ? "set" : "sets"}
+                      </span>
                     </div>
-
-                    {/* Large Lookbook Visual */}
-                    <Link
-                      href={`/collections/${featuredCollection.slug}`}
-                      className="group block relative w-full overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                    >
-                      <ImagePlaceholder
-                        ratio="wide"
-                        src={featuredCollection.coverImageUrl ?? collectionReferencePhoto(featuredCollection.slug)?.url}
-                        alt=""
-                        label={featuredCollection.title}
-                        sizes="(max-width: 1023px) 94vw, 48vw"
-                        interactive
-                        className="w-full max-h-[520px] shadow-xs"
-                      />
-
-                      <div className="flex items-center justify-between pt-4 px-1">
-                        <span className="text-xs uppercase tracking-[0.18em] font-medium text-foreground group-hover:text-accent transition-colors">
-                          Explore {featuredCollection.title}
-                        </span>
-                        <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                          <span className="text-[11px] font-mono text-muted-foreground">
-                            {productsInCollection(products, featuredCollection.slug).length} Sets
-                          </span>
-                          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                        </div>
-                      </div>
-                    </Link>
                   </div>
                 </div>
               </StudioCardFrame>
 
-              {/* Secondary Collections: Asymmetrical 2-Column Lookbook Rhythm */}
-              <div className="flex flex-col gap-8">
-                <div className="border-b border-border pb-3">
-                  <span className="eyebrow text-accent">Seasonal & Studio Releases</span>
-                </div>
+              {secondaryCollections.length > 0 && (
+                <section aria-labelledby="more-collections" className="flex flex-col gap-6 sm:gap-8">
+                  <h2
+                    id="more-collections"
+                    className="font-display text-2xl font-light tracking-tight text-foreground sm:text-3xl"
+                  >
+                    More collections
+                  </h2>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                  {secondaryCollections.map((col, idx) => {
-                    const colSpan = idx % 2 === 0 ? "lg:col-span-7" : "lg:col-span-5";
-                    const imageRatio = idx % 2 === 0 ? "classic" : "portrait";
-                    const productCount = productsInCollection(products, col.slug).length;
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:gap-x-8">
+                    {secondaryCollections.map((col) => {
+                      const productCount = productsInCollection(products, col.slug).length;
 
-                    return (
-                      <div key={col.slug} className={colSpan}>
+                      return (
                         <StudioCardFrame
+                          key={col.slug}
                           entityType="collection"
                           id={col.slug}
                           name={col.title}
@@ -156,71 +168,69 @@ export default async function CollectionsPage() {
                         >
                           <Link
                             href={`/collections/${col.slug}`}
-                            className="group flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent w-full"
+                            className="group/col flex w-full flex-col gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                           >
-                            <div className="relative w-full overflow-hidden bg-surface-subtle">
-                              <ImagePlaceholder
-                                ratio={imageRatio}
-                                src={col.coverImageUrl ?? collectionReferencePhoto(col.slug)?.url}
-                                alt=""
-                                label={col.title}
-                                sizes="(max-width: 1023px) 94vw, 52vw"
-                                interactive
-                                className="w-full shadow-xs"
-                              />
-                            </div>
+                            <ImagePlaceholder
+                              ratio="classic"
+                              src={col.coverImageUrl ?? collectionReferencePhoto(col.slug)?.url}
+                              alt=""
+                              label={col.title}
+                              sizes="(max-width: 639px) 94vw, 46vw"
+                              interactive
+                              className="w-full"
+                            />
 
-                            <div className="flex flex-col gap-1.5">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="eyebrow text-accent">{col.tag || "Studio Series"}</span>
-                                <span className="text-[11px] font-mono text-muted-foreground">{productCount} Sets</span>
+                            <div className="flex flex-col gap-1.5 px-1">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="eyebrow text-accent">{col.tag || "Collection"}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {productCount} {productCount === 1 ? "set" : "sets"}
+                                </span>
                               </div>
-
                               <StudioCollectionText
                                 collection={col}
                                 field="title"
                                 as="h3"
-                                className="font-display text-2xl sm:text-3xl text-foreground font-light tracking-wide group-hover:text-accent transition-colors"
+                                className="font-display text-2xl font-light text-foreground transition-colors group-hover/col:text-accent sm:text-3xl"
                               />
-
                               <StudioCollectionText
                                 collection={col}
                                 field="description"
                                 as="p"
-                                className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans line-clamp-2"
+                                className="line-clamp-2 text-sm leading-relaxed text-muted-foreground"
                               />
-
-                              <div className="inline-flex items-center gap-1.5 text-accent text-xs pt-1">
-                                <span className="uppercase tracking-[0.14em]">View Collection</span>
-                                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-1" />
-                              </div>
                             </div>
                           </Link>
                         </StudioCardFrame>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
-              {/* Bespoke Custom Orders Prompt */}
-              <div className="p-8 sm:p-12 border border-border bg-surface-subtle/30 text-center flex flex-col items-center gap-5 max-w-2xl mx-auto">
-                <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span className="eyebrow text-accent">Bespoke Inquiries</span>
+              <section
+                aria-labelledby="custom-prompt"
+                className="relative overflow-hidden rounded-3xl border border-border bg-surface-subtle/60 px-6 py-10 text-center sm:px-12 sm:py-14"
+              >
+                <div aria-hidden="true" className="pointer-events-none absolute -left-24 -bottom-24 size-72 rounded-full bg-accent/15 blur-3xl" />
+                <div className="relative mx-auto flex max-w-xl flex-col items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 eyebrow text-accent">
+                    <Sparkles className="size-3.5" aria-hidden="true" />
+                    Custom sets
+                  </span>
+                  <h2 id="custom-prompt" className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl">
+                    Have something else in mind?
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    A colour to match an outfit, a bridal set, or art of your own — tell Fufs and she&apos;ll make it.
+                  </p>
+                  <div className="pt-3">
+                    <Button href="/custom" variant="primary" size="md">
+                      Request a custom set
+                    </Button>
+                  </div>
                 </div>
-                <h3 className="font-display font-light text-2xl sm:text-4xl text-foreground">
-                  Commission a Unique Design
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Looking for a personalized colorway, matching bridal set, or one-of-a-kind art? Work directly with Fufs to bring your concept to life.
-                </p>
-                <div className="pt-2">
-                  <Button href="/custom" variant="primary" size="md">
-                    Request Custom Orders
-                  </Button>
-                </div>
-              </div>
+              </section>
             </div>
           </Container>
         </div>

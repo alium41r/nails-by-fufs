@@ -112,7 +112,7 @@ describe("toProductView", () => {
 
   it("formats a real price in PKR", () => {
     expect(toProductView(productRow({ price_minor: 4500, currency: "PKR" }), []).price).toBe(
-      "PKR 45.00",
+      "PKR 45",
     );
   });
 

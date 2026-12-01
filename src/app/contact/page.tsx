@@ -4,256 +4,228 @@ import Link from "next/link";
 import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { contactHero } from "@/data/contact";
+import { InstagramIcon, WhatsAppIcon } from "@/components/ui/BrandIcons";
+import { contactHero, contactWhatsApp } from "@/data/contact";
 import { getSiteContent } from "@/lib/site-content";
-import { Sparkles, ArrowRight, Mail, Phone, MapPin, FileText } from "lucide-react";
+import { instagramUrlFor, whatsAppNumberFor } from "@/lib/site-content-schema";
+import { whatsAppLink } from "@/lib/whatsapp";
+import { ArrowRight, CalendarHeart, Mail, MapPin, Phone, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Contact the Studio — Nails by Fufs",
   description:
-    "Contact Nails by Fufs by email or phone for questions about sizing, orders, custom commissions, or studio assistance.",
+    "Message Nails by Fufs on WhatsApp, or call or email the studio, about sizing, orders and custom sets.",
 };
 
 const POLICY_LINKS = [
-  { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Returns & Refunds", href: "/returns-refunds" },
-  { label: "Shipping & Service Policy", href: "/shipping-policy" },
-  { label: "Terms & Conditions", href: "/terms" },
+  { label: "Shipping", href: "/shipping-policy" },
+  { label: "Returns & refunds", href: "/returns-refunds" },
+  { label: "Privacy", href: "/privacy-policy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 /**
  * The studio's public contact details are owner-managed (`site.contact` and
- * `site.identity`).
+ * `site.identity`), the same documents the policy pages read, so correcting a
+ * phone number in the admin updates every page at once.
  *
- * This page previously read the hardcoded `@/config/business`, which meant an
- * owner who corrected their phone number in the admin would see the *policy*
- * pages update while this page kept publishing the old one. Both now read the
- * same document.
+ * WhatsApp leads: it is how almost every customer conversation happens. Phone,
+ * email and Instagram (when set) are the alternatives.
  */
 export default async function ContactPage() {
   const { identity, contact } = await getSiteContent();
 
-  const emailHref = `mailto:${contact.email}`;
-  const phoneHref = `tel:${contact.phone.replace(/[^\d+]/g, "")}`;
-  const contactRows = [
-    { label: "Email", value: contact.email },
-    { label: "Phone", value: contact.phone },
-    { label: "Address", value: contact.addressLines.join(", ") },
-    { label: "Country", value: contact.country },
-  ];
+  const whatsappHref = whatsAppLink(whatsAppNumberFor(contact), contactWhatsApp.message);
+  const instagramHref = instagramUrlFor(contact);
+  const phoneDigits = contact.phone.replace(/[^\d+]/g, "");
+  const address = contact.addressLines.filter(Boolean).join(", ");
+
+  const methods = [
+    phoneDigits && {
+      key: "phone",
+      href: `tel:${phoneDigits}`,
+      label: "Call",
+      value: contact.phone,
+      icon: Phone,
+      external: false,
+    },
+    contact.email && {
+      key: "email",
+      href: `mailto:${contact.email}`,
+      label: "Email",
+      value: contact.email,
+      icon: Mail,
+      external: false,
+    },
+    instagramHref && {
+      key: "instagram",
+      href: instagramHref,
+      label: "Instagram",
+      value: `@${contact.instagram.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/$/, "")}`,
+      icon: InstagramIcon,
+      external: true,
+    },
+  ].filter(Boolean) as {
+    key: string;
+    href: string;
+    label: string;
+    value: string;
+    icon: React.ComponentType<{ className?: string }>;
+    external: boolean;
+  }[];
 
   return (
     <Shell>
-      <div className="py-10 sm:py-14 lg:py-20 bg-background">
-        <Container size="wide">
-          <div className="flex flex-col gap-12 sm:gap-16 lg:gap-20">
-            {/* ─────────────────────────────────────────────────────────────
-                01. BREADCRUMBS & HERO
-            ───────────────────────────────────────────────────────────── */}
-            <div className="flex flex-col gap-6 max-w-2xl mx-auto text-center">
-              <div className="self-center">
-                <Breadcrumbs
-                  items={[
-                    { label: "Home", href: "/" },
-                    { label: "Contact" },
-                  ]}
-                />
-              </div>
+      <div className="bg-background pb-16 pt-4 sm:pb-24 sm:pt-8">
+        <Container size="default">
+          <div className="flex flex-col gap-12 sm:gap-16">
+            <div className="flex flex-col gap-6">
+              <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
 
-              <div className="flex flex-col gap-3 pt-2">
-                <span className="eyebrow text-accent tracking-[0.2em]">
-                  {contactHero.eyebrow}
-                </span>
-
-                <h1 className="font-display font-light text-4xl sm:text-5xl lg:text-6xl text-foreground tracking-tight text-balance">
+              <div className="mx-auto flex max-w-2xl flex-col gap-3 text-center animate-rise">
+                <span className="eyebrow text-accent">{contactHero.eyebrow}</span>
+                <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
                   {contactHero.title}
                 </h1>
-
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed font-sans max-w-lg mx-auto">
+                <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {contactHero.description}
                 </p>
               </div>
             </div>
 
-            {/* ─────────────────────────────────────────────────────────────
-                02. DIRECT CONTACT METHODS & COMMISSION REFERRAL
-            ───────────────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 max-w-4xl mx-auto w-full items-start">
-              {/* Direct Contact Card (Left 7 Cols) */}
-              <div className="lg:col-span-7">
-                <div className="p-6 sm:p-8 border border-border bg-surface flex flex-col gap-5">
-                  <div className="flex flex-col gap-1">
-                    <span className="eyebrow text-accent">Direct Contact</span>
-                    <h2 className="font-display font-light text-2xl text-foreground">
-                      Reach the Studio
-                    </h2>
-                    <p className="text-xs text-muted-foreground leading-relaxed font-sans">
-                      Email and phone are the studio&apos;s contact channels for sizing
-                      advice, order questions and commissions.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col divide-y divide-border/60 border-y border-border/60">
-                    <a
-                      href={emailHref}
-                      className="flex items-center gap-3 py-3.5 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                    >
-                      <span className="w-9 h-9 shrink-0 border border-border bg-surface-subtle flex items-center justify-center text-accent">
-                        <Mail className="h-4 w-4" />
-                      </span>
-                      <span className="flex flex-col min-w-0">
-                        <span className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground">
-                          Email
-                        </span>
-                        <span className="text-sm text-foreground font-sans group-hover:text-accent transition-colors truncate">
-                          {contact.email}
-                        </span>
-                      </span>
-                    </a>
-
-                    <a
-                      href={phoneHref}
-                      className="flex items-center gap-3 py-3.5 group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-                    >
-                      <span className="w-9 h-9 shrink-0 border border-border bg-surface-subtle flex items-center justify-center text-accent">
-                        <Phone className="h-4 w-4" />
-                      </span>
-                      <span className="flex flex-col min-w-0">
-                        <span className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground">
-                          Phone
-                        </span>
-                        <span className="text-sm text-foreground font-sans group-hover:text-accent transition-colors">
-                          {contact.phone}
-                        </span>
-                      </span>
-                    </a>
-
-                    <div className="flex items-center gap-3 py-3.5">
-                      <span className="w-9 h-9 shrink-0 border border-border bg-surface-subtle flex items-center justify-center text-accent">
-                        <MapPin className="h-4 w-4" />
-                      </span>
-                      <span className="flex flex-col min-w-0">
-                        <span className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground">
-                          Studio
-                        </span>
-                        <span className="text-sm text-foreground font-sans">
-                          {contact.addressLines.join(", ")}
-                        </span>
-                      </span>
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+              {/* Primary: WhatsApp */}
+              {whatsappHref && (
+                <section
+                  aria-labelledby="whatsapp-heading"
+                  className="relative overflow-hidden rounded-3xl border border-accent/30 bg-accent-subtle/60 px-6 py-8 text-center sm:px-10 sm:py-10"
+                >
+                  <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-accent/20 blur-3xl" />
+                  <div className="relative flex flex-col items-center gap-4">
+                    <span className="inline-flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-soft">
+                      <WhatsAppIcon className="size-7" />
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      <h2 id="whatsapp-heading" className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl">
+                        {contactWhatsApp.title}
+                      </h2>
+                      <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
+                        {contactWhatsApp.description}
+                      </p>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Referral & Policy Links (Right 5 Cols) */}
-              <div className="lg:col-span-5 flex flex-col gap-6 lg:border-l lg:border-border lg:pl-10">
-                {/* Bespoke Commission Callout */}
-                <div className="p-6 border border-border bg-surface-subtle/30 flex flex-col gap-3">
-                  <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span className="eyebrow text-accent">Bespoke Requests</span>
-                  </div>
-                  <h3 className="font-display text-xl text-foreground font-light">
-                    Commissioning a Custom Set?
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed font-sans">
-                    If you have specific shape, length, and photo reference inspiration, our dedicated custom request form is the best place to submit your ideas.
-                  </p>
-                  <div className="pt-1">
-                    <Link
-                      href="/custom"
-                      className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] text-accent hover:underline font-medium"
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-13 min-h-[52px] w-full max-w-xs items-center justify-center gap-2.5 rounded-full bg-accent px-8 text-xs font-medium uppercase tracking-[0.14em] text-accent-foreground shadow-soft transition-[background-color,transform] hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px]"
                     >
-                      <span>Go to Custom Order Form</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                      <WhatsAppIcon className="size-5" />
+                      Chat on WhatsApp
+                    </a>
+                    <p className="text-xs text-muted-foreground">{whatsAppNumberFor(contact)}</p>
                   </div>
-                </div>
+                </section>
+              )}
 
-                {/* Policy Links */}
-                <div className="p-6 border border-border bg-surface flex flex-col gap-3">
-                  <div className="inline-flex items-center gap-1.5 text-accent text-xs">
-                    <FileText className="h-3.5 w-3.5" />
-                    <span className="eyebrow text-accent">Policies</span>
-                  </div>
-                  <h3 className="font-display text-xl text-foreground font-light">
-                    How Orders Work
-                  </h3>
-                  <ul className="flex flex-col gap-2 text-xs">
-                    {POLICY_LINKS.map((policy) => (
-                      <li key={policy.href}>
-                        <Link
-                          href={policy.href}
-                          className="text-muted-foreground hover:text-accent transition-colors underline-offset-4 hover:underline"
-                        >
-                          {policy.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+              {/* Other ways */}
+              {methods.length > 0 && (
+                <ul className={`grid grid-cols-1 gap-3 ${methods.length > 2 ? "sm:grid-cols-3" : methods.length === 2 ? "sm:grid-cols-2" : ""}`}>
+                  {methods.map(({ key, href, label, value, icon: Icon, external }) => (
+                    <li key={key}>
+                      <a
+                        href={href}
+                        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                        className="group/method flex h-full min-h-16 items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition-[border-color,box-shadow] hover:border-accent/50 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-subtle text-accent">
+                          <Icon className="size-5" />
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-xs text-muted-foreground">{label}</span>
+                          <span className="truncate text-sm font-medium text-foreground transition-colors group-hover/method:text-accent">
+                            {value}
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {address && (
+                <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-surface-subtle/50 p-4">
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-accent">
+                    <MapPin className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-xs text-muted-foreground">Studio</span>
+                    <span className="text-sm text-foreground">
+                      {address}
+                      {contact.country ? `, ${contact.country}` : ""}
+                    </span>
+                  </span>
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* ─────────────────────────────────────────────────────────────
-                03. BUSINESS INFORMATION
-            ───────────────────────────────────────────────────────────── */}
+            {/* Helpful next steps */}
+            <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
+              <Link
+                href="/custom"
+                className="group/next flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5 transition-[border-color,box-shadow] hover:border-accent/50 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-6"
+              >
+                <Sparkles className="size-5 text-accent" aria-hidden="true" />
+                <span className="font-display text-xl font-light text-foreground sm:text-2xl">Want a custom set?</span>
+                <span className="text-sm text-muted-foreground">Share your idea and photos in one short form.</span>
+                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent">
+                  Request a custom set
+                  <ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
+              <Link
+                href="/book-appointment"
+                className="group/next flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5 transition-[border-color,box-shadow] hover:border-accent/50 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-6"
+              >
+                <CalendarHeart className="size-5 text-accent" aria-hidden="true" />
+                <span className="font-display text-xl font-light text-foreground sm:text-2xl">Visit the studio</span>
+                <span className="text-sm text-muted-foreground">Book a time to have your set applied in the studio.</span>
+                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent">
+                  Book an appointment
+                  <ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
+            </div>
+
+            {/* Business information, as published on the policy pages */}
             <section
               aria-labelledby="business-information-heading"
-              className="max-w-4xl mx-auto w-full flex flex-col gap-6"
+              className="mx-auto flex w-full max-w-3xl flex-col gap-4 border-t border-border pt-10"
             >
-              <div className="flex flex-col gap-2">
-                <span className="eyebrow text-accent tracking-[0.2em]">Studio Information</span>
-                <h2
-                  id="business-information-heading"
-                  className="font-display font-light text-2xl sm:text-3xl text-foreground tracking-tight"
-                >
-                  Business Information
-                </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans max-w-xl">
-                  The studio&apos;s published contact details. These also appear on our policy pages.
-                </p>
-              </div>
-
-              <dl className="border border-border bg-surface divide-y divide-border/60">
-                <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 px-5 py-3.5">
-                  <dt className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground sm:w-52 shrink-0">
-                    Business name
-                  </dt>
-                  <dd className="text-sm text-foreground font-sans">{identity.name}</dd>
-                </div>
-
-                {contactRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 px-5 py-3.5"
-                  >
-                    <dt className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground sm:w-52 shrink-0">
-                      {row.label}
-                    </dt>
-                    <dd className="text-sm text-foreground font-sans">{row.value}</dd>
-                  </div>
-                ))}
+              <h2 id="business-information-heading" className="font-display text-2xl font-light text-foreground">
+                Business information
+              </h2>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
+                <dt className="text-muted-foreground">Business name</dt>
+                <dd className="text-foreground">{identity.name}</dd>
+                <dt className="text-muted-foreground">Email</dt>
+                <dd className="break-words text-foreground">{contact.email}</dd>
+                <dt className="text-muted-foreground">Phone</dt>
+                <dd className="text-foreground">{contact.phone}</dd>
+                <dt className="text-muted-foreground">Address</dt>
+                <dd className="text-foreground">{address}</dd>
+                <dt className="text-muted-foreground">Country</dt>
+                <dd className="text-foreground">{contact.country}</dd>
               </dl>
-
-              <p className="text-xs text-muted-foreground leading-relaxed font-sans">
-                Our{" "}
-                <Link href="/privacy-policy" className="text-accent hover:underline underline-offset-4">
-                  Privacy Policy
-                </Link>
-                ,{" "}
-                <Link href="/returns-refunds" className="text-accent hover:underline underline-offset-4">
-                  Returns &amp; Refunds
-                </Link>
-                ,{" "}
-                <Link href="/shipping-policy" className="text-accent hover:underline underline-offset-4">
-                  Shipping &amp; Service Policy
-                </Link>{" "}
-                and{" "}
-                <Link href="/terms" className="text-accent hover:underline underline-offset-4">
-                  Terms &amp; Conditions
-                </Link>{" "}
-                explain how orders, delivery and your information are handled.
+              <p className="flex flex-wrap gap-x-4 gap-y-2 pt-2 text-sm">
+                {POLICY_LINKS.map((policy) => (
+                  <Link
+                    key={policy.href}
+                    href={policy.href}
+                    className="rounded-full text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {policy.label}
+                  </Link>
+                ))}
               </p>
             </section>
           </div>

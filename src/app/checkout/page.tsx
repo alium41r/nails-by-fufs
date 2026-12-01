@@ -3,19 +3,20 @@ import { Shell } from "@/components/layout/Shell";
 import { CheckoutContent } from "./checkout-content";
 import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { cartCatalogue } from "@/lib/cart-view";
-import { getSiteBasics } from "@/lib/site-content";
+import { getSiteContent } from "@/lib/site-content";
+import { whatsAppNumberFor } from "@/lib/site-content-schema";
 
 export const metadata: Metadata = {
   title: "Checkout — Nails by Fufs",
-  description: "Send an order request with your contact and delivery details.",
+  description: "Send your order request with your delivery details. Payment is arranged after Fufs confirms.",
   robots: { index: false, follow: false },
 };
 
 export default async function CheckoutPage() {
-  const [{ products }, { contact }] = await Promise.all([getStorefrontCatalogue(), getSiteBasics()]);
+  const [{ products }, content] = await Promise.all([getStorefrontCatalogue(), getSiteContent()]);
   return (
     <Shell>
-      <CheckoutContent catalogue={cartCatalogue(products)} country={contact.country} />
+      <CheckoutContent catalogue={cartCatalogue(products)} whatsapp={whatsAppNumberFor(content.contact)} />
     </Shell>
   );
 }

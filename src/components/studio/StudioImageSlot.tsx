@@ -61,7 +61,7 @@ export function StudioImageControl({
 
       if (mode === "clear") {
         const result = await clearSiteImage({ key: contentKey, pathField });
-        if (!result.ok) setError(result.error ?? "That could not be removed.");
+        if (!result.ok) setError(result.error ?? "That couldn’t be removed. Please try again.");
         else window.location.reload();
         return;
       }
@@ -82,7 +82,7 @@ export function StudioImageControl({
         body: file,
       });
       if (!put.ok) {
-        setError("The upload did not complete. Please try again.");
+        setError("The photo didn’t upload. Please try again.");
         return;
       }
 
@@ -102,7 +102,7 @@ export function StudioImageControl({
       // — from having to mirror image state it does not own.
       window.location.reload();
     } catch {
-      setError("The upload did not complete. Please try again.");
+      setError("The photo didn’t upload. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -134,7 +134,7 @@ export function StudioImageControl({
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="touch-target inline-flex items-center justify-center gap-1 rounded-xs border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-stone-100 shadow-xs hover:bg-stone-900 disabled:opacity-60 cursor-pointer"
+        className="touch-target inline-flex items-center justify-center gap-1 rounded-xl border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] text-stone-100 shadow-xs hover:bg-stone-900 disabled:opacity-60 cursor-pointer"
         title={`Upload ${label}`}
       >
         {busy ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <ImagePlus className="h-2.5 w-2.5 text-accent" />}
@@ -144,7 +144,7 @@ export function StudioImageControl({
         type="button"
         disabled={busy}
         onClick={() => void upload(new File([], "clear"), "clear")}
-        className="touch-target inline-flex items-center justify-center rounded-xs border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] font-mono uppercase tracking-wider text-stone-300 shadow-xs hover:text-rose-300 disabled:opacity-60 cursor-pointer"
+        className="touch-target inline-flex items-center justify-center rounded-xl border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] text-stone-300 shadow-xs hover:text-rose-300 disabled:opacity-60 cursor-pointer"
         title={`Remove ${label}`}
       >
         Clear
@@ -152,7 +152,7 @@ export function StudioImageControl({
       {error && (
         <span
           role="status"
-          className="rounded-xs border border-rose-800/60 bg-rose-950/90 px-2 py-1 text-[9px] font-mono text-rose-200"
+          className="rounded-xl border border-rose-800/60 bg-rose-950/90 px-2 py-1 text-[9px] text-rose-200"
         >
           {error}
         </span>

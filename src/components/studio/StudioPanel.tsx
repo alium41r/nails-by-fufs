@@ -166,12 +166,12 @@ export function StudioPanel() {
 
   const panelTitle =
     activePanel.type === "images"
-      ? "Product photos"
+      ? "Photos"
       : activePanel.type === "product"
-        ? resolvedProduct?.name || "Product editor"
+        ? resolvedProduct?.name || "Edit set"
         : activePanel.type === "content"
-          ? (contentDocument?.document.label ?? "Storefront content")
-          : resolvedCollection?.title || "Collection editor";
+          ? (contentDocument?.document.label ?? "Page text")
+          : resolvedCollection?.title || "Edit collection";
 
   return (
     <>
@@ -179,7 +179,7 @@ export function StudioPanel() {
           by keyboard and announced, instead of a click-only div. */}
       <button
         type="button"
-        aria-label="Close Studio editor panel"
+        aria-label="Close the editor"
         tabIndex={-1}
         className="fixed inset-0 top-11 z-40 bg-stone-950/40 backdrop-blur-xs sm:hidden cursor-default"
         onClick={closePanel}
@@ -191,8 +191,8 @@ export function StudioPanel() {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label={`Studio Mode: ${panelTitle}`}
-        className="fixed top-11 bottom-0 right-0 z-50 flex w-full flex-col bg-surface border-l border-border shadow-2xl animate-in slide-in-from-right duration-200 sm:w-[420px] lg:w-[460px]"
+        aria-label={`Edit: ${panelTitle}`}
+        className="fixed top-11 right-0 bottom-0 z-50 flex w-full flex-col border-l border-border bg-surface shadow-lift animate-in slide-in-from-right duration-200 sm:top-14 sm:right-3 sm:bottom-3 sm:w-[420px] sm:overflow-hidden sm:rounded-3xl sm:border lg:w-[460px]"
       >
         {/*
           Panel chrome, as a real bar rather than a floating button.
@@ -204,16 +204,14 @@ export function StudioPanel() {
           sits above, keeps the dismiss affordance in the same place in every
           editor, and stays put while the form scrolls.
         */}
-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3">
-          <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            {panelTitle}
-          </span>
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
+          <span className="min-w-0 truncate text-[13px] font-medium text-muted-foreground">{panelTitle}</span>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={closePanel}
-            aria-label="Close Studio Panel"
-            className="touch-target -mr-1 inline-flex items-center justify-center rounded-xs border border-border bg-surface-subtle/80 p-1.5 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground cursor-pointer"
+            aria-label="Close the editor"
+            className="touch-target -mr-1.5 inline-flex cursor-pointer items-center justify-center rounded-full p-2 text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -242,7 +240,7 @@ export function StudioPanel() {
               />
             ) : (
               <div className="p-8 text-center text-sm text-muted-foreground">
-                This product is not in the catalogue. Reload the page to refresh.
+                This set can’t be found. Reload the page and try again.
               </div>
             ))}
 
@@ -272,7 +270,7 @@ export function StudioPanel() {
               />
             ) : (
               <div className="p-8 text-center text-sm text-muted-foreground">
-                This collection is not in the catalogue. Reload the page to refresh.
+                This collection can’t be found. Reload the page and try again.
               </div>
             ))}
 
@@ -287,14 +285,14 @@ export function StudioPanel() {
               />
             ) : (
               <div className="p-8 text-center text-sm text-muted-foreground">
-                Product photos not found.
+                These photos can’t be found. Reload the page and try again.
               </div>
             ))}
 
           {management.loadError && (
             <div
               role="alert"
-              className="mx-4 mb-4 mt-2 p-3 bg-rose-500/10 border border-rose-400/40 text-rose-600 dark:text-rose-400 text-xs rounded-xs"
+              className="mx-4 mt-2 mb-4 rounded-xl bg-danger-subtle p-3 text-[13px] text-danger"
             >
               {management.loadError}
             </div>

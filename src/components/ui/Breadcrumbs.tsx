@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface BreadcrumbItem {
@@ -12,34 +11,41 @@ export interface BreadcrumbsProps extends React.HTMLAttributes<HTMLElement> {
   items: BreadcrumbItem[];
 }
 
+/**
+ * A quiet "Shop / Collection" trail.
+ *
+ * Any item with an `href` is a link — including the last one, so a product page
+ * can end the trail on its collection without repeating the product's own name.
+ * An item without an `href` is the current page and is marked `aria-current`.
+ */
 export function Breadcrumbs({ items, className, ...props }: BreadcrumbsProps) {
+  const visible = items.filter((item) => item.label.trim() !== "");
+
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className={cn("flex items-center text-[11px] uppercase tracking-[0.16em] text-muted-foreground", className)}
-      {...props}
-    >
-      <ol className="flex items-center gap-1.5 flex-wrap">
-        {items.map((item, index) => {
-          const isLast = index === items.length - 1;
+    <nav aria-label="Breadcrumb" className={cn("min-w-0 text-xs text-muted-foreground", className)} {...props}>
+      <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        {visible.map((item, index) => {
+          const isLast = index === visible.length - 1;
 
           return (
-            <li key={index} className="inline-flex items-center gap-1.5">
-              {item.href && !isLast ? (
+            <li key={`${item.label}-${index}`} className="inline-flex min-w-0 items-center gap-2">
+              {item.href ? (
                 <Link
                   href={item.href}
-                  className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                  className="rounded-full py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className={cn(isLast ? "text-foreground font-medium" : "")} aria-current={isLast ? "page" : undefined}>
+                <span className="truncate text-foreground" aria-current="page">
                   {item.label}
                 </span>
               )}
 
               {!isLast && (
-                <ChevronRight className="h-3 w-3 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+                <span aria-hidden="true" className="text-muted-foreground/50">
+                  /
+                </span>
               )}
             </li>
           );

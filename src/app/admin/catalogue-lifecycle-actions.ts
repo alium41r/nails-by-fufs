@@ -9,6 +9,7 @@ import {
   describeProductWriteError,
   errorMessage,
   normalizeOptionalText,
+  parsePricePair,
   slugify,
 } from "@/lib/admin/catalogue-validation";
 import {
@@ -90,6 +91,17 @@ async function uniqueCollectionSlug(base: string): Promise<string> {
   return `${root}-${Date.now()}`;
 }
 
+/**
+ * Rupees as typed ("4,500", "4500.50") to whole paisa. Empty means no price.
+ */
+function rupeesToMinor(value: string): number | null | "invalid" {
+  const cleaned = value.replace(/[,\s]/g, "").replace(/^(PKR|Rs\.?)/i, "");
+  if (cleaned === "") return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return "invalid";
+  const minor = Math.round(Number(cleaned) * 100);
+  return Number.isSafeInteger(minor) && minor <= 2_147_483_647 ? minor : "invalid";
+}
+
 /** Next display order after the current maximum, so a new row lands last. */
 async function nextProductOrder(): Promise<number> {
   const max = await getPrisma().products.aggregate({ _max: { display_order: true } });
@@ -138,6 +150,15 @@ export async function createProduct(input: CreateProductInput): Promise<Catalogu
     }
   }
 
+  const shape = (input.shape ?? "").trim().slice(0, 60);
+  const finish = (input.finish ?? "").trim().slice(0, 80);
+
+  // Price in rupees as typed; stored as paisa, always PKR (see parsePricePair).
+  const price = rupeesToMinor(input.price ?? "");
+  if (price === "invalid") return { ok: false, error: "Enter the price as a number, e.g. 4500." };
+  const pricePair = parsePricePair(price === null ? "" : String(price));
+  if (!pricePair.ok) return { ok: false, error: "Enter the price as a number, e.g. 4500." };
+
   const slug = await uniqueProductSlug(slugify(input.slug?.trim() || name));
 
   try {
@@ -149,9 +170,11 @@ export async function createProduct(input: CreateProductInput): Promise<Catalogu
         descriptor: (input.descriptor ?? "").trim(),
         description: (input.description ?? "").trim(),
         // Required by the schema, not business claims: the owner fills these in.
-        shape: (input.shape ?? "").trim() || "Almond",
+        shape: shape || "Almond",
         default_length: input.defaultLength === "Short" || input.defaultLength === "Long" ? input.defaultLength : "Medium",
-        finish: (input.finish ?? "").trim(),
+        finish,
+        price_minor: pricePair.priceMinor,
+        currency: pricePair.currency,
         display_order: await nextProductOrder(),
         // Never published on creation: a draft must not reach the storefront.
         is_active: false,
@@ -160,7 +183,7 @@ export async function createProduct(input: CreateProductInput): Promise<Catalogu
     });
 
     invalidateCatalogue();
-    return { ok: true, id: created.id, slug: created.slug, message: `Created “${name}” as a draft.` };
+    return { ok: true, id: created.id, slug: created.slug, message: `Added “${name}”. It’s hidden until you show it in the shop.` };
   } catch (error) {
     return { ok: false, error: describeProductWriteError(errorMessage(error)) };
   }
@@ -228,7 +251,7 @@ export async function duplicateProduct(input: { productId: string }): Promise<Ca
     });
 
     invalidateCatalogue();
-    return { ok: true, id: created.id, slug: created.slug, message: `Duplicated as “${name}” (draft).` };
+    return { ok: true, id: created.id, slug: created.slug, message: `Copied as “${name}”. The copy is hidden until you show it.` };
   } catch (error) {
     return { ok: false, error: describeProductWriteError(errorMessage(error)) };
   }
@@ -265,7 +288,7 @@ export async function archiveProduct(input: {
   }
 
   invalidateCatalogue();
-  return { ok: true, message: "Archived. It is hidden from the storefront and can be restored." };
+  return { ok: true, message: "Archived. Customers can’t see it, and you can bring it back any time." };
 }
 
 /** Restores an archived product as an unpublished draft. */
@@ -294,10 +317,10 @@ export async function restoreProduct(input: { productId: string }): Promise<Cata
   if (product?.collections?.archived_at) {
     return {
       ok: true,
-      message: `Restored as a draft. Its collection “${product.collections.title}” is archived, so it stays hidden until that is restored too.`,
+      message: `Brought back, hidden for now. Its collection “${product.collections.title}” is archived, so restore that too before showing it.`,
     };
   }
-  return { ok: true, message: "Restored as a draft. Publish it when it is ready." };
+  return { ok: true, message: "Brought back. It’s hidden until you switch on “Show in shop”." };
 }
 
 /**
@@ -335,7 +358,7 @@ export async function deleteProduct(input: {
   if (input.confirmName.trim() !== product.name) {
     return {
       ok: false,
-      error: `To delete permanently, type the product's exact name (“${product.name}”).`,
+      error: `To delete for good, type the set’s exact name (“${product.name}”).`,
     };
   }
 
@@ -402,7 +425,7 @@ export async function createCollection(input: {
     });
 
     invalidateCatalogue();
-    return { ok: true, id: created.id, slug: created.slug, message: `Created “${title}” as a draft.` };
+    return { ok: true, id: created.id, slug: created.slug, message: `Added “${title}”. It’s hidden until you show it in the shop.` };
   } catch (error) {
     return { ok: false, error: describeCollectionWriteError(errorMessage(error)) };
   }
@@ -720,11 +743,11 @@ export async function bulkUpdateProducts(input: {
   switch (input.action) {
     case "activate":
       data = { is_active: true };
-      message = `Published ${ids.length} product${ids.length === 1 ? "" : "s"}.`;
+      message = `Now showing ${ids.length} set${ids.length === 1 ? "" : "s"} in the shop.`;
       break;
     case "deactivate":
       data = { is_active: false };
-      message = `Unpublished ${ids.length} product${ids.length === 1 ? "" : "s"}.`;
+      message = `Hid ${ids.length} set${ids.length === 1 ? "" : "s"} from the shop.`;
       break;
     case "feature":
       data = { featured: true };

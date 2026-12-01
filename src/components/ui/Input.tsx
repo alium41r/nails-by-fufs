@@ -44,7 +44,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3.5 flex items-center pointer-events-none text-muted-foreground">
+            <div className="absolute left-4 flex items-center pointer-events-none text-muted-foreground">
               {leftIcon}
             </div>
           )}
@@ -57,27 +57,27 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={ariaInvalid ?? Boolean(error)}
             aria-describedby={[describedBy, messageId].filter(Boolean).join(" ") || undefined}
             className={cn(
-              "w-full h-11 px-3.5 bg-surface text-foreground placeholder:text-muted-foreground/75 text-base sm:text-sm",
+              "w-full h-12 px-4 rounded-xl bg-surface text-foreground placeholder:text-muted-foreground/75 text-base sm:text-sm",
               "border border-border transition-colors duration-150",
-              "focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent",
+              "hover:border-foreground/30 focus-visible:outline-none focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent/15",
               "disabled:bg-surface-subtle disabled:text-muted-foreground disabled:cursor-not-allowed",
-              leftIcon && "pl-10",
-              rightIcon && "pr-10",
-              error && "border-rose-600 focus-visible:border-rose-600 focus-visible:ring-rose-600",
+              leftIcon && "pl-11",
+              rightIcon && "pr-11",
+              error && "border-danger focus-visible:border-danger focus-visible:ring-danger/15",
               className
             )}
             {...props}
           />
 
           {rightIcon && (
-            <div className="absolute right-3.5 flex items-center text-muted-foreground">
+            <div className="absolute right-4 flex items-center text-muted-foreground">
               {rightIcon}
             </div>
           )}
         </div>
 
         {error && (
-          <p id={messageId} className="text-sm text-rose-700 dark:text-rose-300 mt-0.5">{error}</p>
+          <p id={messageId} className="text-sm text-danger mt-0.5">{error}</p>
         )}
         {!error && helperText && (
           <p id={messageId} className="text-sm text-muted-foreground mt-0.5">{helperText}</p>

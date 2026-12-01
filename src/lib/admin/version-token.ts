@@ -54,6 +54,9 @@ export async function readCollectionVersion(collectionId: string): Promise<strin
 /** Columns a guarded update may write. Values are always bound parameters. */
 export type GuardedValue = string | number | boolean | string[] | null;
 
+/** Columns holding a uuid, which need an explicit cast in the SET list. */
+const UUID_COLUMNS = new Set(["collection_id"]);
+
 export class VersionMismatchError extends Error {
   constructor() {
     super("version-mismatch");
@@ -81,7 +84,11 @@ async function guardedUpdate(
   const columns = Object.keys(values);
   if (columns.length === 0) throw new Error("guardedUpdate needs at least one column");
 
-  const assignments = columns.map((column, index) => `${column} = $${index + 2}`).join(", ");
+  // A uuid column is cast explicitly: a bound text parameter does not coerce to
+  // uuid on every driver path.
+  const assignments = columns
+    .map((column, index) => `${column} = $${index + 2}${UUID_COLUMNS.has(column) ? "::uuid" : ""}`)
+    .join(", ");
   const parameters = columns.map((column) => values[column]);
 
   const affected = await getPrisma().$executeRawUnsafe(

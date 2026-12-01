@@ -25,7 +25,7 @@ export function AnnouncementBar({ announcement }: { announcement: AnnouncementCo
   return (
     <aside
       aria-label="Announcement"
-      className="w-full bg-surface-subtle border-b border-border text-foreground/85 transition-colors duration-150"
+      className="w-full bg-accent text-accent-foreground"
     >
       <Container size="wide">
         <div className="flex h-8 sm:h-9 items-center justify-center text-center px-2">
@@ -35,12 +35,12 @@ export function AnnouncementBar({ announcement }: { announcement: AnnouncementCo
             {announcement.href ? (
               <Link
                 href={announcement.href}
-                className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-foreground/80 hover:text-foreground hover:underline underline-offset-2 transition-colors"
+                className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase hover:underline underline-offset-4"
               >
                 {announcement.text}
               </Link>
             ) : (
-              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-foreground/80">
+              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase">
                 {announcement.text}
               </span>
             )}

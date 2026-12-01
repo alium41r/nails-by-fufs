@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "accent" | "outline" | "ghost" | "link";
+  variant?: "primary" | "accent" | "outline" | "ghost" | "link" | "soft";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
   fullWidth?: boolean;
@@ -31,32 +31,34 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium tracking-[0.12em] uppercase transition-all duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45 select-none";
+      "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[0.14em] uppercase transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-45 select-none cursor-pointer";
 
     const variantStyles = {
       primary:
-        "bg-foreground text-background hover:opacity-90 active:scale-[0.99] shadow-xs",
+        "bg-foreground text-background hover:opacity-90 active:scale-[0.98] shadow-soft",
       accent:
-        "bg-accent text-accent-foreground hover:bg-accent-hover active:scale-[0.99] shadow-xs",
+        "bg-accent text-accent-foreground hover:bg-accent-hover active:scale-[0.98] shadow-soft",
       outline:
-        "border border-border bg-transparent text-foreground hover:border-foreground/40 hover:bg-surface-subtle active:scale-[0.99]",
+        "border border-border bg-transparent text-foreground hover:border-foreground/40 hover:bg-surface-subtle active:scale-[0.98]",
+      soft:
+        "bg-accent-subtle text-accent hover:bg-accent hover:text-accent-foreground active:scale-[0.98]",
       ghost:
-        "bg-transparent text-foreground hover:bg-surface-subtle active:scale-[0.99]",
+        "bg-transparent text-foreground hover:bg-surface-subtle active:scale-[0.98]",
       link:
-        "bg-transparent text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground p-0 h-auto font-normal tracking-normal lowercase first-letter:uppercase",
+        "bg-transparent text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground p-0 h-auto rounded-none font-normal tracking-normal normal-case",
     };
 
     const sizeStyles = {
       sm: "h-9 px-4 text-[11px] min-w-[36px]",
       md: "h-11 px-6 text-xs min-h-[44px]", // 44px mobile touch target
-      lg: "h-13 px-8 text-xs sm:text-sm min-h-[48px]",
+      lg: "h-13 px-8 text-xs sm:text-[13px] min-h-[52px]",
     };
 
     const content = (
       <>
         {isLoading && (
           <svg
-            className="mr-2 h-4 w-4 animate-spin text-current opacity-80"
+            className="h-4 w-4 animate-spin text-current opacity-80"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -78,11 +80,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           </svg>
         )}
         {!isLoading && leftIcon && (
-          <span className="mr-2 inline-flex items-center">{leftIcon}</span>
+          <span className="inline-flex items-center">{leftIcon}</span>
         )}
         <span>{children}</span>
         {!isLoading && rightIcon && (
-          <span className="ml-2 inline-flex items-center">{rightIcon}</span>
+          <span className="inline-flex items-center">{rightIcon}</span>
         )}
       </>
     );

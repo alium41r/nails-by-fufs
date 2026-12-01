@@ -21,21 +21,14 @@ export function StudioField({
 }: FieldWrapperProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="flex items-baseline justify-between gap-2">
-        <label
-          htmlFor={htmlFor}
-          className="text-[11px] uppercase tracking-wider font-mono text-muted-foreground select-none"
-        >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <label htmlFor={htmlFor} className="text-[13px] font-medium text-foreground select-none">
           {label}
         </label>
-        {hint && (
-          <span className="text-[10px] text-muted-foreground/80 font-sans">
-            {hint}
-          </span>
-        )}
+        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </div>
       {children}
-      {error && <span className="text-[11px] text-rose-500 font-sans">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );
 }
@@ -51,8 +44,8 @@ export const StudioInput = React.forwardRef<HTMLInputElement, StudioInputProps>(
       <input
         ref={ref}
         className={cn(
-          "h-10 px-3 bg-background border border-border text-sm text-foreground w-full rounded-xs transition-colors",
-          "placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent",
+          "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground transition-colors sm:text-sm",
+          "placeholder:text-muted-foreground/60 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:outline-none",
           error && "border-rose-400 focus-visible:ring-rose-400",
           className
         )}
@@ -76,8 +69,8 @@ export const StudioTextArea = React.forwardRef<
     <textarea
       ref={ref}
       className={cn(
-        "px-3 py-2 bg-background border border-border text-sm text-foreground w-full rounded-xs transition-colors resize-y min-h-[90px]",
-        "placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent font-sans leading-relaxed",
+        "min-h-[90px] w-full resize-y rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-foreground transition-colors sm:text-sm",
+        "font-sans leading-relaxed placeholder:text-muted-foreground/60 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:outline-none",
         error && "border-rose-400 focus-visible:ring-rose-400",
         className
       )}
@@ -100,8 +93,8 @@ export const StudioSelect = React.forwardRef<
     <select
       ref={ref}
       className={cn(
-        "h-10 px-3 bg-background border border-border text-sm text-foreground w-full rounded-xs transition-colors cursor-pointer",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent",
+        "h-11 w-full cursor-pointer rounded-xl border border-border bg-background px-3.5 text-base text-foreground transition-colors sm:text-sm",
+        "focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:outline-none",
         error && "border-rose-400 focus-visible:ring-rose-400",
         className
       )}
@@ -134,17 +127,18 @@ export function StudioSwitch({
     <label
       htmlFor={id}
       className={cn(
-        "flex items-start justify-between gap-4 p-3 border border-border bg-surface-subtle/30 rounded-xs cursor-pointer select-none transition-colors",
+        "flex cursor-pointer select-none items-center justify-between gap-4 rounded-2xl border border-border bg-surface-subtle/30 p-3.5 transition-colors",
+        "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40",
         disabled && "opacity-50 cursor-not-allowed",
         "hover:border-foreground/30"
       )}
     >
       <div className="flex flex-col gap-0.5">
-        <span className="text-xs font-medium text-foreground tracking-wide">
+        <span className="text-[13px] font-medium text-foreground">
           {label}
         </span>
         {description && (
-          <span className="text-[11px] text-muted-foreground leading-normal">
+          <span className="text-xs leading-relaxed text-muted-foreground">
             {description}
           </span>
         )}
@@ -160,14 +154,14 @@ export function StudioSwitch({
       />
       <div
         className={cn(
-          "w-9 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shrink-0 mt-0.5",
-          checked ? "bg-accent" : "bg-muted"
+          "h-7 w-12 shrink-0 rounded-full p-0.5 transition-colors duration-200 ease-in-out",
+          checked ? "bg-accent" : "bg-border"
         )}
       >
         <div
           className={cn(
-            "w-4 h-4 rounded-full bg-surface shadow-xs transition-transform duration-200 ease-in-out",
-            checked ? "translate-x-4" : "translate-x-0"
+            "size-6 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out",
+            checked ? "translate-x-5" : "translate-x-0"
           )}
         />
       </div>
@@ -214,7 +208,7 @@ export function ContentField({
 }
 
 const contentInput =
-  "w-full rounded-md border border-border bg-background px-3 text-sm text-foreground " +
+  "w-full rounded-xl border border-border bg-background px-3.5 text-base text-foreground sm:text-sm " +
   "placeholder:text-muted-foreground/60 transition-colors focus-visible:border-accent " +
   "focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:outline-none";
 
@@ -222,7 +216,7 @@ export function ContentInput({
   className,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cn(contentInput, "h-10", className)} />;
+  return <input {...props} className={cn(contentInput, "h-11", className)} />;
 }
 
 export function ContentTextArea({
@@ -243,7 +237,7 @@ export function ContentSelect({
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...props} className={cn(contentInput, "h-10 cursor-pointer pr-8", className)}>
+    <select {...props} className={cn(contentInput, "h-11 cursor-pointer pr-8", className)}>
       {children}
     </select>
   );
@@ -303,10 +297,104 @@ export function ContentStringList({
       <button
         type="button"
         onClick={() => onChange([...values, ""])}
-        className="self-start rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+        className="min-h-10 self-start rounded-full border border-dashed border-border px-4 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
       >
         + Add {addLabel.toLowerCase()}
       </button>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page picker for links                                                       */
+/* -------------------------------------------------------------------------- */
+
+/** The site's own pages, in the words a customer would use. */
+export const SITE_PAGES: { href: string; label: string }[] = [
+  { href: "/", label: "Homepage" },
+  { href: "/shop", label: "Shop — all sets" },
+  { href: "/collections", label: "Collections" },
+  { href: "/custom", label: "Custom set request" },
+  { href: "/book-appointment", label: "Book an appointment" },
+  { href: "/size-guide", label: "Find my size" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/faq", label: "Help & FAQ" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+  { href: "/track", label: "Track my order" },
+  { href: "/shipping-policy", label: "Shipping" },
+  { href: "/returns-refunds", label: "Returns & refunds" },
+  { href: "/privacy-policy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
+
+const CUSTOM = "__custom__";
+const NONE = "__none__";
+
+/**
+ * "Goes to": a dropdown of the site's pages (plus any extra pages such as
+ * collections), with "Another address…" revealing a box for anything else —
+ * an Instagram post, WhatsApp, an outside site.
+ */
+export function LinkPicker({
+  id,
+  value,
+  onChange,
+  extraPages = [],
+  allowNone = false,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  extraPages?: { href: string; label: string }[];
+  /** Offers "No link" (an empty value) as a choice. */
+  allowNone?: boolean;
+}) {
+  const pages = [...SITE_PAGES, ...extraPages];
+  const known = pages.some((page) => page.href === value);
+  const [custom, setCustom] = React.useState(!known && value !== "");
+  const selected = value === "" && !custom ? (allowNone ? NONE : "") : custom || !known ? CUSTOM : value;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ContentSelect
+        id={id}
+        value={selected}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (next === CUSTOM) {
+            setCustom(true);
+            return;
+          }
+          setCustom(false);
+          onChange(next === NONE ? "" : next);
+        }}
+      >
+        {allowNone ? <option value={NONE}>No link</option> : !known && !custom && <option value="">Choose a page…</option>}
+        {SITE_PAGES.map((page) => (
+          <option key={page.href} value={page.href}>
+            {page.label}
+          </option>
+        ))}
+        {extraPages.length > 0 && (
+          <optgroup label="Collections">
+            {extraPages.map((page) => (
+              <option key={page.href} value={page.href}>
+                {page.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <option value={CUSTOM}>Another address…</option>
+      </ContentSelect>
+      {(custom || (!known && value !== "")) && (
+        <ContentInput
+          aria-label="Address"
+          value={value}
+          placeholder="https://… or /page"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
     </div>
   );
 }

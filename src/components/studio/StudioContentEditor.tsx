@@ -12,7 +12,9 @@ import {
   ContentSelect,
   ContentStringList,
   ContentTextArea,
+  LinkPicker,
 } from "./fields";
+import { useStudioManagement } from "@/lib/studio/management";
 import { cn } from "@/lib/utils";
 
 /**
@@ -172,6 +174,10 @@ export function StudioContentEditor({
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; message: string } | null>(null);
 
   const groups = fieldGroupsFor(document.key);
+  const { collections } = useStudioManagement();
+  const collectionPages = collections
+    .filter((collection) => collection.isActive)
+    .map((collection) => ({ href: `/collections/${collection.slug}`, label: collection.title }));
   const dirty = touched.size > 0;
 
   const setField = (path: string, next: unknown) => {
@@ -230,7 +236,7 @@ export function StudioContentEditor({
           href={document.path}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
           title={`Open ${document.path}`}
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -242,10 +248,10 @@ export function StudioContentEditor({
         <p
           role={notice.kind === "error" ? "alert" : "status"}
           className={cn(
-            "rounded-md border p-3 text-[13px] leading-relaxed",
+            "rounded-xl border p-3 text-[13px] leading-relaxed",
             notice.kind === "error"
-              ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
-              : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300",
+              ? "border-transparent bg-danger-subtle text-danger"
+              : "border-transparent bg-success-subtle text-success",
           )}
         >
           {notice.message}
@@ -261,6 +267,7 @@ export function StudioContentEditor({
             {group.fields.map((field) => (
               <FieldControl
                 key={field.path}
+                extraPages={collectionPages}
                 documentKey={document.key}
                 field={field}
                 value={value}
@@ -276,7 +283,7 @@ export function StudioContentEditor({
       )}
 
       {/*
-        Sticky action bar. It wraps on a phone so that "Save changes" gets a full
+        Sticky action bar. It wraps on a phone so that "Save" gets a full
         row of its own — the three controls do not fit one 320–390px line, and the
         previous single line pushed "Restore original" onto a second row with no
         space reserved for it.
@@ -286,25 +293,25 @@ export function StudioContentEditor({
           type="button"
           disabled={pending || !dirty}
           onClick={save}
-          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-foreground px-4 text-[13px] font-medium text-background transition-opacity disabled:opacity-40 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-6 text-[13px] font-medium text-background transition-opacity disabled:opacity-40 sm:w-auto"
         >
           {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {pending ? "Saving…" : "Save changes"}
+          {pending ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
           disabled={pending || !dirty}
           onClick={discard}
-          className="h-10 rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          className="h-10 rounded-full px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
         >
-          Undo
+          Undo changes
         </button>
         <button
           type="button"
           disabled={pending}
           onClick={reset}
           title="Restore the wording the site started with"
-          className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          className="ml-auto inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Restore original
@@ -323,7 +330,9 @@ function FieldControl({
   field,
   value,
   setField,
+  extraPages,
 }: {
+  extraPages: { href: string; label: string }[];
   documentKey: string;
   field: FieldSpec;
   value: Json;
@@ -335,7 +344,7 @@ function FieldControl({
   switch (field.kind) {
     case "toggle":
       return (
-        <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border/70 p-3.5 transition-colors hover:bg-surface-subtle/50">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border/70 p-3.5 transition-colors hover:bg-surface-subtle/50">
           <input
             type="checkbox"
             checked={current !== false}
@@ -372,11 +381,12 @@ function FieldControl({
         wrapper !== null && typeof wrapper === "object" && "label" in (wrapper as Json);
       return (
         <ContentField label={field.label} hint={field.hint} htmlFor={id}>
-          <ContentInput
+          <LinkPicker
             id={id}
             value={typeof current === "string" ? current : ""}
-            placeholder={hasLabel ? "/shop" : "/shop or https://…"}
-            onChange={(event) => setField(field.path, event.target.value)}
+            extraPages={extraPages}
+            allowNone={!hasLabel}
+            onChange={(next) => setField(field.path, next)}
           />
         </ContentField>
       );
@@ -444,6 +454,8 @@ function FieldControl({
     case "records":
       return (
         <RecordsField
+          extraPages={extraPages}
+          documentValue={value}
           documentKey={documentKey}
           field={field}
           current={current}
@@ -487,6 +499,12 @@ const GALLERY_RATIOS = [
   { value: "tall", label: "Very tall (9:16)" },
 ];
 
+/**
+ * `link` renders the page picker; `faqCategory` a choice of the document's own
+ * categories; `hiddenId` is never shown and is generated for a new row.
+ */
+type RecordFieldKind = "text" | "longText" | "list" | "choice" | "toggle" | "link" | "faqCategory" | "hiddenId";
+
 const RECORD_LABELS: Record<
   string,
   {
@@ -495,7 +513,7 @@ const RECORD_LABELS: Record<
     fields: {
       path: string;
       label: string;
-      kind?: "text" | "longText" | "list" | "choice" | "toggle";
+      kind?: RecordFieldKind;
       choices?: { value: string; label: string }[];
     }[];
   }
@@ -506,7 +524,7 @@ const RECORD_LABELS: Record<
     fields: [
       { path: "question", label: "Question" },
       { path: "answer", label: "Answer", kind: "longText" },
-      { path: "category", label: "Category (the id it is filed under)" },
+      { path: "category", label: "Topic", kind: "faqCategory" },
     ],
   },
   "home.howItWorks.links": {
@@ -515,7 +533,7 @@ const RECORD_LABELS: Record<
     fields: [
       { path: "title", label: "Title" },
       { path: "description", label: "One-line description", kind: "longText" },
-      { path: "href", label: "Goes to" },
+      { path: "href", label: "Goes to", kind: "link" },
     ],
   },
   // Menu items. Nav lists are keyed by a stable `key` the app generates; it is
@@ -526,7 +544,7 @@ const RECORD_LABELS: Record<
     singular: "item",
     fields: [
       { path: "label", label: "Text shown" },
-      { path: "href", label: "Goes to" },
+      { path: "href", label: "Goes to", kind: "link" },
     ],
   },
   [CONTENT_KEYS.navMobile]: {
@@ -534,7 +552,7 @@ const RECORD_LABELS: Record<
     singular: "item",
     fields: [
       { path: "label", label: "Text shown" },
-      { path: "href", label: "Goes to" },
+      { path: "href", label: "Goes to", kind: "link" },
     ],
   },
   [CONTENT_KEYS.navFooter]: {
@@ -582,20 +600,24 @@ for (const slug of POLICY_SLUGS) {
 
 /** The FAQ closing call to action reuses the same button shape. */
 RECORD_LABELS["page.faq.categories"] = {
-  title: "Categories",
-  singular: "category",
+  title: "Topics",
+  singular: "topic",
   fields: [
-    { path: "id", label: "Short id (matched by the questions above)" },
-    { path: "label", label: "Name shown on the tab" },
+    { path: "id", label: "Id", kind: "hiddenId" },
+    { path: "label", label: "Topic name" },
   ],
 };
 
 function RecordsField({
   documentKey,
+  documentValue,
+  extraPages,
   field,
   current,
   setField,
 }: {
+  documentValue: Json;
+  extraPages: { href: string; label: string }[];
   documentKey: string;
   field: FieldSpec;
   current: unknown;
@@ -609,7 +631,7 @@ function RecordsField({
   const rowFields: {
     path: string;
     label: string;
-    kind?: "text" | "longText" | "list" | "choice" | "toggle";
+    kind?: RecordFieldKind;
     choices?: { value: string; label: string }[];
   }[] =
     described?.fields ??
@@ -618,19 +640,40 @@ function RecordsField({
       .filter((key) => key !== "key")
       .map((key) => ({ path: key, label: prettifyKey(key) }));
 
+  // The FAQ's own topics, for the "Topic" choice on each question.
+  const faqTopics = (Array.isArray(documentValue.categories) ? (documentValue.categories as Json[]) : [])
+    .map((category) => ({ value: String(category.id ?? ""), label: String(category.label ?? "") }))
+    .filter((category) => category.value && category.label);
+
   const updateRow = (index: number, path: string, next: unknown) => {
     const copy = [...rows];
     copy[index] = writePath(copy[index] ?? {}, path, next);
     setField(field.path, copy);
   };
 
+  /** An id no existing row uses; the owner never sees it. */
+  const freshTopicId = () => {
+    const taken = new Set(rows.map((row) => String(row.id ?? "")));
+    let n = rows.length + 1;
+    while (taken.has(`topic-${n}`)) n += 1;
+    return `topic-${n}`;
+  };
+
   const emptyRow = () => {
     const row: Json = {};
     for (const spec of rowFields) {
-      row[spec.path] = spec.kind === "list" ? [] : "";
+      row[spec.path] =
+        spec.kind === "list"
+          ? []
+          : spec.kind === "hiddenId"
+            ? freshTopicId()
+            : spec.kind === "faqCategory"
+              ? (faqTopics[0]?.value ?? "")
+              : "";
     }
     return row;
   };
+
 
   return (
     <div className="flex flex-col gap-3">
@@ -642,11 +685,12 @@ function RecordsField({
           </span>
         </span>
       </div>
+      {field.hint && <p className="-mt-1 text-xs leading-relaxed text-muted-foreground">{field.hint}</p>}
 
       {rows.map((row, index) => (
         <details
           key={index}
-          className="group overflow-hidden rounded-md border border-border/70 bg-background"
+          className="group overflow-hidden rounded-xl border border-border/70 bg-background"
         >
           <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 transition-colors hover:bg-surface-subtle/50">
             <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
@@ -662,7 +706,7 @@ function RecordsField({
                 );
               }}
               aria-label={`Remove ${described?.singular ?? "entry"} ${index + 1}`}
-              className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -678,6 +722,39 @@ function RecordsField({
             {rowFields.map((spec) => {
               const rowValue = readPath(row, spec.path);
               const fieldId = `rec-${field.path}-${index}-${spec.path.replace(/\./g, "-")}`;
+              if (spec.kind === "hiddenId") return null;
+              if (spec.kind === "link") {
+                return (
+                  <ContentField key={spec.path} label={spec.label} htmlFor={fieldId}>
+                    <LinkPicker
+                      id={fieldId}
+                      value={typeof rowValue === "string" ? rowValue : ""}
+                      extraPages={extraPages}
+                      onChange={(next) => updateRow(index, spec.path, next)}
+                    />
+                  </ContentField>
+                );
+              }
+              if (spec.kind === "faqCategory") {
+                const currentTopic = typeof rowValue === "string" ? rowValue : "";
+                const known = faqTopics.some((topic) => topic.value === currentTopic);
+                return (
+                  <ContentField key={spec.path} label={spec.label} htmlFor={fieldId}>
+                    <ContentSelect
+                      id={fieldId}
+                      value={currentTopic}
+                      onChange={(event) => updateRow(index, spec.path, event.target.value)}
+                    >
+                      {!known && <option value={currentTopic}>Choose a topic…</option>}
+                      {faqTopics.map((topic) => (
+                        <option key={topic.value} value={topic.value}>
+                          {topic.label}
+                        </option>
+                      ))}
+                    </ContentSelect>
+                  </ContentField>
+                );
+              }
               if (spec.kind === "list") {
                 return (
                   <ContentField key={spec.path} label={spec.label}>
@@ -751,7 +828,7 @@ function RecordsField({
       <button
         type="button"
         onClick={() => setField(field.path, [...rows, emptyRow()])}
-        className="self-start rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
+        className="min-h-10 self-start rounded-full border border-dashed border-border px-4 text-xs text-muted-foreground transition-colors hover:border-accent/50 hover:text-accent"
       >
         + Add {described?.singular ?? "entry"}
       </button>
@@ -807,7 +884,7 @@ function ImageField({
   return (
     <ContentField label={label} hint={hint}>
       <div className="flex items-start gap-3">
-        <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md border border-border/70 bg-surface-subtle">
+        <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-surface-subtle">
           {current && base ? (
             // eslint-disable-next-line @next/next/no-img-element -- external Storage URL
             <img
@@ -826,7 +903,7 @@ function ImageField({
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor={inputId}
-              className="inline-flex h-9 cursor-pointer items-center rounded-md border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-surface-subtle"
+              className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-surface-subtle"
             >
               {busy ? "Uploading…" : current ? "Replace" : "Upload"}
             </label>
@@ -834,7 +911,7 @@ function ImageField({
               <button
                 type="button"
                 onClick={() => setField(path, null)}
-                className="inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-rose-600 dark:hover:text-rose-400"
+                className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-rose-600 dark:hover:text-rose-400"
               >
                 <X className="h-3.5 w-3.5" />
                 Remove

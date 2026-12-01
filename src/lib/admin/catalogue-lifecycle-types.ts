@@ -21,6 +21,8 @@ export interface CreateProductInput {
   defaultLength?: string;
   finish?: string;
   description?: string;
+  /** Rupees as typed ("4500"), or empty for no price yet. Always PKR. */
+  price?: string;
 }
 
 export type BulkProductAction =

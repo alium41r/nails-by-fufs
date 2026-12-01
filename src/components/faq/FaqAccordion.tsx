@@ -1,131 +1,239 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import type { FaqCategoryContent, FaqItemContent } from "@/lib/site-content-schema";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/BrandIcons";
+import { ChevronDown, Search, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The FAQ list.
+ * The Help page's question list: search as you type, category chips, accordion.
  *
- * Items, categories and the closing note are props now rather than a module
- * import, because they are owner-managed (`page.faq`). The category ids are no
- * longer a closed TypeScript union either: an owner can add a category, so the
- * filter compares ids as strings.
+ * Items, categories and the closing note are owner-managed (`page.faq`), so the
+ * category ids are compared as plain strings and an owner-added category just
+ * works. A category with no questions is hidden, and an "All" chip is always
+ * present even if the stored list forgot one.
  *
- * The first item still opens by default, keyed on whichever item is first rather
- * than the literal `"faq-1"` — the old hardcoded id meant renaming an item in the
- * database silently lost the default-open behaviour.
+ * Open state is tracked per item as an explicit `true` / `false` once the
+ * visitor touches it. Untouched items follow a default: the first question is
+ * open when browsing, and the first three matches are open while searching, so
+ * a search shows answers straight away.
  */
 export function FaqAccordion({
   items,
   categories,
   footerNote,
+  whatsappHref,
 }: {
   items: FaqItemContent[];
   categories: FaqCategoryContent[];
   footerNote: string;
+  /** Pre-built wa.me link for "still stuck?" — omitted when there is no number. */
+  whatsappHref?: string | null;
 }) {
+  const searchId = useId();
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [openItems, setOpenItems] = useState<Record<string, boolean>>(() =>
-    items.length > 0 ? { [items[0].id]: true } : {},
-  );
+  const [query, setQuery] = useState("");
+  const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
 
-  const toggleItem = (id: string) => {
-    setOpenItems((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
+  const chips = useMemo(() => {
+    const used = new Set(items.map((item) => item.category));
+    const withItems = categories.filter((cat) => cat.id !== "all" && used.has(cat.id));
+    const all = categories.find((cat) => cat.id === "all") ?? { id: "all", label: "All" };
+    return [all, ...withItems];
+  }, [categories, items]);
+
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const searching = tokens.length > 0;
 
   const filteredItems = items.filter((item) => {
-    if (selectedCategory === "all") return true;
-    return item.category === selectedCategory;
+    if (selectedCategory !== "all" && item.category !== selectedCategory) return false;
+    if (!searching) return true;
+    const haystack = `${item.question} ${item.answer}`.toLowerCase();
+    return tokens.every((token) => haystack.includes(token));
   });
 
+  const isOpen = (id: string, index: number) => {
+    const explicit = openItems[id];
+    if (explicit !== undefined) return explicit;
+    return searching ? index < 3 : index === 0 && selectedCategory === "all";
+  };
+
+  const toggleItem = (id: string, index: number) => {
+    setOpenItems((prev) => ({ ...prev, [id]: !isOpen(id, index) }));
+  };
+
+  const onQueryChange = (value: string) => {
+    setQuery(value);
+    // A new search starts from the defaults, not from what was open before.
+    setOpenItems({});
+  };
+
   return (
-    <div className="flex flex-col gap-8 w-full max-w-3xl mx-auto text-left">
-      {/* Category Filter Tabs */}
-      <div
-        className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-border scrollbar-none"
-        role="tablist"
-        aria-label="FAQ Categories"
-      >
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={cn(
-                "text-[11px] uppercase tracking-[0.16em] px-3.5 py-1.5 transition-all duration-150 rounded-xs shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent",
-                isSelected
-                  ? "bg-foreground text-background font-medium"
-                  : "text-muted-foreground hover:text-foreground bg-surface-subtle/50"
-              )}
-            >
-              {cat.label}
-            </button>
-          );
-        })}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-left">
+      {/* Search */}
+      <div className="relative flex items-center">
+        <label htmlFor={searchId} className="sr-only">
+          Search questions
+        </label>
+        <Search className="pointer-events-none absolute left-5 size-5 text-muted-foreground" aria-hidden="true" />
+        <input
+          id={searchId}
+          type="search"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          placeholder="Search — e.g. sizing, glue, delivery"
+          className={cn(
+            "h-14 w-full rounded-full border border-border bg-surface pl-13 pr-14 text-base text-foreground shadow-soft",
+            "placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden",
+            "focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          )}
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => onQueryChange("")}
+            aria-label="Clear search"
+            className="absolute right-2 inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {/* Accordion Item List */}
-      <div className="flex flex-col divide-y divide-border border-y border-border">
-        {filteredItems.map((item) => {
-          const isOpen = !!openItems[item.id];
-          const contentId = `faq-content-${item.id}`;
-          const headerId = `faq-header-${item.id}`;
+      {/* Category chips */}
+      {chips.length > 2 && (
+        <div
+          className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          role="group"
+          aria-label="Question topics"
+        >
+          {chips.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  setOpenItems({});
+                }}
+                className={cn(
+                  "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm transition-colors cursor-pointer",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  isSelected
+                    ? "border-accent bg-accent-subtle text-accent font-medium"
+                    : "border-border bg-surface text-foreground hover:border-accent/50",
+                )}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-          return (
-            <div key={item.id} className="group py-1">
-              <h3>
-                <button
-                  id={headerId}
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={contentId}
-                  onClick={() => toggleItem(item.id)}
-                  className="w-full py-4.5 px-2 flex items-center justify-between gap-4 text-left transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent cursor-pointer select-none"
-                >
-                  <span className="font-display text-lg sm:text-xl text-foreground font-normal tracking-wide group-hover:text-accent transition-colors">
-                    {item.question}
-                  </span>
-                  <div
-                    className={cn(
-                      "w-6 h-6 rounded-full border border-border flex items-center justify-center shrink-0 text-muted-foreground transition-transform duration-200",
-                      isOpen ? "rotate-180 bg-accent-subtle text-accent border-accent/40" : ""
-                    )}
-                    aria-hidden="true"
+      <p className="sr-only" aria-live="polite">
+        {searching ? `${filteredItems.length} ${filteredItems.length === 1 ? "answer" : "answers"} found` : ""}
+      </p>
+
+      {/* Accordion */}
+      {filteredItems.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {filteredItems.map((item, index) => {
+            const open = isOpen(item.id, index);
+            const contentId = `faq-content-${item.id}`;
+            const headerId = `faq-header-${item.id}`;
+
+            return (
+              <div
+                key={item.id}
+                className={cn(
+                  "rounded-2xl border bg-surface transition-colors duration-200",
+                  open ? "border-accent/40" : "border-border hover:border-accent/30",
+                )}
+              >
+                <h3>
+                  <button
+                    id={headerId}
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={contentId}
+                    onClick={() => toggleItem(item.id, index)}
+                    className="flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-6 cursor-pointer select-none"
                   >
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  </div>
-                </button>
-              </h3>
+                    <span className="font-display text-lg font-normal leading-snug text-foreground sm:text-xl">
+                      {item.question}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-[transform,background-color,color,border-color] duration-200",
+                        open
+                          ? "rotate-180 border-accent/40 bg-accent-subtle text-accent"
+                          : "border-border text-muted-foreground",
+                      )}
+                      aria-hidden="true"
+                    >
+                      <ChevronDown className="size-4" />
+                    </span>
+                  </button>
+                </h3>
 
-              {isOpen && (
                 <div
                   id={contentId}
                   role="region"
                   aria-labelledby={headerId}
-                  className="px-2 pb-5 pt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed font-sans max-w-2xl animate-in fade-in-50 duration-150"
+                  hidden={!open}
+                  className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground animate-fade sm:px-6 sm:text-base"
                 >
-                  <p>{item.answer}</p>
+                  <p className="max-w-2xl">{item.answer}</p>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+          <h3 className="font-display text-2xl font-light text-foreground">
+            {searching ? <>No answers for &ldquo;{query.trim()}&rdquo;</> : "No questions here yet"}
+          </h3>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Try another word, or just ask — Fufs is happy to help.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {searching && (
+              <button
+                type="button"
+                onClick={() => onQueryChange("")}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring cursor-pointer"
+              >
+                Clear search
+              </button>
+            )}
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-xs font-medium uppercase tracking-[0.14em] text-accent-foreground shadow-soft transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <WhatsAppIcon className="size-4" />
+                Ask on WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* Subtle Studio Note */}
-      <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2">
-        <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" />
-        <span>{footerNote}</span>
-      </div>
+      {footerNote && (
+        <div className="flex items-start gap-2 px-1 text-xs text-muted-foreground sm:text-sm">
+          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
+          <span>{footerNote}</span>
+        </div>
+      )}
     </div>
   );
 }

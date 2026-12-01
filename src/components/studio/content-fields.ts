@@ -142,6 +142,8 @@ export const CONTENT_FIELD_GROUPS: Record<string, FieldGroup[]> = {
       fields: [
         { path: "email", label: "Email", kind: "text" },
         { path: "phone", label: "Phone", kind: "text" },
+        { path: "whatsapp", label: "WhatsApp number", kind: "text", hint: "With country code, e.g. +92 300 1234567. Leave empty to use the phone number." },
+        { path: "instagram", label: "Instagram", kind: "text", hint: "Your handle, e.g. @nailsbyfufs." },
         { path: "addressLines", label: "Address", kind: "list", hint: "One line per row. Only the area is published." },
         { path: "country", label: "Country", kind: "text" },
         { path: "jurisdiction", label: "Governing law", kind: "text", hint: "Named in the terms. Usually the same as the country." },
@@ -317,7 +319,7 @@ export const CONTENT_FIELD_GROUPS: Record<string, FieldGroup[]> = {
       ],
     },
     { title: "Questions and answers", fields: [{ path: "items", label: "Question", kind: "records" }] },
-    { title: "Categories", fields: [{ path: "categories", label: "Category", kind: "records" }] },
+    { title: "Topics", fields: [{ path: "categories", label: "Topic", kind: "records", hint: "Questions are grouped under these topics. Add a topic here, then pick it on each question." }] },
     {
       title: "Closing section",
       fields: [

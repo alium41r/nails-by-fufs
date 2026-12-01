@@ -1,35 +1,101 @@
-import { DEFAULT_ANNOUNCEMENT, DEFAULT_IDENTITY, DEFAULT_MAIN_NAV } from "@/lib/site-content-schema";
+import { DEFAULT_ANNOUNCEMENT, DEFAULT_IDENTITY } from "@/lib/site-content-schema";
 import { Container } from "./Container";
 
-type Variant = "browse" | "cart" | "form";
+/**
+ * Route loading skeletons.
+ *
+ * Kept deliberately light: they paint the instant a link is clicked (the router
+ * prefetches down to the nearest `loading.js`), and they cannot await any read,
+ * so they use code defaults for the chrome. Shapes mirror the real pages — the
+ * same rounded cards, pill chips and 2/3/4-column grid — so the swap is calm.
+ */
+type Variant = "browse" | "product" | "text" | "cart" | "form";
 
 function Skeleton({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`rounded-sm bg-surface-subtle border border-border/60 motion-safe:animate-pulse ${className}`} />;
+  return <div aria-hidden="true" className={`bg-surface-subtle motion-safe:animate-pulse ${className}`} />;
+}
+
+function Heading({ centered = false }: { centered?: boolean }) {
+  return (
+    <div className={`flex flex-col gap-3 ${centered ? "items-center" : ""}`}>
+      <Skeleton className="h-3 w-20 rounded-full" />
+      <Skeleton className="h-11 w-72 max-w-full rounded-2xl sm:h-14" />
+      <Skeleton className="h-4 w-80 max-w-full rounded-full" />
+    </div>
+  );
+}
+
+function ProductGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((item) => (
+        <div key={item} className={`flex-col gap-3 ${item > 6 ? "hidden lg:flex" : item > 4 ? "hidden md:flex" : "flex"}`}>
+          <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+          <Skeleton className="h-5 w-3/4 rounded-full" />
+          <Skeleton className="h-3 w-1/2 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function PageSkeleton({ variant }: { variant: Variant }) {
-  return (
-    <div className="flex flex-col gap-8 py-10 sm:gap-10 sm:py-16">
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-10 w-56 max-w-full" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-      </div>
-      {variant === "browse" ? (
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="aspect-[4/5] w-full" />)}
-        </div>
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Skeleton className="h-14 sm:col-span-2" />
-            <Skeleton className="h-14" />
-            <Skeleton className="h-14" />
-            <Skeleton className="h-24 sm:col-span-2" />
+  if (variant === "product") {
+    return (
+      <div className="flex flex-col gap-6 pb-16 pt-4 sm:pt-8">
+        <Skeleton className="h-3 w-32 rounded-full" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
+          <Skeleton className="aspect-[4/5] w-full rounded-2xl lg:col-span-7" />
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <Skeleton className="h-3 w-24 rounded-full" />
+            <Skeleton className="h-12 w-4/5 rounded-2xl" />
+            <Skeleton className="h-4 w-1/2 rounded-full" />
+            <Skeleton className="h-8 w-28 rounded-full" />
+            <Skeleton className="mt-4 h-20 w-full rounded-2xl" />
+            <div className="grid grid-cols-5 gap-2">
+              {[1, 2, 3, 4, 5].map((item) => <Skeleton key={item} className="h-11 rounded-full" />)}
+            </div>
+            <Skeleton className="h-13 w-full rounded-full" />
           </div>
-          <Skeleton className="h-24 lg:h-full" />
         </div>
-      )}
+      </div>
+    );
+  }
+
+  if (variant === "text") {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col gap-8 pb-16 pt-8 sm:pt-12">
+        <Heading centered />
+        <Skeleton className="h-14 w-full rounded-full" />
+        {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-16 w-full rounded-2xl" />)}
+      </div>
+    );
+  }
+
+  if (variant === "browse") {
+    return (
+      <div className="flex flex-col gap-8 pb-16 pt-8 sm:pt-12">
+        <Heading />
+        <div className="flex gap-2 overflow-hidden">
+          {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-11 w-24 shrink-0 rounded-full" />)}
+        </div>
+        <ProductGridSkeleton />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8 pb-16 pt-8 sm:gap-10 sm:pt-12">
+      <Heading />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-14 rounded-xl sm:col-span-2" />
+          <Skeleton className="h-14 rounded-xl" />
+          <Skeleton className="h-14 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl sm:col-span-2" />
+        </div>
+        <Skeleton className="h-40 rounded-2xl lg:h-full" />
+      </div>
     </div>
   );
 }
@@ -48,17 +114,20 @@ export function CartLoading() {
 export function StorefrontRouteLoading({ variant = "browse" }: { variant?: Variant }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="flex h-8 sm:h-9 items-center justify-center bg-surface-subtle border-b border-border px-2 text-center text-[10px] sm:text-[11px] uppercase tracking-wider" aria-hidden="true">
-        {DEFAULT_ANNOUNCEMENT.text}
-      </div>
-      <header className="relative bg-surface border-b border-border" aria-hidden="true">
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+      {DEFAULT_ANNOUNCEMENT.enabled && DEFAULT_ANNOUNCEMENT.text && (
+        <div
+          className="flex h-8 items-center justify-center bg-accent px-2 text-center text-[10px] font-medium uppercase tracking-[0.16em] text-accent-foreground sm:h-9 sm:text-[11px]"
+          aria-hidden="true"
+        >
+          {DEFAULT_ANNOUNCEMENT.text}
+        </div>
+      )}
+      <header className="bg-background" aria-hidden="true">
         <Container size="wide">
-          <div className="relative flex h-16 sm:h-20 items-center justify-center">
-            <div className="hidden absolute left-0 xl:flex items-center gap-5">
-              {DEFAULT_MAIN_NAV.slice(0, 3).map((item) => <span key={item.key} className="text-xs uppercase tracking-wider">{item.label}</span>)}
-            </div>
-            <span className="font-display font-light text-xl sm:text-2xl lg:text-3xl tracking-[0.2em]">{DEFAULT_IDENTITY.name.toUpperCase()}</span>
+          <div className="flex h-16 items-center justify-center sm:h-[4.5rem]">
+            <span className="whitespace-nowrap font-display text-[clamp(1.05rem,5.2vw,1.35rem)] font-light tracking-[0.2em] sm:text-2xl sm:tracking-[0.22em] lg:text-[1.75rem]">
+              {DEFAULT_IDENTITY.name.toUpperCase()}
+            </span>
           </div>
         </Container>
       </header>

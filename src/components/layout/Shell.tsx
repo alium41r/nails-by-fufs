@@ -5,6 +5,7 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { getSiteContent } from "@/lib/site-content";
+import { whatsAppNumberFor } from "@/lib/site-content-schema";
 
 interface ShellProps {
   children: React.ReactNode;
@@ -42,20 +43,18 @@ export async function Shell({ children }: ShellProps) {
   ]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground transition-colors duration-150">
+    <div className="flex min-h-screen flex-col text-foreground">
       <AnnouncementBar announcement={content.announcement} />
       <Header
         products={products}
         identity={content.identity}
-        nav={content.nav.main}
-        mobileNav={content.nav.mobile}
+        whatsapp={whatsAppNumberFor(content.contact)}
       />
-      <a href="#storefront-main" className="sr-only z-50 bg-surface p-3 text-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+      <a href="#storefront-main" className="sr-only z-50 rounded-full bg-surface px-4 py-3 text-foreground shadow-lift focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
       <main id="storefront-main" className="flex-1 flex flex-col">{children}</main>
       <Footer
         identity={content.identity}
         contact={content.contact}
-        footerNav={content.nav.footer}
         socials={content.socials}
         newsletter={content.newsletter}
       />

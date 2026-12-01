@@ -8,5 +8,5 @@ import { StorefrontRouteLoading } from "@/components/layout/StorefrontRouteLoadi
  * route: the router prefetches down to the nearest `loading.js`.
  */
 export default function Loading() {
-  return <StorefrontRouteLoading />;
+  return <StorefrontRouteLoading variant="product" />;
 }

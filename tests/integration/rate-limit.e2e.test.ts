@@ -26,7 +26,7 @@ const validRequest = () => ({
   name: "Rate Limit Probe",
   phone: "+92 300 0000000",
   email: "probe@example.com",
-  serviceType: "fufs_set",
+  serviceType: "builder_gel",
   preferredDate: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10),
   preferredTime: "11:00",
   alternateDate: "",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { APPOINTMENT_SERVICES } from "@/data/appointment";
+import { serviceName } from "@/data/appointment";
 import { AVAILABLE_LENGTHS, AVAILABLE_SHAPES } from "@/data/custom-order";
 import { getPrisma } from "@/lib/prisma/db";
 import {
@@ -208,7 +208,7 @@ export async function getTrackedBooking(token: string): Promise<TrackedBooking |
     createdAt: booking.created_at,
     updatedAt: booking.status_updated_at ?? booking.updated_at,
     firstName: firstName(booking.name),
-    service: APPOINTMENT_SERVICES.find((service) => service.id === booking.service_type)?.name ?? "Studio appointment",
+    service: serviceName(booking.service_type) || "Studio appointment",
     date: dateOnly(booking.preferred_date),
     time: booking.preferred_time,
   };

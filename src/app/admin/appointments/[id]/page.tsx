@@ -177,7 +177,7 @@ export default async function AdminBookingPage({ params }: { params: Promise<{ i
             ...(request.alternate_date
               ? [{ label: "Another day that works", value: formatDate(isoDate(request.alternate_date), { withYear: true }) }]
               : []),
-            { label: "Which set", value: request.set_details, wide: true },
+            { label: "Design in mind", value: request.set_details, wide: true },
             { label: "Their notes", value: request.notes, wide: true },
           ]}
         />

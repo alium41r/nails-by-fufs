@@ -18,7 +18,7 @@ const valid = {
   name: "Fatima Noor",
   phone: "0300 1234567",
   email: "fatima@example.com",
-  serviceType: "fufs_set",
+  serviceType: "builder_gel",
   preferredDate: "2026-12-01",
   preferredTime: "14:30",
   alternateDate: "2026-12-03",
@@ -32,7 +32,7 @@ const TODAY = "2026-12-01";
 describe("appointment option ids", () => {
   it("derives the accepted ids from the UI's own option list", () => {
     expect(SERVICE_IDS).toEqual(APPOINTMENT_SERVICES.map((service) => service.id));
-    expect(SERVICE_IDS).toEqual(["fufs_set", "own_set", "undecided"]);
+    expect(SERVICE_IDS).toEqual(["builder_gel", "gel_x", "undecided"]);
   });
 });
 
@@ -47,7 +47,7 @@ describe("validateAppointmentRequest", () => {
       name: "Fatima Noor",
       phone: "0300 1234567",
       email: "fatima@example.com",
-      serviceType: "fufs_set",
+      serviceType: "builder_gel",
       preferredDate: "2026-12-01",
       preferredTime: "14:30",
       alternateDate: "2026-12-03",

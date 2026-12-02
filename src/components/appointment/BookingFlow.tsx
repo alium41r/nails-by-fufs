@@ -228,8 +228,8 @@ export function BookingFlow({
           Book an appointment
         </h1>
         <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Have Fufs fit and apply your press-ons at her Lahore studio. Pick a time that suits you and
-          she&apos;ll confirm it with you on WhatsApp.
+          Builder gel or Gel-X extensions with Fufs at her Lahore studio. Pick a time that suits you
+          and she&apos;ll confirm it with you on WhatsApp.
         </p>
         <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-sm text-foreground">
           <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5">
@@ -391,8 +391,8 @@ export function BookingFlow({
             />
             <Input
               id="appt-set"
-              label="Which set? (optional)"
-              placeholder="A set name from the shop, or a quick description"
+              label="Any design in mind? (optional)"
+              placeholder="Colour, length, shape, or a set from the shop"
               maxLength={FIELD_LIMITS.setDetails}
               value={form.setDetails}
               error={errors.setDetails}

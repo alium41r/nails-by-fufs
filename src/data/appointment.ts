@@ -8,7 +8,10 @@
 
 import type { DayAvailability } from "@/lib/booking";
 
-export type AppointmentServiceId = "own_set" | "fufs_set" | "undecided";
+export type AppointmentServiceId = "builder_gel" | "gel_x" | "undecided";
+
+/** Ids that are no longer offered but may still be on older bookings. */
+type RetiredServiceId = "fufs_set" | "own_set";
 
 export interface AppointmentServiceOption {
   id: AppointmentServiceId;
@@ -21,16 +24,16 @@ export interface AppointmentServiceOption {
 /** Appointment types. Descriptions deliberately contain no price or duration. */
 export const APPOINTMENT_SERVICES: AppointmentServiceOption[] = [
   {
-    id: "fufs_set",
-    name: "A set from Nails by Fufs",
-    shortName: "Studio set",
-    description: "Pick a set from the shop (or a custom one) and have it fitted and applied.",
+    id: "builder_gel",
+    name: "Builder gel set",
+    shortName: "Builder gel",
+    description: "Builder gel on your natural nails for strength and structure, so they grow longer without breaking.",
   },
   {
-    id: "own_set",
-    name: "A set I already own",
-    shortName: "Own set",
-    description: "Bring your own press-ons and have them applied properly.",
+    id: "gel_x",
+    name: "Gel-X extensions",
+    shortName: "Gel-X",
+    description: "Soft gel tips for instant length and shape, shaped and finished to the look you want.",
   },
   {
     id: "undecided",
@@ -40,9 +43,17 @@ export const APPOINTMENT_SERVICES: AppointmentServiceOption[] = [
   },
 ];
 
+/** Labels for bookings made before the current options, so history still reads well. */
+const RETIRED_SERVICES: Record<RetiredServiceId, { name: string; shortName: string }> = {
+  fufs_set: { name: "A set from Nails by Fufs", shortName: "Studio set" },
+  own_set: { name: "A set I already own", shortName: "Own set" },
+};
+
 /** The customer-facing or short label for a stored service id. */
 export function serviceName(id: string, variant: "name" | "shortName" = "name"): string {
-  return APPOINTMENT_SERVICES.find((service) => service.id === id)?.[variant] ?? id;
+  const current = APPOINTMENT_SERVICES.find((service) => service.id === id);
+  if (current) return current[variant];
+  return RETIRED_SERVICES[id as RetiredServiceId]?.[variant] ?? id;
 }
 
 export interface AppointmentFormState {

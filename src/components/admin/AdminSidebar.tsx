@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export interface AdminCounts {
   /** New shop orders waiting for a first reply. */
@@ -135,6 +136,12 @@ export function AdminSidebar({
             <ShoppingBag className="size-[18px]" aria-hidden="true" />
             View shop
           </Link>
+          <InstallAppButton
+            appName="Fufs Studio"
+            label="Install the studio app"
+            hint="Open your studio in one tap"
+            className="my-1 w-full rounded-xl"
+          />
           {email && <p className="truncate px-3 pt-2 text-xs text-muted-foreground" title={email}>{email}</p>}
           {signOut}
         </div>

@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import { DEFAULT_IDENTITY } from "@/lib/site-content-schema";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { CartProvider } from "@/providers/CartProvider";
+import { PwaRegister } from "@/components/pwa/PwaRegister";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -50,6 +51,14 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: DEFAULT_IDENTITY.metaTitle,
   description: DEFAULT_IDENTITY.metaDescription,
+  applicationName: DEFAULT_IDENTITY.name,
+  icons: {
+    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/icons/shop-apple.png", sizes: "180x180", type: "image/png" }],
+  },
+  // iPhone "Add to Home Screen": opens full-screen with the shop's name and icon.
+  appleWebApp: { capable: true, title: DEFAULT_IDENTITY.name, statusBarStyle: "black" },
+  formatDetection: { telephone: false },
 };
 
 export default function RootLayout({
@@ -76,6 +85,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-background text-foreground font-sans antialiased">
         <ThemeProvider>
           <CartProvider>{children}</CartProvider>
+          <PwaRegister />
         </ThemeProvider>
       </body>
     </html>

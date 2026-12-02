@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, LayoutDashboard, Search, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/BrandIcons";
 
 import type { SiteIdentity } from "@/lib/site-content-schema";
@@ -11,6 +11,8 @@ import { HELP_NAV, MOBILE_NAV, isActivePath } from "@/config/navigation";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
+import { useIsAdmin } from "@/lib/use-is-admin";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 interface MobileDrawerProps {
   isOpen: boolean;
@@ -30,6 +32,7 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
+  const isAdmin = useIsAdmin();
 
   // Close when the route changes (not on first mount).
   useEffect(() => {
@@ -135,6 +138,20 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
             />
           </form>
 
+          {isAdmin && (
+            <Link
+              href="/admin"
+              onClick={onClose}
+              className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent-subtle px-4 py-3 text-accent"
+            >
+              <LayoutDashboard className="size-5 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col">
+                <span className="text-sm font-semibold">Studio dashboard</span>
+                <span className="text-xs text-accent/80">Only you can see this</span>
+              </span>
+            </Link>
+          )}
+
           <nav aria-label="Main" className="flex flex-col">
             {MOBILE_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
@@ -188,6 +205,7 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
               Chat with Fufs
             </a>
           )}
+          <InstallAppButton appName={identity.name} label="Get the app" hint="Add the shop to your home screen" className="w-full" />
           <ThemeToggle variant="pill" className="w-full justify-between" />
         </div>
       </div>

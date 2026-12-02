@@ -15,6 +15,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Your studio",
   robots: { index: false, follow: false },
+  // The dashboard installs as its own app, "Fufs Studio", opening on Today.
+  manifest: "/studio-app.webmanifest",
+  icons: { apple: [{ url: "/icons/studio-apple.png", sizes: "180x180", type: "image/png" }] },
+  appleWebApp: { capable: true, title: "Fufs Studio", statusBarStyle: "default" },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

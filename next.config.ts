@@ -141,6 +141,15 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" }],
       },
       {
+        // The service worker must always be re-checked so an update reaches
+        // installed apps promptly; it may control the whole site from its root.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
         // Not content: these paths only redirect, and must never be indexed.
         source: "/admin/attachments/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],

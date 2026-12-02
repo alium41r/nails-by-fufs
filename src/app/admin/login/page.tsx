@@ -6,6 +6,8 @@ import { Sparkles } from "lucide-react";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { getAdminUser } from "@/lib/admin/auth";
 import { adminReturnPath } from "@/lib/admin/return-path";
+import { isGoogleSignInEnabled } from "@/lib/supabase/auth-providers";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 
 export const metadata: Metadata = {
   title: "Sign in | Studio",
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const [user, { next }] = await Promise.all([getAdminUser(), searchParams]);
+  const [user, { next }, googleEnabled] = await Promise.all([getAdminUser(), searchParams, isGoogleSignInEnabled()]);
   if (user) redirect(adminReturnPath(next));
 
   return (
@@ -28,8 +30,14 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Sign in to your studio</h1>
             <p className="mt-2 text-sm text-muted-foreground">Sign in to see your orders, requests and bookings.</p>
           </div>
-          <AdminLoginForm />
+          <AdminLoginForm googleEnabled={googleEnabled} />
         </div>
+        <InstallAppButton
+          appName="Fufs Studio"
+          label="Install the studio app"
+          hint="Opens straight to your dashboard"
+          className="w-full"
+        />
         <Link href="/" className="justify-self-center text-sm font-medium text-muted-foreground hover:text-accent">Back to the shop</Link>
       </div>
     </div>

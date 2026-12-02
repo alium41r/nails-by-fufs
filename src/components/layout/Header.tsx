@@ -3,13 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShoppingBag } from "lucide-react";
+import { LayoutDashboard, Menu, ShoppingBag } from "lucide-react";
 
 import type { SiteIdentity } from "@/lib/site-content-schema";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import { PRIMARY_NAV, isActivePath } from "@/config/navigation";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useCart } from "@/providers/CartProvider";
+import { useIsAdmin } from "@/lib/use-is-admin";
 import { cn } from "@/lib/utils";
 import { Container } from "./Container";
 import { MobileDrawer } from "./MobileDrawer";
@@ -35,6 +36,7 @@ export function Header({ products, identity, whatsapp }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const { totalItems, hydrated } = useCart();
+  const isAdmin = useIsAdmin();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -108,6 +110,16 @@ export function Header({ products, identity, whatsapp }: HeaderProps) {
             {/* Right: utilities */}
             <div className="flex items-center justify-end gap-0.5 sm:gap-1">
               <HeaderSearch products={products} />
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-label="Open your studio dashboard"
+                  title="Studio dashboard"
+                  className="hidden size-11 items-center justify-center rounded-full bg-accent-subtle text-accent transition-colors hover:bg-accent hover:text-accent-foreground lg:inline-flex animate-fade"
+                >
+                  <LayoutDashboard className="size-[18px]" aria-hidden="true" />
+                </Link>
+              )}
               <div className="hidden lg:flex">
                 <ThemeToggle />
               </div>

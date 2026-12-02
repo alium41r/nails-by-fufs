@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171214">
+<title>You're offline — Nails by Fufs</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(40rem 24rem at 80% -10%, rgba(232,130,156,.12), transparent 70%), #171214;
+    color: #F6EFEA; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+  main { max-width: 22rem; }
+  .mark { width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 24px; display: block; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 300; font-size: 2.2rem; margin: 0 0 12px; letter-spacing: -.01em; }
+  p { color: #ABA0A3; line-height: 1.6; margin: 0 0 28px; }
+  button { appearance: none; border: 0; border-radius: 999px; padding: 15px 28px; background: #E8829C; color: #171214;
+    font: 600 12px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2A2125"/><path d="M32 10c8 6 12 16 11.5 26.5C43 45 38.5 50 32 50s-11-5-11.5-13.5C20 26 24 16 32 10z" fill="#E8829C"/><path d="M24 41c4-3.5 12-3.5 16 0-1.6 4.4-4.6 6.6-8 6.6S25.6 45.4 24 41z" fill="#FFE3EA" opacity=".35"/></svg>
+  <h1>You're offline</h1>
+  <p>Check your internet connection and try again. Your bag is saved on this phone.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

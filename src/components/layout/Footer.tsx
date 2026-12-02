@@ -15,6 +15,8 @@ import {
   type SocialLink,
 } from "@/lib/site-content-schema";
 import { whatsAppLink } from "@/lib/whatsapp";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
+import { SecretStudioLink } from "./SecretStudioLink";
 
 export interface FooterProps {
   identity: SiteIdentity;
@@ -97,6 +99,13 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
                 </li>
               )}
             </ul>
+
+            <InstallAppButton
+              appName={identity.name}
+              label="Get the app"
+              hint="Add the shop to your home screen"
+              className="w-fit"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:col-span-7">
@@ -118,7 +127,7 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} {identity.name}. Handmade in Lahore.</p>
+          <SecretStudioLink>© {new Date().getFullYear()} {identity.name}. Handmade in Lahore.</SecretStudioLink>
           {visibleSocials.length > 0 && (
             <div className="flex items-center gap-5">
               {visibleSocials.map((social) => (

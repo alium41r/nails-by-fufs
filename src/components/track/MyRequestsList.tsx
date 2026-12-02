@@ -25,7 +25,13 @@ export function MyRequestsList() {
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   if (!hydrated) {
-    return <div className="h-20 animate-pulse rounded-2xl bg-surface-subtle" aria-hidden="true" />;
+    return (
+      <div className="skeleton-in flex flex-col gap-3" aria-hidden="true">
+        {[0, 1].map((row) => (
+          <div key={row} className="skeleton h-[68px] rounded-2xl" />
+        ))}
+      </div>
+    );
   }
 
   if (requests.length === 0) {

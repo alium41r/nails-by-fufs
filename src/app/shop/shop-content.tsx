@@ -294,7 +294,7 @@ export function ShopContent({
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <div
-                className="no-scrollbar -mx-4 flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0"
+                className="no-scrollbar -mx-4 flex min-w-0 flex-1 snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:scroll-px-0 sm:px-0"
                 role="group"
                 aria-label="Collections"
               >

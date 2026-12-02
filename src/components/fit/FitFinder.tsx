@@ -32,10 +32,17 @@ export function FitFinder() {
         // saved profile (only readable in the browser) never flashes the wrong step.
         <div className="flex min-h-[32rem] flex-col gap-4" aria-busy="true">
           <span className="sr-only">Loading the Fit Finder</span>
-          <div className="h-3 w-24 rounded-full bg-surface-subtle" />
-          <div className="h-9 w-2/3 rounded-full bg-surface-subtle" />
-          <div className="h-4 w-full max-w-md rounded-full bg-surface-subtle/70" />
-          <div className="mt-4 h-56 w-full rounded-2xl bg-surface-subtle/60" />
+          <div className="skeleton-in flex flex-col gap-4" aria-hidden="true">
+            <div className="grid grid-cols-3 gap-3">
+              {[0, 1, 2].map((step) => (
+                <div key={step} className="skeleton h-1 rounded-full" />
+              ))}
+            </div>
+            <div className="skeleton mt-4 h-3 w-24 rounded-full" />
+            <div className="skeleton h-9 w-2/3 rounded-2xl" />
+            <div className="skeleton h-4 w-full max-w-md rounded-full" />
+            <div className="skeleton mt-4 h-56 w-full rounded-2xl" />
+          </div>
         </div>
       )}
     </section>

@@ -89,14 +89,25 @@ function AlertBanner({ children }: { children: React.ReactNode }) {
 
 function CheckoutSkeleton() {
   return (
-    <div className="grid animate-pulse grid-cols-1 gap-8 lg:grid-cols-12" aria-busy="true" aria-label="Loading checkout">
-      <div className="flex flex-col gap-4 lg:col-span-7">
-        <div className="h-10 w-48 rounded-xl bg-surface-subtle" />
-        <div className="h-12 rounded-xl bg-surface-subtle" />
-        <div className="h-12 rounded-xl bg-surface-subtle" />
-        <div className="h-12 rounded-xl bg-surface-subtle" />
+    <div className="skeleton-in flex flex-col gap-8" role="status" aria-busy="true">
+      <span className="sr-only">Loading checkout</span>
+      <div className="flex flex-col gap-3" aria-hidden="true">
+        <div className="skeleton h-3 w-20 rounded-full" />
+        <div className="skeleton h-10 w-72 max-w-full rounded-2xl sm:h-12" />
+        <div className="skeleton h-4 w-96 max-w-full rounded-full" />
       </div>
-      <div className="h-56 rounded-[1.25rem] bg-surface-subtle lg:col-span-5" />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12" aria-hidden="true">
+        <div className="skeleton h-56 rounded-[1.25rem] lg:order-last lg:col-span-5" />
+        <div className="flex flex-col gap-5 lg:col-span-7">
+          {[0, 1, 2, 3].map((field) => (
+            <div key={field} className="flex flex-col gap-2">
+              <div className="skeleton h-3.5 w-28 rounded-full" />
+              <div className="skeleton h-12 rounded-xl" />
+            </div>
+          ))}
+          <div className="skeleton h-[52px] rounded-full" />
+        </div>
+      </div>
     </div>
   );
 }

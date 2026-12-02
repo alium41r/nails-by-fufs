@@ -8,7 +8,7 @@ import { AdminSubmit } from "@/components/admin/AdminSubmit";
 import { getAdminUser } from "@/lib/admin/auth";
 import { NEW_ORDER_STATUSES } from "@/lib/order-status";
 import { getPrisma } from "@/lib/prisma/db";
-import AdminLoading from "./loading";
+import { AdminShellLoading } from "@/components/admin/AdminLoading";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<AdminLoading />}>
+    <Suspense fallback={<AdminShellLoading />}>
       <AdminWorkspace>{children}</AdminWorkspace>
     </Suspense>
   );

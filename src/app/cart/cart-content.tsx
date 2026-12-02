@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Minus, Plus, Ruler, ShoppingBag, X } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
-import { CartLoading } from "@/components/layout/StorefrontRouteLoading";
+import { CartLoading } from "@/components/layout/LoadingShapes";
 import { Button } from "@/components/ui/Button";
 import { useCart } from "@/providers/CartProvider";
 import { describeCart, type CartCatalogue } from "@/lib/cart-view";

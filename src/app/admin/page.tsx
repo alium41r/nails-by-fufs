@@ -170,6 +170,7 @@ export default async function AdminTodayPage() {
       where: { created_at: { gte: monthStart } },
       select: {
         status: true,
+        sold_price_minor: true,
         total_minor: true,
         subtotal_minor: true,
         order_items: { select: { product_name: true, quantity: true } },
@@ -191,7 +192,7 @@ export default async function AdminTodayPage() {
   const earned = monthOrders.filter((order) => (EARNED_ORDER_STATUSES as readonly string[]).includes(order.status));
   const placed = monthOrders.filter((order) => order.status !== "cancelled").length;
   const setsSold = earned.reduce((sum, order) => sum + order.order_items.reduce((n, item) => n + item.quantity, 0), 0);
-  const money = earned.reduce((sum, order) => sum + (order.total_minor ?? order.subtotal_minor), 0);
+  const money = earned.reduce((sum, order) => sum + (order.sold_price_minor ?? order.total_minor ?? order.subtotal_minor), 0);
   const bySet = new Map<string, number>();
   for (const order of earned) {
     for (const item of order.order_items) bySet.set(item.product_name, (bySet.get(item.product_name) ?? 0) + item.quantity);
@@ -452,7 +453,10 @@ export default async function AdminTodayPage() {
             </div>
           ))}
         </dl>
-        <p className="text-xs text-muted-foreground">Sales count orders you have confirmed, are making, sent or delivered.</p>
+        <p className="text-xs text-muted-foreground">
+          Sales count shop orders you have confirmed, are making, sent or delivered.{" "}
+          <Link href="/admin/sales" className="font-medium text-accent hover:underline">See every sale and the website share</Link>
+        </p>
       </TodaySection>
 
       {/* (e) Shop checks */}

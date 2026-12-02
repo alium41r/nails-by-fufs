@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Sparkles,
   Sun,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -29,13 +30,14 @@ export interface AdminCounts {
   bookings: number;
 }
 
-type NavKey = "today" | "orders" | "custom" | "bookings" | "products" | "settings";
+type NavKey = "today" | "orders" | "custom" | "bookings" | "sales" | "products" | "settings";
 
 const NAV: { key: NavKey; href: string; label: string; icon: typeof Sun }[] = [
   { key: "today", href: "/admin", label: "Today", icon: Sun },
   { key: "orders", href: "/admin/orders", label: "Orders", icon: Receipt },
   { key: "custom", href: "/admin/custom-orders", label: "Custom requests", icon: Sparkles },
   { key: "bookings", href: "/admin/appointments", label: "Bookings", icon: CalendarDays },
+  { key: "sales", href: "/admin/sales", label: "Sales", icon: Wallet },
   { key: "products", href: "/admin/catalogue", label: "Products", icon: Package },
   { key: "settings", href: "/admin/content", label: "Website & settings", icon: Settings },
 ];
@@ -44,6 +46,7 @@ function activeKey(pathname: string): NavKey {
   if (pathname.startsWith("/admin/orders")) return "orders";
   if (pathname.startsWith("/admin/custom-orders")) return "custom";
   if (pathname.startsWith("/admin/appointments")) return "bookings";
+  if (pathname.startsWith("/admin/sales")) return "sales";
   if (["/admin/catalogue", "/admin/products", "/admin/collections"].some((path) => pathname.startsWith(path))) return "products";
   if (pathname.startsWith("/admin/content")) return "settings";
   return "today";

@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CustomOrderForm } from "@/components/custom/CustomOrderForm";
 import { getSiteContent } from "@/lib/site-content";
 import { whatsAppNumberFor } from "@/lib/site-content-schema";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export const metadata: Metadata = {
   title: "Custom nail sets — Nails by Fufs",
@@ -35,14 +36,14 @@ export default async function CustomOrderPage() {
   const intro = (
     <>
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 text-center">
-        <span className="eyebrow text-accent">Made for you</span>
-        <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+        <span className="eyebrow text-accent"><PageText id="custom.hero.eyebrow" label="Eyebrow">Made for you</PageText></span>
+        <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl"><PageText id="custom.hero.title" label="Title">
           Request a custom set
-        </h1>
-        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+        </PageText></h1>
+        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="custom.hero.text" label="Intro">
           Have a design in mind? Tell Fufs about it — no payment now, and nothing is made until you&apos;ve agreed the
           design and price.
-        </p>
+        </PageText></p>
       </div>
 
       <section aria-labelledby="custom-how-heading" className="mx-auto w-full max-w-4xl">
@@ -59,8 +60,8 @@ export default async function CustomOrderPage() {
                 {index + 1}
               </span>
               <span className="flex flex-col gap-1">
-                <span className="text-sm font-medium text-foreground">{item.title}</span>
-                <span className="text-sm leading-relaxed text-muted-foreground">{item.body}</span>
+                <span className="text-sm font-medium text-foreground"><PageText id={`custom.step.${index}.title`} label="Step title">{item.title}</PageText></span>
+                <span className="text-sm leading-relaxed text-muted-foreground"><PageText id={`custom.step.${index}.text`} label="Step text">{item.body}</PageText></span>
               </span>
             </li>
           ))}

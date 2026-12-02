@@ -5,6 +5,7 @@ import { InstagramIcon, WhatsAppIcon } from "@/components/ui/BrandIcons";
 
 import { Container } from "./Container";
 import { FOOTER_NAV } from "@/config/navigation";
+import { PageText } from "@/components/studio/InlineEdit";
 import { StudioContent } from "@/components/studio/StudioContent";
 import {
   instagramUrlFor,
@@ -50,7 +51,7 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
               <Link href="/" className="w-fit font-display text-3xl font-light tracking-[0.2em] text-foreground">
                 {identity.name.toUpperCase()}
               </Link>
-              <span className="eyebrow text-accent">{identity.footerTagline}</span>
+              <span className="eyebrow text-accent"><StudioContent target={{ key: "site.identity", field: "footerTagline", label: "Footer tagline" }}>{identity.footerTagline}</StudioContent></span>
             </div>
 
             <StudioContent
@@ -66,7 +67,7 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
                 <li>
                   <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 text-foreground hover:text-accent">
                     <WhatsAppIcon className="size-4 text-accent" />
-                    WhatsApp {whatsAppNumberFor(contact)}
+                    <PageText id="footer.whatsapp" label="Link">WhatsApp</PageText> {whatsAppNumberFor(contact)}
                   </a>
                 </li>
               )}
@@ -109,14 +110,14 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
           </div>
 
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:col-span-7">
-            {FOOTER_NAV.map((section) => (
+            {FOOTER_NAV.map((section, sectionIndex) => (
               <div key={section.title} className="flex flex-col gap-4">
-                <span className="eyebrow text-foreground">{section.title}</span>
+                <span className="eyebrow text-foreground"><PageText id={`footer.nav.${sectionIndex}.title`} label="Menu heading">{section.title}</PageText></span>
                 <ul className="flex flex-col gap-2.5 text-sm">
-                  {section.items.map((item) => (
+                  {section.items.map((item, itemIndex) => (
                     <li key={item.href}>
                       <Link href={item.href} className="text-muted-foreground transition-colors hover:text-accent">
-                        {item.label}
+                        <PageText id={`footer.nav.${sectionIndex}.${itemIndex}`} label="Menu link">{item.label}</PageText>
                       </Link>
                     </li>
                   ))}
@@ -127,7 +128,7 @@ export function Footer({ identity, contact, socials, newsletter }: FooterProps) 
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 text-xs text-muted-foreground sm:flex-row">
-          <SecretStudioLink>© {new Date().getFullYear()} {identity.name}. Handmade in Lahore.</SecretStudioLink>
+          <SecretStudioLink>© {new Date().getFullYear()} {identity.name}. <PageText id="footer.madein" label="Footer line">Handmade in Lahore.</PageText></SecretStudioLink>
           {visibleSocials.length > 0 && (
             <div className="flex items-center gap-5">
               {visibleSocials.map((social) => (

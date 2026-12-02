@@ -455,8 +455,14 @@ describe("Studio Mode: atomic image store updates", () => {
     expect(studioStore.getSnapshot()).toBe(before);
   });
 
-  it("counts image drafts towards the pending total", () => {
+  it("counts a photo list as pending only while it holds a photo not yet uploaded", () => {
     studioStore.setProductImages("prod-1", [image({ id: "a", isPrimary: true })]);
+    expect(countPendingDrafts(studioStore.getSnapshot())).toBe(0);
+
+    studioStore.setProductImages("prod-1", [
+      image({ id: "a", isPrimary: true }),
+      image({ id: "b", url: "blob:http://localhost/new-photo" }),
+    ]);
     expect(countPendingDrafts(studioStore.getSnapshot())).toBe(1);
   });
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, PackageSearch, Ruler } from "lucide-react";
 
 import { Container } from "@/components/layout/Container";
+import { PageText } from "@/components/studio/InlineEdit";
 import { WhatsAppIcon } from "@/components/ui/BrandIcons";
 import { whatsAppLink } from "@/lib/whatsapp";
 
@@ -15,6 +16,7 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
   const chat = whatsapp ? whatsAppLink(whatsapp, "Hi Fufs! I have a question about press-ons.") : null;
   const items = [
     {
+      id: "size",
       href: "/size-guide",
       icon: <Ruler className="size-5" aria-hidden="true" />,
       title: "Find your size",
@@ -22,6 +24,7 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
       external: false,
     },
     {
+      id: "track",
       href: "/track",
       icon: <PackageSearch className="size-5" aria-hidden="true" />,
       title: "Track your order",
@@ -29,6 +32,7 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
       external: false,
     },
     {
+      id: chat ? "chat" : "contact",
       href: chat ?? "/contact",
       icon: <WhatsAppIcon className="size-5" />,
       title: "Questions?",
@@ -49,8 +53,8 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
                   {item.icon}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-display text-xl font-light leading-tight text-foreground">{item.title}</span>
-                  <span className="text-sm leading-relaxed text-muted-foreground">{item.description}</span>
+                  <PageText id={`home.help.${item.id}.title`} label="Card title" className="font-display text-xl font-light leading-tight text-foreground">{item.title}</PageText>
+                  <PageText id={`home.help.${item.id}.text`} label="Card text" className="text-sm leading-relaxed text-muted-foreground">{item.description}</PageText>
                 </span>
                 <ArrowUpRight
                   className="size-4 shrink-0 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -61,7 +65,7 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
             const className =
               "group card-soft flex h-full items-center gap-4 p-5 transition-[border-color,background-color,box-shadow] duration-300 hover:border-accent/50 hover:bg-surface hover:shadow-soft";
             return (
-              <li key={item.title}>
+              <li key={item.id}>
                 {item.external ? (
                   <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
                     {inner}

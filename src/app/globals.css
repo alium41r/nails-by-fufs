@@ -398,3 +398,32 @@ html.dark .admin-shell {
 .admin-shell .font-display {
   font-family: var(--font-display);
 }
+
+/* --------------------------------------------------------------------------
+   Studio Mode: wording the owner can type over, right on the page.
+   Only ever rendered for a signed-in admin while editing.
+   -------------------------------------------------------------------------- */
+.studio-inline-text {
+  cursor: text;
+  border-radius: 0.25rem;
+  outline: 1px dashed color-mix(in oklab, var(--color-accent) 55%, transparent);
+  outline-offset: 3px;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+  user-select: text;
+}
+
+.studio-inline-text:hover {
+  outline-color: var(--color-accent);
+  background-color: color-mix(in oklab, var(--color-accent) 8%, transparent);
+}
+
+.studio-inline-text:focus {
+  outline: 2px solid var(--color-accent);
+  background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
+}
+
+/* Something to click on even when the wording has been cleared. */
+.studio-inline-text:empty::before {
+  content: "Type here";
+  opacity: 0.5;
+}

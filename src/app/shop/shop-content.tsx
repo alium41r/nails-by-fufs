@@ -9,6 +9,7 @@ import { searchProducts, getAvailableShapes, getAvailableLengths } from "@/lib/s
 import { Button } from "@/components/ui/Button";
 import { Sparkles, X, SlidersHorizontal, SearchX } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageText } from "@/components/studio/InlineEdit";
 
 type SortKey = "featured" | "newest" | "name";
 
@@ -281,13 +282,13 @@ export function ShopContent({
       <Container size="wide">
         <div className="flex flex-col gap-6 sm:gap-8">
           <header className="flex flex-col gap-2 animate-rise">
-            <span className="eyebrow text-accent">Ready to wear</span>
-            <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
+            <span className="eyebrow text-accent"><PageText id="shop.hero.eyebrow" label="Eyebrow">Ready to wear</PageText></span>
+            <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl"><PageText id="shop.hero.title" label="Title">
               Shop press-on nails
-            </h1>
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+            </PageText></h1>
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="shop.hero.text" label="Intro">
               Every set is painted by hand and made in your size.
-            </p>
+            </PageText></p>
           </header>
 
           {/* Collections row + Filter trigger */}
@@ -391,19 +392,19 @@ export function ShopContent({
               <span className="inline-flex size-12 items-center justify-center rounded-full bg-accent-subtle text-accent">
                 <SearchX className="size-5" aria-hidden="true" />
               </span>
-              <h2 className="font-display text-2xl font-light text-foreground sm:text-3xl">
+              <h2 className="font-display text-2xl font-light text-foreground sm:text-3xl"><PageText id="shop.empty.title" label="Title">
                 No sets match those filters
-              </h2>
-              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+              </PageText></h2>
+              <p className="max-w-sm text-sm leading-relaxed text-muted-foreground"><PageText id="shop.empty.text" label="Text">
                 Try a different shape or length — or ask Fufs to make one just for you.
-              </p>
+              </PageText></p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Button variant="primary" size="md" onClick={clearAll}>
+                <Button variant="primary" size="md" onClick={clearAll}><PageText id="shop.empty.all" label="Button">
                   Show all sets
-                </Button>
-                <Button href="/custom" variant="outline" size="md">
+                </PageText></Button>
+                <Button href="/custom" variant="outline" size="md"><PageText id="shop.empty.custom" label="Button">
                   Request a custom set
-                </Button>
+                </PageText></Button>
               </div>
             </div>
           )}
@@ -420,22 +421,22 @@ export function ShopContent({
             <div className="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
               <div className="flex max-w-lg flex-col gap-2">
                 <span className="inline-flex items-center gap-1.5 eyebrow text-accent">
-                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  <Sparkles className="size-3.5" aria-hidden="true" /><PageText id="shop.banner.eyebrow" label="Eyebrow">
                   Custom sets
-                </span>
+                </PageText></span>
                 <h2
                   id="custom-banner-heading"
                   className="font-display text-2xl font-light tracking-tight text-foreground text-balance sm:text-3xl"
-                >
+                ><PageText id="shop.banner.title" label="Title">
                   Looking for a custom concept?
-                </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                </PageText></h2>
+                <p className="text-sm leading-relaxed text-muted-foreground"><PageText id="shop.banner.text" label="Text">
                   Share your idea, colours or a photo, and Fufs will design a set just for you.
-                </p>
+                </PageText></p>
               </div>
-              <Button href="/custom" variant="primary" size="md" className="shrink-0">
+              <Button href="/custom" variant="primary" size="md" className="shrink-0"><PageText id="shop.banner.button" label="Button">
                 Request a custom set
-              </Button>
+              </PageText></Button>
             </div>
           </section>
         </div>

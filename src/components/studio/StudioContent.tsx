@@ -2,9 +2,11 @@
 
 import React from "react";
 
+import { saveInlineText } from "@/app/admin/inline-edit-actions";
 import { useStudio } from "@/lib/studio/hooks";
 import { Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InlineTextEditor } from "./InlineEdit";
 
 /**
  * Visual-edit affordance for owner-managed storefront content.
@@ -82,6 +84,21 @@ export function StudioContent({ target, as, className, children }: StudioContent
       return <>{children}</>;
     }
     return <Element className={className}>{children}</Element>;
+  }
+
+  // Plain wording that maps to one text field is typed over right on the page.
+  // Anything richer (a list, a link with its address) still opens the panel.
+  if (target.field && (typeof children === "string" || typeof children === "number")) {
+    const field = target.field;
+    return (
+      <InlineTextEditor
+        value={String(children)}
+        label={target.label}
+        as={Element}
+        className={className}
+        onSave={(text) => saveInlineText({ key: target.key, field, text })}
+      />
+    );
   }
 
   const handleClick = (event: React.MouseEvent) => {

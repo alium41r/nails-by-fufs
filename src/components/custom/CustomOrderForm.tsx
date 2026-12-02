@@ -40,6 +40,7 @@ import {
   submitCustomOrderRequest,
   type ReferenceUploadTarget,
 } from "@/app/custom/actions";
+import { PageText } from "@/components/studio/InlineEdit";
 
 type Step = 0 | 1 | 2;
 
@@ -477,10 +478,10 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
         summary={`Custom set · ${shapeName}, ${lengthName.toLowerCase()}`}
         title={`Thank you, ${firstName(form.name)}`}
         message={
-          <>
+          <><PageText id="custom.done.text" label="Thank-you message">
             Your idea is with Fufs. She&apos;ll reply with a design and a quote on WhatsApp, Instagram or email.
             No payment is taken now.
-          </>
+          </PageText></>
         }
         whatsapp={whatsapp}
         whatsappMessage={customRequestWhatsAppMessage(submitted.reference, form.conceptDescription)}
@@ -593,10 +594,10 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
           <section hidden={step !== 0} aria-labelledby="custom-step-0-heading" className="flex flex-col gap-7 animate-fade">
             <header className="flex flex-col gap-2">
               <span className="eyebrow text-accent">Step 1 of 3</span>
-              <h2 {...headingProps(0)}>Tell Fufs your idea</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <h2 {...headingProps(0)}><PageText id="custom.step1.title" label="Step title">Tell Fufs your idea</PageText></h2>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="custom.step1.text" label="Step text">
                 Describe it in your own words. Photos help a lot, but they&apos;re optional.
-              </p>
+              </PageText></p>
             </header>
 
             <Textarea
@@ -651,10 +652,10 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
           <section hidden={step !== 1} aria-labelledby="custom-step-1-heading" className="flex flex-col gap-8 animate-fade">
             <header className="flex flex-col gap-2">
               <span className="eyebrow text-accent">Step 2 of 3</span>
-              <h2 {...headingProps(1)}>Shape, length & fit</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <h2 {...headingProps(1)}><PageText id="custom.step2.title" label="Step title">Shape, length & fit</PageText></h2>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="custom.step2.text" label="Step text">
                 Not sure? Pick what feels closest — Fufs can suggest changes when she replies.
-              </p>
+              </PageText></p>
             </header>
 
             <div className="flex flex-col gap-3">
@@ -865,10 +866,10 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
           <section hidden={step !== 2} aria-labelledby="custom-step-2-heading" className="flex flex-col gap-7 animate-fade">
             <header className="flex flex-col gap-2">
               <span className="eyebrow text-accent">Step 3 of 3</span>
-              <h2 {...headingProps(2)}>Where can Fufs reply?</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <h2 {...headingProps(2)}><PageText id="custom.step3.title" label="Step title">Where can Fufs reply?</PageText></h2>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="custom.step3.text" label="Step text">
                 She&apos;ll send your design and quote here. Nothing is charged now.
-              </p>
+              </PageText></p>
             </header>
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -953,9 +954,9 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
                   </Chip>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground"><PageText id="custom.budget.note" label="Note">
                 Just a guide — Fufs will quote the exact price for your design.
-              </p>
+              </PageText></p>
               <FieldError id="custom-budget-error" message={errors.budgetGuidance} />
             </div>
 
@@ -1022,9 +1023,9 @@ export function CustomOrderForm({ whatsapp = null, intro }: CustomOrderFormProps
             </div>
 
             {step === 2 && (
-              <p className="text-center text-xs leading-relaxed text-muted-foreground sm:text-right">
+              <p className="text-center text-xs leading-relaxed text-muted-foreground sm:text-right"><PageText id="custom.submit.note" label="Note">
                 No payment now. Fufs confirms the design and price with you first.
-              </p>
+              </PageText></p>
             )}
           </div>
         </form>

@@ -371,6 +371,33 @@ export interface SiteContent {
   policies: Record<string, PolicyPageContent>;
   booking: BookingSettings;
   payment: PaymentContent;
+  /** Words and photos the owner has changed by typing on the page. */
+  pageText: PageTextContent;
+}
+
+/**
+ * Owner overrides for the storefront's fixed wording and photos.
+ *
+ * Every heading, paragraph, button label and photo that is not part of a
+ * structured document above carries a stable id (`about.story.title`). The page
+ * renders the override when there is one and its built-in wording otherwise, so
+ * an empty document is exactly the site as shipped.
+ */
+export interface PageTextContent {
+  /** id → the owner's wording. */
+  texts: Record<string, string>;
+  /** id → a `site-assets` object path. */
+  images: Record<string, string>;
+}
+
+/** `about.story.title`, `home.help.track-order`: lowercase words joined by dots or hyphens. */
+export const PAGE_TEXT_ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+export const PAGE_TEXT_MAX_ID = 100;
+export const PAGE_TEXT_MAX_LENGTH = 2000;
+export const PAGE_TEXT_MAX_ENTRIES = 1000;
+
+export function isPageTextId(value: unknown): value is string {
+  return typeof value === "string" && value.length <= PAGE_TEXT_MAX_ID && PAGE_TEXT_ID_PATTERN.test(value);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -402,6 +429,7 @@ export const CONTENT_KEYS = {
   faq: "page.faq",
   booking: "studio.booking",
   payment: "studio.payment",
+  pageText: "page.text",
 } as const;
 
 /** Policy page slugs, which are also their storefront routes. */
@@ -1652,6 +1680,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   policies: DEFAULT_POLICIES,
   booking: DEFAULT_BOOKING_SETTINGS,
   payment: DEFAULT_PAYMENT,
+  pageText: { texts: {}, images: {} },
 };
 
 /**
@@ -1661,6 +1690,34 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
  * (which must return the state it just produced) cannot disagree about how a row
  * maps to a document.
  */
+/**
+ * Keeps only well-formed entries: a valid id, a non-empty string of sensible
+ * length, and (for photos) a path inside this document's own asset folder.
+ */
+export function parsePageText(value: unknown): PageTextContent {
+  const raw = record(value);
+  const collect = (source: unknown, accept: (text: string) => boolean): Record<string, string> => {
+    const out: Record<string, string> = {};
+    let count = 0;
+    for (const [id, entry] of Object.entries(record(source))) {
+      if (count >= PAGE_TEXT_MAX_ENTRIES) break;
+      if (!isPageTextId(id) || typeof entry !== "string") continue;
+      const text = entry.trim();
+      if (!text || !accept(text)) continue;
+      out[id] = text;
+      count += 1;
+    }
+    return out;
+  };
+  return {
+    texts: collect(raw.texts, (text) => text.length <= PAGE_TEXT_MAX_LENGTH),
+    images: collect(
+      raw.images,
+      (path) => /^site\/page\/text\/[A-Za-z0-9-]+\.[a-z0-9]{2,5}$/.test(path),
+    ),
+  };
+}
+
 export function parseSiteContent(rows: { key: string; value: unknown }[]): SiteContent {
   const byKey = new Map(rows.map((row) => [row.key, row.value]));
   const get = (key: string) => byKey.get(key);
@@ -1695,6 +1752,7 @@ export function parseSiteContent(rows: { key: string; value: unknown }[]): SiteC
     policies,
     booking: parseBookingSettings(get(CONTENT_KEYS.booking)),
     payment: parsePayment(get(CONTENT_KEYS.payment)),
+    pageText: parsePageText(get(CONTENT_KEYS.pageText)),
   };
 }
 

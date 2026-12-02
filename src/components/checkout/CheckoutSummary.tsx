@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CartLine } from "@/lib/cart-view";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { cn } from "@/lib/utils";
+import { PageText } from "@/components/studio/InlineEdit";
 
 interface CheckoutSummaryProps {
   items: CartLine[];
@@ -19,12 +20,12 @@ export function CheckoutSummary({ items, total, className }: CheckoutSummaryProp
   return (
     <section aria-labelledby="checkout-summary-heading" className={cn("card flex flex-col gap-4 p-4 sm:p-6", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="checkout-summary-heading" className="eyebrow text-accent">
+        <h2 id="checkout-summary-heading" className="eyebrow text-accent"><PageText id="checkout.summary.title" label="Title">
           Your order
-        </h2>
-        <Link href="/cart" className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline">
+        </PageText></h2>
+        <Link href="/cart" className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline"><PageText id="checkout.summary.edit" label="Link">
           Edit bag
-        </Link>
+        </PageText></Link>
       </div>
 
       <ul className="flex flex-col gap-3">
@@ -59,12 +60,12 @@ export function CheckoutSummary({ items, total, className }: CheckoutSummaryProp
       </ul>
 
       <div className="flex items-baseline justify-between gap-3 border-t border-border pt-4">
-        <span className="text-sm text-muted-foreground">Total for your sets</span>
+        <span className="text-sm text-muted-foreground"><PageText id="checkout.summary.total" label="Label">Total for your sets</PageText></span>
         <span className="text-lg font-semibold text-foreground">{total}</span>
       </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground"><PageText id="checkout.summary.note" label="Note">
         Delivery is confirmed with you by message. Nothing is charged on this site.
-      </p>
+      </PageText></p>
     </section>
   );
 }

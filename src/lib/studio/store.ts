@@ -354,7 +354,11 @@ export const studioStore = {
 export function countPendingDrafts(state: StudioState): number {
   const productCount = Object.keys(state.productDrafts).length;
   const collectionCount = Object.keys(state.collectionDrafts).length;
-  const imageCount = Object.keys(state.productImages).length;
+  // A product's photo list is only "unsaved" while it holds a photo picked from
+  // the device that has not been uploaded yet; after a save it mirrors the server.
+  const imageCount = Object.values(state.productImages).filter((images) =>
+    images?.some((image) => isBlobUrl(image.url)),
+  ).length;
   return productCount + collectionCount + imageCount;
 }
 

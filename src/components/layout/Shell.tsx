@@ -3,6 +3,8 @@ import React from "react";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { PageContentProvider } from "@/components/studio/InlineEdit";
+import { StudioBoundary } from "@/components/studio/StudioBoundary";
 import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { getSiteContent } from "@/lib/site-content";
 import { whatsAppNumberFor } from "@/lib/site-content-schema";
@@ -42,7 +44,12 @@ export async function Shell({ children }: ShellProps) {
     getSiteContent(),
   ]);
 
+  // `StudioBoundary` lets a signed-in admin edit any page in place; for
+  // everyone else it renders the page untouched. `PageContentProvider` carries
+  // the owner's own wording and photos for the fixed parts of each page.
   return (
+    <StudioBoundary products={products}>
+    <PageContentProvider value={content.pageText}>
     <div className="flex min-h-screen flex-col text-foreground">
       <AnnouncementBar announcement={content.announcement} />
       <Header
@@ -59,5 +66,7 @@ export async function Shell({ children }: ShellProps) {
         newsletter={content.newsletter}
       />
     </div>
+    </PageContentProvider>
+    </StudioBoundary>
   );
 }

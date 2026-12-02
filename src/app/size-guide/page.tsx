@@ -8,6 +8,7 @@ import { Container } from "@/components/layout/Container";
 import { Shell } from "@/components/layout/Shell";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { shapeGuideData, sizeGuideAdvice, sizeGuideHero } from "@/data/size-guide";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export const metadata: Metadata = {
   title: "Find my size — Nails by Fufs",
@@ -30,21 +31,21 @@ export default function SizeGuidePage() {
             <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Find my size" }]} />
 
             <header className="flex flex-col gap-3">
-              <span className="eyebrow text-accent">{sizeGuideHero.eyebrow}</span>
+              <span className="eyebrow text-accent"><PageText id="size.hero.eyebrow" label="Eyebrow">{sizeGuideHero.eyebrow}</PageText></span>
               <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
-                {sizeGuideHero.title}
+                <PageText id="size.hero.title" label="Title">{sizeGuideHero.title}</PageText>
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {sizeGuideHero.description}
+                <PageText id="size.hero.text" label="Intro">{sizeGuideHero.description}</PageText>
               </p>
               <ul className="flex flex-wrap gap-2 pt-1">
-                {reassurances.map(({ icon: Icon, label }) => (
+                {reassurances.map(({ icon: Icon, label }, index) => (
                   <li
                     key={label}
                     className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-subtle/60 px-3 py-1.5 text-xs text-muted-foreground"
                   >
                     <Icon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    {label}
+                    <PageText id={`size.badge.${index}`} label="Badge">{label}</PageText>
                   </li>
                 ))}
               </ul>
@@ -59,26 +60,26 @@ export default function SizeGuidePage() {
           <div className="flex flex-col gap-14 sm:gap-20">
             <section aria-labelledby="size-chart-title" className="flex flex-col gap-5">
               <div className="flex flex-col gap-1.5">
-                <span className="eyebrow text-accent">Reference</span>
-                <h2 id="size-chart-title" className="font-display text-3xl font-light tracking-tight text-foreground">
+                <span className="eyebrow text-accent"><PageText id="size.chart.eyebrow" label="Eyebrow">Reference</PageText></span>
+                <h2 id="size-chart-title" className="font-display text-3xl font-light tracking-tight text-foreground"><PageText id="size.chart.title" label="Title">
                   Size chart
-                </h2>
-                <p className="text-sm text-muted-foreground">
+                </PageText></h2>
+                <p className="text-sm text-muted-foreground"><PageText id="size.chart.text" label="Text">
                   Nail widths in millimetres across the widest part of each nail, thumb to pinky.
-                </p>
+                </PageText></p>
               </div>
               <SizeChart />
             </section>
 
             <section aria-labelledby="fit-advice-title" className="flex flex-col gap-5">
-              <h2 id="fit-advice-title" className="font-display text-3xl font-light tracking-tight text-foreground">
+              <h2 id="fit-advice-title" className="font-display text-3xl font-light tracking-tight text-foreground"><PageText id="size.advice.title" label="Title">
                 Good to know
-              </h2>
+              </PageText></h2>
               <div className="grid gap-3 md:grid-cols-3">
-                {sizeGuideAdvice.map((advice) => (
+                {sizeGuideAdvice.map((advice, index) => (
                   <div key={advice.title} className="rounded-2xl bg-surface-subtle/60 p-5">
-                    <h3 className="text-sm font-medium text-foreground">{advice.title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{advice.description}</p>
+                    <h3 className="text-sm font-medium text-foreground"><PageText id={`size.advice.${index}.title`} label="Card title">{advice.title}</PageText></h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground"><PageText id={`size.advice.${index}.text`} label="Card text">{advice.description}</PageText></p>
                   </div>
                 ))}
               </div>
@@ -86,17 +87,17 @@ export default function SizeGuidePage() {
 
             <section aria-labelledby="shape-guide-title" className="flex flex-col gap-5">
               <div className="flex flex-col gap-1.5">
-                <span className="eyebrow text-accent">Shapes</span>
-                <h2 id="shape-guide-title" className="font-display text-3xl font-light tracking-tight text-foreground">
+                <span className="eyebrow text-accent"><PageText id="size.shapes.eyebrow" label="Eyebrow">Shapes</PageText></span>
+                <h2 id="shape-guide-title" className="font-display text-3xl font-light tracking-tight text-foreground"><PageText id="size.shapes.title" label="Title">
                   Nail shapes
-                </h2>
+                </PageText></h2>
               </div>
               <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-5">
-                {shapeGuideData.map((shape) => (
+                {shapeGuideData.map((shape, index) => (
                   <li key={shape.name} className="card flex flex-col gap-1.5 p-4">
-                    <h3 className="font-display text-xl font-light text-foreground">{shape.name}</h3>
-                    <p className="text-xs leading-relaxed text-muted-foreground">{shape.description}</p>
-                    <p className="mt-auto pt-1 text-[11px] font-medium text-accent">{shape.bestFor}</p>
+                    <h3 className="font-display text-xl font-light text-foreground"><PageText id={`size.shape.${index}.name`} label="Shape">{shape.name}</PageText></h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground"><PageText id={`size.shape.${index}.text`} label="Text">{shape.description}</PageText></p>
+                    <p className="mt-auto pt-1 text-[11px] font-medium text-accent"><PageText id={`size.shape.${index}.best`} label="Best for">{shape.bestFor}</PageText></p>
                   </li>
                 ))}
               </ul>

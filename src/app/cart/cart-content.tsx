@@ -13,6 +13,7 @@ import { MAX_QUANTITY_PER_LINE } from "@/lib/order-validation";
 import { SIZE_LABELS } from "@/lib/fit-profile";
 import { useFitProfile } from "@/lib/use-fit-profile";
 import { setCount } from "@/lib/tracking";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
   const { items, totalItems, hydrated, updateQuantity, removeItem } = useCart();
@@ -30,19 +31,19 @@ export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
               <ShoppingBag className="size-7" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-              <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground">
+              <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground"><PageText id="cart.empty.title" label="Title">
                 Your bag is empty
-              </h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              </PageText></h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="cart.empty.text" label="Text">
                 Find a set you love and it will wait for you here.
-              </p>
+              </PageText></p>
             </div>
-            <Button href="/shop" size="lg" rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}>
+            <Button href="/shop" size="lg" rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}><PageText id="cart.empty.button" label="Button">
               Browse sets
-            </Button>
-            <Link href="/track" className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline">
+            </PageText></Button>
+            <Link href="/track" className="text-sm text-muted-foreground underline-offset-4 hover:text-accent hover:underline"><PageText id="cart.empty.track" label="Link">
               Already ordered? Track your order
-            </Link>
+            </PageText></Link>
           </div>
         </Container>
       </div>
@@ -57,7 +58,7 @@ export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
         <div className="flex flex-col gap-8">
           <header className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="eyebrow text-accent">Your bag</span>
+              <span className="eyebrow text-accent"><PageText id="cart.eyebrow" label="Eyebrow">Your bag</PageText></span>
               <h1 className="font-display text-4xl font-light tracking-tight text-foreground sm:text-5xl">
                 {setCount(totalItems)}
               </h1>
@@ -169,26 +170,26 @@ export function CartContent({ catalogue }: { catalogue: CartCatalogue }) {
 
             <aside className="card shadow-soft flex flex-col gap-5 p-5 sm:p-6 lg:sticky lg:top-28 lg:col-span-5" aria-label="Bag total">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-sm text-muted-foreground">Subtotal</span>
+                <span className="text-sm text-muted-foreground"><PageText id="cart.subtotal" label="Label">Subtotal</PageText></span>
                 <span className="text-xl font-semibold text-foreground">
                   {hasUnavailable ? "—" : subtotal}
                 </span>
               </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground"><PageText id="cart.note" label="Note">
                 No payment now. Fufs confirms your order on WhatsApp, then arranges delivery and payment with you.
-              </p>
+              </PageText></p>
               {hasUnavailable ? (
                 <p role="alert" className="rounded-xl bg-danger-subtle px-4 py-3 text-sm text-danger">
                   Remove the unavailable set to continue.
                 </p>
               ) : (
-                <Button href="/checkout" size="lg" fullWidth rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}>
+                <Button href="/checkout" size="lg" fullWidth rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}><PageText id="cart.checkout" label="Button">
                   Checkout
-                </Button>
+                </PageText></Button>
               )}
-              <Link href="/shop" className="text-center text-sm text-muted-foreground hover:text-accent">
+              <Link href="/shop" className="text-center text-sm text-muted-foreground hover:text-accent"><PageText id="cart.keep" label="Link">
                 Keep shopping
-              </Link>
+              </PageText></Link>
             </aside>
           </div>
         </div>

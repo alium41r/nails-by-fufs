@@ -218,6 +218,7 @@ export const WRITABLE_CONTENT_KEYS: readonly string[] = [
   CONTENT_KEYS.faq,
   CONTENT_KEYS.booking,
   CONTENT_KEYS.payment,
+  CONTENT_KEYS.pageText,
   ...POLICY_SLUGS.map(policyKey),
 ];
 

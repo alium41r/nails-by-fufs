@@ -23,6 +23,8 @@ import {
   resolvePolicyTokens,
   resolveTokens,
   tokenValues,
+  isPageTextId,
+  parsePageText,
 } from "@/lib/site-content-schema";
 import {
   CURRENCY_PATTERN,
@@ -373,5 +375,42 @@ describe("single source of truth for published business details", () => {
         /getSiteContent|getPolicyPage/,
       );
     }
+  });
+});
+
+describe("page.text: wording and photos typed over on the page", () => {
+  it("is empty by default, so the site renders exactly as shipped", () => {
+    expect(parseSiteContent([]).pageText).toEqual({ texts: {}, images: {} });
+  });
+
+  it("keeps well-formed entries and drops everything else", () => {
+    const parsed = parsePageText({
+      texts: {
+        "about.hero.title": "  Made by Fufs.  ",
+        "about.story.p0": "",
+        "Bad Id!": "nope",
+        "home.help.track.title": 42,
+        ["x".repeat(101)]: "too long an id",
+        "long.text": "a".repeat(2001),
+      },
+      images: {
+        "about.hero.photo": "site/page/text/6f1c2a3b-0000-4000-8000-000000000000.jpg",
+        "about.work.1": "https://evil.example/photo.jpg",
+        "about.work.2": "site/home/hero/6f1c2a3b-0000-4000-8000-000000000000.jpg",
+      },
+      extra: { ignored: true },
+    });
+    expect(parsed).toEqual({
+      texts: { "about.hero.title": "Made by Fufs." },
+      images: { "about.hero.photo": "site/page/text/6f1c2a3b-0000-4000-8000-000000000000.jpg" },
+    });
+  });
+
+  it("only accepts lowercase dotted ids", () => {
+    expect(isPageTextId("about.pillar.0.title")).toBe(true);
+    expect(isPageTextId("size.badge-1")).toBe(true);
+    expect(isPageTextId("About.Title")).toBe(false);
+    expect(isPageTextId("about..title")).toBe(false);
+    expect(isPageTextId("")).toBe(false);
   });
 });

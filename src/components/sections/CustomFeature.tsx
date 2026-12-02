@@ -51,14 +51,11 @@ export async function CustomFeature({ content }: { content: CustomFeatureContent
               </StudioContent>
 
               <div className="pt-2 sm:pt-4">
-                <StudioContent
-                  as="div"
-                  target={{ key: "home.customFeature", field: "cta", label: "Call to action" }}
-                >
-                  <Button href={content.cta.href} variant="primary" size="lg" className="w-full sm:w-auto">
+                <Button href={content.cta.href} variant="primary" size="lg" className="w-full sm:w-auto">
+                  <StudioContent target={{ key: "home.customFeature", field: "cta.label", label: "Call to action" }}>
                     {content.cta.label}
-                  </Button>
-                </StudioContent>
+                  </StudioContent>
+                </Button>
               </div>
             </div>
           </div>

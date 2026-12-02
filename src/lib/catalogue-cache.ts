@@ -138,6 +138,8 @@ const CONTENT_PATHS = [
   "/returns-refunds",
   "/shipping-policy",
   "/terms",
+  "/track",
+  "/track/[kind]/[token]",
   "/product/[slug]",
   "/collections/[slug]",
   "/admin",

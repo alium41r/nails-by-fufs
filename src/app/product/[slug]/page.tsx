@@ -20,6 +20,7 @@ import { getSiteContent } from "@/lib/site-content";
 import { whatsAppNumberFor } from "@/lib/site-content-schema";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { ArrowRight, Hand, MessageCircle, RefreshCw } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 /*
  * `force-dynamic` is no longer needed here.
@@ -200,29 +201,29 @@ export default async function ProductDetailPage({
                         className="group/ask -mt-2 inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-full px-4 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         <WhatsAppIcon className="size-4 text-accent" />
-                        <span className="underline decoration-border underline-offset-4 group-hover/ask:decoration-foreground">
+                        <span className="underline decoration-border underline-offset-4 group-hover/ask:decoration-foreground"><PageText id="product.ask" label="Link">
                           Ask about this set on WhatsApp
-                        </span>
+                        </PageText></span>
                       </a>
                     )}
 
                     {/* Calm trust row */}
                     <ul className="grid grid-cols-3 gap-2 rounded-2xl border border-border/70 bg-surface-subtle/50 p-3 sm:gap-4 sm:p-4">
-                      {TRUST_POINTS.map(({ icon: Icon, title, text }) => (
+                      {TRUST_POINTS.map(({ icon: Icon, title, text }, index) => (
                         <li key={title} className="flex flex-col items-center gap-1.5 text-center">
                           <span className="inline-flex size-9 items-center justify-center rounded-full bg-accent-subtle text-accent">
                             <Icon className="size-4" aria-hidden="true" />
                           </span>
-                          <span className="text-xs font-medium text-foreground">{title}</span>
-                          <span className="hidden text-[11px] leading-snug text-muted-foreground sm:block">{text}</span>
+                          <span className="text-xs font-medium text-foreground"><PageText id={`product.trust.${index}.title`} label="Title">{title}</PageText></span>
+                          <span className="hidden text-[11px] leading-snug text-muted-foreground sm:block"><PageText id={`product.trust.${index}.text`} label="Text">{text}</PageText></span>
                         </li>
                       ))}
                     </ul>
 
                     <details className="group/box rounded-2xl border border-border/70 bg-surface px-4 open:pb-4 sm:px-5" open>
-                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden"><PageText id="product.box.title" label="Title">
                         What&apos;s in the box
-                        <span aria-hidden="true" className="text-lg leading-none text-muted-foreground transition-transform group-open/box:rotate-45">
+                        </PageText><span aria-hidden="true" className="text-lg leading-none text-muted-foreground transition-transform group-open/box:rotate-45">
                           +
                         </span>
                       </summary>
@@ -238,20 +239,20 @@ export default async function ProductDetailPage({
                 <section aria-labelledby="related-heading" className="flex flex-col gap-6 sm:gap-8">
                   <div className="flex items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <span className="eyebrow text-accent">More to love</span>
+                      <span className="eyebrow text-accent"><PageText id="product.related.eyebrow" label="Eyebrow">More to love</PageText></span>
                       <h2
                         id="related-heading"
                         className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl"
-                      >
+                      ><PageText id="product.related.title" label="Title">
                         You might also like
-                      </h2>
+                      </PageText></h2>
                     </div>
 
                     <Link
                       href="/shop"
                       className="group/all inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      <span>See all</span>
+                      <span><PageText id="product.related.all" label="Link">See all</PageText></span>
                       <ArrowRight className="size-4 text-accent transition-transform group-hover/all:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>

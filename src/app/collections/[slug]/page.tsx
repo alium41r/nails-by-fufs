@@ -15,6 +15,7 @@ import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
 import { Button } from "@/components/ui/Button";
 import { collectionReferencePhoto } from "@/lib/nail-photography";
 import { ArrowRight } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 /*
  * `force-dynamic` is no longer needed here.
@@ -143,13 +144,13 @@ export default async function CollectionDetailPage({
                   </div>
                 ) : (
                   <div className="card flex flex-col items-center gap-4 px-6 py-14 text-center">
-                    <h3 className="font-display text-2xl font-light text-foreground">New sets are on the way</h3>
-                    <p className="max-w-sm text-sm text-muted-foreground">
+                    <h3 className="font-display text-2xl font-light text-foreground"><PageText id="collection.empty.title" label="Title">New sets are on the way</PageText></h3>
+                    <p className="max-w-sm text-sm text-muted-foreground"><PageText id="collection.empty.text" label="Text">
                       Nothing is available in this collection right now. Have a look at the rest of the shop.
-                    </p>
-                    <Button href="/shop" variant="primary" size="md">
+                    </PageText></p>
+                    <Button href="/shop" variant="primary" size="md"><PageText id="collection.empty.button" label="Button">
                       Browse all sets
-                    </Button>
+                    </PageText></Button>
                   </div>
                 )}
               </section>
@@ -160,14 +161,14 @@ export default async function CollectionDetailPage({
                     <h2
                       id="other-collections"
                       className="font-display text-2xl font-light tracking-tight text-foreground sm:text-3xl"
-                    >
+                    ><PageText id="collection.more.title" label="Title">
                       More collections
-                    </h2>
+                    </PageText></h2>
                     <Link
                       href="/collections"
                       className="group/all inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
-                      <span>See all</span>
+                      <span><PageText id="collection.more.all" label="Link">See all</PageText></span>
                       <ArrowRight className="size-4 text-accent transition-transform group-hover/all:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>

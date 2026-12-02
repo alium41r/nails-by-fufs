@@ -14,6 +14,7 @@ import { useStudioProduct } from "@/lib/studio/hooks";
 import { useFitProfile } from "@/lib/use-fit-profile";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/providers/CartProvider";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export interface ProductOptionsProps {
   product: CatalogueProduct;
@@ -153,9 +154,9 @@ export function ProductOptions({ product }: ProductOptionsProps) {
                 href="/size-guide"
                 className="group inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
               >
-                <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+                <Ruler className="h-3.5 w-3.5" aria-hidden="true" /><PageText id="product.size.link" label="Link">
                 Not sure of your size? Find it in 2 minutes
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </PageText><ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             ))}
         </div>
@@ -233,9 +234,9 @@ export function ProductOptions({ product }: ProductOptionsProps) {
             </button>
           </div>
 
-          <Button ref={addButtonRef} type="button" variant="primary" size="lg" onClick={handleAddToCart} className="flex-1">
+          <Button ref={addButtonRef} type="button" variant="primary" size="lg" onClick={handleAddToCart} className="flex-1"><PageText id="product.add" label="Button">
             Add to bag
-          </Button>
+          </PageText></Button>
         </div>
 
         <div role="status" aria-live="polite">
@@ -272,11 +273,11 @@ export function ProductOptions({ product }: ProductOptionsProps) {
         </div>
       </div>
 
-      <p className="text-center text-xs text-muted-foreground sm:text-left">
-        Want a different length, your own art or exact sizing?{" "}
-        <Link href="/custom" className="text-accent underline-offset-4 hover:underline">
+      <p className="text-center text-xs text-muted-foreground sm:text-left"><PageText id="product.custom.text" label="Text">
+        Want a different length, your own art or exact sizing?</PageText>{" "}
+        <Link href="/custom" className="text-accent underline-offset-4 hover:underline"><PageText id="product.custom.link" label="Link">
           Request a custom set
-        </Link>
+        </PageText></Link>
       </p>
 
       {/* Mobile sticky add-to-bag, shown once the main button is out of view. */}

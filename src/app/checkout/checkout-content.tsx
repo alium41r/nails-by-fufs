@@ -33,6 +33,7 @@ import {
   type CheckoutFormState,
   type RememberedCheckoutDetails,
 } from "@/data/checkout";
+import { PageText } from "@/components/studio/InlineEdit";
 
 /* -------------------------------------------------------------------------- */
 /* Remembered details (this device only)                                       */
@@ -129,12 +130,12 @@ export function CheckoutContent({ catalogue, whatsapp }: { catalogue: CartCatalo
               <ShoppingBag className="size-7" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-2">
-              <h1 className="font-display text-4xl font-light tracking-tight text-foreground">Your bag is empty</h1>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <h1 className="font-display text-4xl font-light tracking-tight text-foreground"><PageText id="checkout.empty.title" label="Title">Your bag is empty</PageText></h1>
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="checkout.empty.text" label="Text">
                 Add a set to your bag, then come back to send your order.
-              </p>
+              </PageText></p>
             </div>
-            <Button href="/shop" size="lg">Browse sets</Button>
+            <Button href="/shop" size="lg"><PageText id="checkout.empty.button" label="Button">Browse sets</PageText></Button>
           </div>
         ) : (
           <CheckoutForm
@@ -355,13 +356,13 @@ function CheckoutForm({
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="flex flex-col gap-1.5 lg:col-span-12">
-        <span className="eyebrow text-accent">Checkout</span>
+        <span className="eyebrow text-accent"><PageText id="checkout.eyebrow" label="Eyebrow">Checkout</PageText></span>
         <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground sm:text-5xl">
           {showSummaryCard ? `Welcome back, ${remembered.fullName.split(/\s+/)[0]}` : "Where should we send it?"}
         </h1>
-        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="checkout.intro" label="Intro">
           No account and no payment now — Fufs confirms first, then arranges payment with you.
-        </p>
+        </PageText></p>
       </div>
 
       <div className="lg:sticky lg:top-28 lg:order-last lg:col-span-5">
@@ -516,12 +517,12 @@ function CheckoutForm({
           <Button type="submit" size="lg" fullWidth isLoading={isSubmitting} disabled={hasUnavailable}>
             {isSubmitting ? "Sending…" : "Place order request"}
           </Button>
-          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="text-center text-sm leading-relaxed text-muted-foreground"><PageText id="checkout.note" label="Note">
             You won&apos;t pay anything now. Fufs will message you to confirm, then share how to pay.
-          </p>
-          <Link href="/cart" className="text-center text-sm text-muted-foreground hover:text-accent">
+          </PageText></p>
+          <Link href="/cart" className="text-center text-sm text-muted-foreground hover:text-accent"><PageText id="checkout.back" label="Link">
             Back to bag
-          </Link>
+          </PageText></Link>
         </div>
       </form>
     </div>

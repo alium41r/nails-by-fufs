@@ -14,6 +14,7 @@ import { getSiteContent } from "@/lib/site-content";
 import { whatsAppNumberFor } from "@/lib/site-content-schema";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { ArrowUpRight, Mail, Package, RotateCcw, Ruler, Sparkles, Truck } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 /**
  * The Help hub (`/faq`).
@@ -98,15 +99,15 @@ export default async function FaqPage() {
               {/* Quick links */}
               <nav aria-label="Popular help topics" className="mx-auto w-full max-w-5xl">
                 <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-                  {quickLinks.map(({ href, title, text, icon: Icon, external }) => {
+                  {quickLinks.map(({ href, title, text, icon: Icon, external }, index) => {
                     const inner = (
                       <>
                         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-subtle text-accent">
                           <Icon className="size-5" />
                         </span>
                         <span className="flex min-w-0 flex-col gap-0.5">
-                          <span className="text-sm font-medium text-foreground sm:text-base">{title}</span>
-                          <span className="text-xs text-muted-foreground sm:text-sm">{text}</span>
+                          <span className="text-sm font-medium text-foreground sm:text-base"><PageText id={`faq.quick.${index}.title`} label="Title">{title}</PageText></span>
+                          <span className="text-xs text-muted-foreground sm:text-sm"><PageText id={`faq.quick.${index}.text`} label="Text">{text}</PageText></span>
                         </span>
                         <ArrowUpRight
                           className="absolute right-4 top-4 size-4 text-muted-foreground/60 transition-[color,transform] group-hover/quick:-translate-y-0.5 group-hover/quick:translate-x-0.5 group-hover/quick:text-accent"
@@ -137,9 +138,9 @@ export default async function FaqPage() {
                 <h2
                   id="faq-heading"
                   className="text-center font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl"
-                >
+                ><PageText id="faq.list.title" label="Title">
                   Questions &amp; answers
-                </h2>
+                </PageText></h2>
                 <FaqAccordion
                   items={faq.items}
                   categories={faq.categories}
@@ -186,35 +187,27 @@ export default async function FaqPage() {
                       </a>
                     )}
 
-                    <StudioContent
-                      as="div"
-                      className="w-full sm:w-auto"
-                      target={{ key: "page.faq", field: "cta.primaryCta", label: "Primary CTA" }}
-                    >
-                      <Button
+                    <Button
                         href={faq.cta.primaryCta.href}
                         variant={whatsappHref ? "outline" : "primary"}
                         size="md"
                         className="w-full sm:w-auto sm:px-8"
                       >
+                      <StudioContent target={{ key: "page.faq", field: "cta.primaryCta.label", label: "Primary CTA" }}>
                         {faq.cta.primaryCta.label}
-                      </Button>
-                    </StudioContent>
+                      </StudioContent>
+                    </Button>
 
-                    <StudioContent
-                      as="div"
-                      className="w-full sm:w-auto"
-                      target={{ key: "page.faq", field: "cta.secondaryCta", label: "Secondary CTA" }}
-                    >
-                      <Button
+                    <Button
                         href={faq.cta.secondaryCta.href}
                         variant="ghost"
                         size="md"
                         className="w-full sm:w-auto sm:px-8"
                       >
+                      <StudioContent target={{ key: "page.faq", field: "cta.secondaryCta.label", label: "Secondary CTA" }}>
                         {faq.cta.secondaryCta.label}
-                      </Button>
-                    </StudioContent>
+                      </StudioContent>
+                    </Button>
                   </div>
                 </div>
               </section>

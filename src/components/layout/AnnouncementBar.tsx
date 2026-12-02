@@ -29,22 +29,22 @@ export function AnnouncementBar({ announcement }: { announcement: AnnouncementCo
     >
       <Container size="wide">
         <div className="flex h-8 sm:h-9 items-center justify-center text-center px-2">
-          <StudioContent
-            target={{ key: "site.announcement", field: "text", label: "Announcement" }}
-          >
-            {announcement.href ? (
-              <Link
-                href={announcement.href}
-                className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase hover:underline underline-offset-4"
-              >
+          {announcement.href ? (
+            <Link
+              href={announcement.href}
+              className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase hover:underline underline-offset-4"
+            >
+              <StudioContent target={{ key: "site.announcement", field: "text", label: "Announcement" }}>
                 {announcement.text}
-              </Link>
-            ) : (
-              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase">
+              </StudioContent>
+            </Link>
+          ) : (
+            <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase">
+              <StudioContent target={{ key: "site.announcement", field: "text", label: "Announcement" }}>
                 {announcement.text}
-              </span>
-            )}
-          </StudioContent>
+              </StudioContent>
+            </span>
+          )}
         </div>
       </Container>
     </aside>

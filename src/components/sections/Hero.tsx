@@ -3,6 +3,7 @@ import React from "react";
 import { Container } from "@/components/layout/Container";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/media/ImagePlaceholder";
+import { PageText } from "@/components/studio/InlineEdit";
 import { StudioContent } from "@/components/studio/StudioContent";
 import { StudioImageControl } from "@/components/studio/StudioImageSlot";
 import { studioImageGroupClass } from "@/lib/studio/image-slot-class";
@@ -69,36 +70,30 @@ export async function Hero({ content }: { content: HeroContent }) {
 
               {/* Call-to-Actions */}
               <div className="grid grid-cols-1 gap-3 pt-3 sm:flex sm:flex-wrap sm:items-stretch sm:pt-5">
-                <StudioContent
-                  as="div"
-                  target={{ key: "home.hero", field: "primaryCta", label: "Primary CTA" }}
-                >
-                  <Button
+                <Button
                     href={content.primaryCta.href}
                     variant="accent"
                     size="lg"
                     className="w-full sm:w-auto"
                   >
+                  <StudioContent target={{ key: "home.hero", field: "primaryCta.label", label: "Primary CTA" }}>
                     {content.primaryCta.label}
-                  </Button>
-                </StudioContent>
+                  </StudioContent>
+                </Button>
 
-                <StudioContent
-                  as="div"
-                  target={{ key: "home.hero", field: "secondaryCta", label: "Secondary CTA" }}
-                >
-                  <Button
+                <Button
                     href={content.secondaryCta.href}
                     variant="outline"
                     size="lg"
                     className="w-full sm:w-auto"
                   >
+                  <StudioContent target={{ key: "home.hero", field: "secondaryCta.label", label: "Secondary CTA" }}>
                     {content.secondaryCta.label}
-                  </Button>
-                </StudioContent>
+                  </StudioContent>
+                </Button>
 
                 <Button href="/book-appointment" variant="outline" size="lg" className="w-full sm:w-auto">
-                  Book an appointment
+                  <PageText id="home.hero.book" label="Book button">Book an appointment</PageText>
                 </Button>
               </div>
             </div>

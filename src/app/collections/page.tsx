@@ -12,6 +12,7 @@ import { getStorefrontCatalogue } from "@/lib/catalogue-server";
 import { productsInCollection } from "@/lib/catalogue";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export const metadata: Metadata = {
   title: "Collections — Nails by Fufs",
@@ -44,11 +45,11 @@ export default async function CollectionsPage() {
         <Shell>
           <Container size="wide">
             <div className="card my-16 flex flex-col items-center gap-4 px-6 py-16 text-center">
-              <h1 className="font-display text-3xl font-light text-foreground">Collections are coming soon</h1>
-              <p className="max-w-sm text-sm text-muted-foreground">In the meantime, browse every set in the shop.</p>
-              <Button href="/shop" variant="primary" size="md">
+              <h1 className="font-display text-3xl font-light text-foreground"><PageText id="collections.soon.title" label="Title">Collections are coming soon</PageText></h1>
+              <p className="max-w-sm text-sm text-muted-foreground"><PageText id="collections.soon.text" label="Text">In the meantime, browse every set in the shop.</PageText></p>
+              <Button href="/shop" variant="primary" size="md"><PageText id="collections.soon.button" label="Button">
                 Browse all sets
-              </Button>
+              </PageText></Button>
             </div>
           </Container>
         </Shell>
@@ -66,13 +67,13 @@ export default async function CollectionsPage() {
           <Container size="wide">
             <div className="flex flex-col gap-12 sm:gap-16 lg:gap-20">
               <header className="flex flex-col gap-2 animate-rise">
-                <span className="eyebrow text-accent">Collections</span>
-                <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
+                <span className="eyebrow text-accent"><PageText id="collections.hero.eyebrow" label="Eyebrow">Collections</PageText></span>
+                <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl"><PageText id="collections.hero.title" label="Title">
                   Find your edit
-                </h1>
-                <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+                </PageText></h1>
+                <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="collections.hero.text" label="Intro">
                   Small series of sets, each with its own mood. Every one is made by hand.
-                </p>
+                </PageText></p>
               </header>
 
               {/* Featured collection: big cover with text overlaid */}
@@ -133,9 +134,9 @@ export default async function CollectionsPage() {
                         variant="primary"
                         size="md"
                         rightIcon={<ArrowRight className="size-4" aria-hidden="true" />}
-                      >
+                      ><PageText id="collections.featured.button" label="Button">
                         View collection
-                      </Button>
+                      </PageText></Button>
                       <span className="text-sm text-muted-foreground">
                         {featuredCount} {featuredCount === 1 ? "set" : "sets"}
                       </span>
@@ -149,9 +150,9 @@ export default async function CollectionsPage() {
                   <h2
                     id="more-collections"
                     className="font-display text-2xl font-light tracking-tight text-foreground sm:text-3xl"
-                  >
+                  ><PageText id="collections.more.title" label="Title">
                     More collections
-                  </h2>
+                  </PageText></h2>
 
                   <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:gap-x-8">
                     {secondaryCollections.map((col) => {
@@ -215,19 +216,19 @@ export default async function CollectionsPage() {
                 <div aria-hidden="true" className="pointer-events-none absolute -left-24 -bottom-24 size-72 rounded-full bg-accent/15 blur-3xl" />
                 <div className="relative mx-auto flex max-w-xl flex-col items-center gap-3">
                   <span className="inline-flex items-center gap-1.5 eyebrow text-accent">
-                    <Sparkles className="size-3.5" aria-hidden="true" />
+                    <Sparkles className="size-3.5" aria-hidden="true" /><PageText id="collections.custom.eyebrow" label="Eyebrow">
                     Custom sets
-                  </span>
-                  <h2 id="custom-prompt" className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl">
+                  </PageText></span>
+                  <h2 id="custom-prompt" className="font-display text-3xl font-light tracking-tight text-foreground text-balance sm:text-4xl"><PageText id="collections.custom.title" label="Title">
                     Have something else in mind?
-                  </h2>
-                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  </PageText></h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="collections.custom.text" label="Text">
                     A colour to match an outfit, a bridal set, or art of your own — tell Fufs and she&apos;ll make it.
-                  </p>
+                  </PageText></p>
                   <div className="pt-3">
-                    <Button href="/custom" variant="primary" size="md">
+                    <Button href="/custom" variant="primary" size="md"><PageText id="collections.custom.button" label="Button">
                       Request a custom set
-                    </Button>
+                    </PageText></Button>
                   </div>
                 </div>
               </section>

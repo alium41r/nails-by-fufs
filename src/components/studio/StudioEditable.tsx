@@ -2,8 +2,15 @@
 
 import React from "react";
 import { useStudio } from "@/lib/studio/hooks";
+import { useStudioManagement } from "@/lib/studio/management";
+import type { CollectionDraft, ProductDraft } from "@/lib/studio/types";
 import { Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { InlineTextEditor } from "./InlineEdit";
+
+/** Fields that are plain words and can be typed over on the page. */
+const INLINE_PRODUCT_FIELDS = new Set(["name", "descriptor", "description", "shape", "finish", "tag"]);
+const INLINE_COLLECTION_FIELDS = new Set(["title", "subtitle", "description", "tag"]);
 
 /**
  * Visual-edit affordance for a product's or collection's own text.
@@ -53,6 +60,7 @@ export function StudioEditable({
   className,
 }: StudioEditableProps) {
   const { isEditing, openProductEditor, openCollectionEditor } = useStudio();
+  const management = useStudioManagement();
 
   /** The element the caller asked for; a block container by default, as before. */
   const Element = as ?? "div";
@@ -64,6 +72,65 @@ export function StudioEditable({
       return <>{children}</>;
     }
     return <Element className={className}>{children}</Element>;
+  }
+
+  const inlineField =
+    typeof children === "string" &&
+    (entityType === "product" ? INLINE_PRODUCT_FIELDS : INLINE_COLLECTION_FIELDS).has(field);
+
+  if (inlineField) {
+    const save = async (text: string) => {
+      if (!text && (field === "name" || field === "title")) {
+        return { ok: false as const, error: "A name can’t be empty." };
+      }
+      if (entityType === "product") {
+        const row = management.productById(id);
+        if (!row) return { ok: false as const, error: "This set is still loading. Try again in a moment." };
+        const draft: ProductDraft = {
+          name: row.name,
+          descriptor: row.descriptor,
+          description: row.description,
+          priceMinor: row.priceMinor,
+          shape: row.shape,
+          length: row.defaultLength,
+          finish: row.finish,
+          tag: row.tag ?? "",
+          included: row.included,
+          isActive: row.isActive,
+          featured: row.featured,
+          [field]: text,
+        };
+        const result = await management.saveProduct(id, draft);
+        return result.success
+          ? { ok: true as const, message: "Saved" }
+          : { ok: false as const, error: result.message ?? "That didn’t save. Please try again." };
+      }
+      const row = management.collectionBySlug(id);
+      if (!row) return { ok: false as const, error: "This collection is still loading. Try again in a moment." };
+      const draft: CollectionDraft = {
+        title: row.title,
+        subtitle: row.subtitle,
+        description: row.description,
+        tag: row.tag ?? "",
+        isActive: row.isActive,
+        featured: row.featured,
+        [field]: text,
+      };
+      const result = await management.saveCollection(row.id, draft);
+      return result.success
+        ? { ok: true as const, message: "Saved" }
+        : { ok: false as const, error: result.message ?? "That didn’t save. Please try again." };
+    };
+
+    return (
+      <InlineTextEditor
+        value={children as string}
+        label={label ?? field}
+        as={Element}
+        className={className}
+        onSave={save}
+      />
+    );
   }
 
   const handleClick = (e: React.MouseEvent) => {

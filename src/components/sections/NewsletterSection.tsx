@@ -61,19 +61,16 @@ export function NewsletterSection({
             {/* No newsletter backend exists yet, so this opens the studio's real
                 inbox instead of collecting an address and confirming a
                 subscription that was never recorded. */}
-            <StudioContent
-              as="div"
-              target={{ key: "home.newsletter", field: "ctaLabel", label: "Button label" }}
+            <Button
+              href={`${emailHref}?subject=${encodeURIComponent(subject)}`}
+              variant="primary"
+              size="md"
+              className="text-xs uppercase tracking-wider sm:px-8"
             >
-              <Button
-                href={`${emailHref}?subject=${encodeURIComponent(subject)}`}
-                variant="primary"
-                size="md"
-                className="text-xs uppercase tracking-wider sm:px-8"
-              >
+              <StudioContent target={{ key: "home.newsletter", field: "ctaLabel", label: "Button label" }}>
                 {content.ctaLabel}
-              </Button>
-            </StudioContent>
+              </StudioContent>
+            </Button>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Opens your email app, or write to {contact.email}.
             </p>

@@ -4,6 +4,7 @@ import React, { useId, useMemo, useState } from "react";
 import type { FaqCategoryContent, FaqItemContent } from "@/lib/site-content-schema";
 import { WhatsAppIcon } from "@/components/ui/BrandIcons";
 import { ChevronDown, Search, Sparkles, X } from "lucide-react";
+import { StudioContent } from "@/components/studio/StudioContent";
 import { cn } from "@/lib/utils";
 
 /**
@@ -166,7 +167,7 @@ export function FaqAccordion({
                     className="flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-6 cursor-pointer select-none"
                   >
                     <span className="font-display text-lg font-normal leading-snug text-foreground sm:text-xl">
-                      {item.question}
+                      <StudioContent target={{ key: "page.faq", field: `items.${items.indexOf(item)}.question`, label: "Question" }}>{item.question}</StudioContent>
                     </span>
                     <span
                       className={cn(
@@ -189,7 +190,7 @@ export function FaqAccordion({
                   hidden={!open}
                   className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground animate-fade sm:px-6 sm:text-base"
                 >
-                  <p className="max-w-2xl">{item.answer}</p>
+                  <p className="max-w-2xl"><StudioContent target={{ key: "page.faq", field: `items.${items.indexOf(item)}.answer`, label: "Answer" }}>{item.answer}</StudioContent></p>
                 </div>
               </div>
             );

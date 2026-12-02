@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStudio } from "@/lib/studio/hooks";
 import { trackStudioOverlay } from "@/lib/studio/overlay";
-import { AlertCircle, CheckCircle2, Eye, LayoutDashboard, LogOut } from "lucide-react";
+import { useSaveStatus } from "@/lib/studio/save-status";
+import { AlertCircle, Check, CheckCircle2, Eye, LayoutDashboard, Loader2, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function StudioToolbar() {
@@ -17,6 +18,7 @@ export function StudioToolbar() {
     resetAllDrafts,
   } = useStudio();
 
+  const save = useSaveStatus();
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -83,6 +85,32 @@ export function StudioToolbar() {
             <span aria-hidden="true" className="truncate font-medium">
               {isPreviewMode ? "Previewing" : "Editing your shop"}
             </span>
+          </span>
+
+          <span role="status" aria-live="polite" className="flex min-w-0 items-center">
+            {save.state === "saving" && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-stone-300">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                Saving…
+              </span>
+            )}
+            {save.state === "saved" && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+                <Check className="size-3.5" aria-hidden="true" />
+                {save.message}
+              </span>
+            )}
+            {save.state === "error" && (
+              <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-rose-500/20 px-2.5 py-1 text-xs text-rose-100">
+                <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{save.message}</span>
+              </span>
+            )}
+            {save.state === "idle" && !isPreviewMode && (
+              <span className="hidden text-xs text-stone-400 lg:inline">
+                Click any words to type over them. Photos have a Change photo button.
+              </span>
+            )}
           </span>
 
           {pendingCount > 0 && (

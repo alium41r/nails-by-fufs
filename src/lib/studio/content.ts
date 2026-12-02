@@ -30,6 +30,8 @@ export function readContentValue(content: SiteContent, key: string): unknown {
     [CONTENT_KEYS.finalCta]: content.home.finalCta,
     [CONTENT_KEYS.homeNewsletter]: content.home.newsletter,
     [CONTENT_KEYS.faq]: content.faq,
+    [CONTENT_KEYS.pageText]: content.pageText,
+    [CONTENT_KEYS.booking]: content.booking,
   };
   if (key in map) return map[key];
 

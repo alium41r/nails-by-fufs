@@ -162,6 +162,7 @@ function readBack(key: string, content: ReturnType<typeof parseSiteContent>): un
     "page.faq": content.faq,
     "studio.booking": content.booking,
     "studio.payment": content.payment,
+    "page.text": content.pageText,
   };
   if (key in map) return map[key];
 

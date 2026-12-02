@@ -3,8 +3,8 @@
 import React, { useRef, useState } from "react";
 
 import { useStudio } from "@/lib/studio/hooks";
-import { ImagePlus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StudioPhotoButton } from "./InlineEdit";
 
 /**
  * Upload / replace / remove control for an owner-managed storefront image slot.
@@ -109,50 +109,31 @@ export function StudioImageControl({
   };
 
   return (
-    <div
-      className={cn(
-        "absolute right-2 top-2 z-30 flex items-center gap-1.5",
-        // `hover-reveal` keeps this visible on touch devices, where the
-        // `group-hover` that reveals it can never fire — see globals.css.
-        "hover-reveal opacity-0 transition-opacity duration-150 group-hover/studio-image:opacity-100",
-        "focus-within:opacity-100",
-        className,
-      )}
-    >
+    <div role="group" aria-label={`Change the ${label}`} className={cn("absolute inset-x-2 bottom-2 z-30 flex flex-wrap items-center justify-center gap-2", className)}>
       <input
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/heic,image/gif"
         className="sr-only"
+        tabIndex={-1}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
           if (file) void upload(file, "set");
         }}
       />
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => inputRef.current?.click()}
-        className="touch-target inline-flex items-center justify-center gap-1 rounded-xl border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] text-stone-100 shadow-xs hover:bg-stone-900 disabled:opacity-60 cursor-pointer"
-        title={`Upload ${label}`}
-      >
-        {busy ? <Loader2 className="h-2.5 w-2.5 animate-spin" /> : <ImagePlus className="h-2.5 w-2.5 text-accent" />}
-        <span>{busy ? "Uploading" : "Image"}</span>
-      </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void upload(new File([], "clear"), "clear")}
-        className="touch-target inline-flex items-center justify-center rounded-xl border border-stone-800 bg-stone-950/90 px-2 py-1 text-[9px] text-stone-300 shadow-xs hover:text-rose-300 disabled:opacity-60 cursor-pointer"
-        title={`Remove ${label}`}
-      >
-        Clear
-      </button>
+      <StudioPhotoButton busy={busy} onClick={() => inputRef.current?.click()}>
+        {busy ? "Saving…" : "Change photo"}
+      </StudioPhotoButton>
+      {!busy && (
+        <StudioPhotoButton subtle onClick={() => void upload(new File([], "clear"), "clear")}>
+          Use original
+        </StudioPhotoButton>
+      )}
       {error && (
         <span
           role="status"
-          className="rounded-xl border border-rose-800/60 bg-rose-950/90 px-2 py-1 text-[9px] text-rose-200"
+          className="basis-full rounded-xl border border-rose-800/60 bg-rose-950/90 px-3 py-1.5 text-center text-xs text-rose-100"
         >
           {error}
         </span>

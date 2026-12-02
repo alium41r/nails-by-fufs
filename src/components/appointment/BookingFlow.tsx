@@ -19,6 +19,8 @@ import { FIELD_LIMITS } from "@/lib/appointment-validation";
 import { formatDate, formatDuration, formatTime, type DayAvailability } from "@/lib/booking";
 import { cn } from "@/lib/utils";
 import { BookingCalendar } from "./BookingCalendar";
+import { PageText } from "@/components/studio/InlineEdit";
+import { StudioContent } from "@/components/studio/StudioContent";
 
 type Errors = Partial<Record<keyof AppointmentFormState | "form", string>>;
 
@@ -223,18 +225,20 @@ export function BookingFlow({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 sm:gap-14">
       <header className="flex flex-col items-center gap-4 text-center">
-        <span className="eyebrow text-accent">In-studio appointments</span>
-        <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground sm:text-5xl">
+        <span className="eyebrow text-accent"><PageText id="book.hero.eyebrow" label="Eyebrow">In-studio appointments</PageText></span>
+        <h1 className="font-display text-4xl font-light tracking-tight text-balance text-foreground sm:text-5xl"><PageText id="book.hero.title" label="Title">
           Book an appointment
-        </h1>
-        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+        </PageText></h1>
+        <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="book.hero.text" label="Intro">
           Builder gel or Gel-X extensions with Fufs at her Lahore studio. Pick a time that suits you
           and she&apos;ll confirm it with you on WhatsApp.
-        </p>
+        </PageText></p>
         <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-sm text-foreground">
           <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5">
             <MapPin className="size-3.5 text-accent" aria-hidden="true" />
-            {location}
+            <StudioContent target={{ key: "studio.booking", field: "location", label: "Studio address" }}>
+              {location}
+            </StudioContent>
           </li>
           <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 py-1.5">
             <Clock className="size-3.5 text-accent" aria-hidden="true" />
@@ -245,7 +249,7 @@ export function BookingFlow({
 
       <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="flex flex-col gap-10 sm:gap-12">
         {/* Step 1 — service */}
-        <Step number={1} title="What would you like?" done={Boolean(form.serviceType)}>
+        <Step number={1} title={<PageText id="book.step1.title" label="Step title">What would you like?</PageText>} done={Boolean(form.serviceType)}>
           <div role="radiogroup" aria-label="Appointment type" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {APPOINTMENT_SERVICES.map((service) => {
               const selected = form.serviceType === service.id;
@@ -266,7 +270,7 @@ export function BookingFlow({
                 >
                   <span className="flex w-full items-start justify-between gap-2">
                     <span className={cn("text-base font-medium", selected ? "text-accent" : "text-foreground")}>
-                      {service.name}
+                      <PageText id={`book.service.${service.id}.name`} label="Option title">{service.name}</PageText>
                     </span>
                     <span
                       aria-hidden="true"
@@ -278,7 +282,7 @@ export function BookingFlow({
                       {selected && <Check className="size-3" />}
                     </span>
                   </span>
-                  <span className="text-sm leading-relaxed text-muted-foreground">{service.description}</span>
+                  <span className="text-sm leading-relaxed text-muted-foreground"><PageText id={`book.service.${service.id}.text`} label="Option text">{service.description}</PageText></span>
                 </button>
               );
             })}
@@ -288,7 +292,7 @@ export function BookingFlow({
 
         {/* Step 2 — day and time */}
         {form.serviceType && (
-          <Step ref={stepTwo} number={2} title="Pick a day and time" done={Boolean(form.preferredTime)}>
+          <Step ref={stepTwo} number={2} title={<PageText id="book.step2.title" label="Step title">Pick a day and time</PageText>} done={Boolean(form.preferredTime)}>
             {note && <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>}
             {hasOpenDays ? (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-8">
@@ -342,17 +346,17 @@ export function BookingFlow({
                 </div>
               </div>
             ) : (
-              <p className="rounded-2xl bg-surface-subtle/60 p-5 text-sm leading-relaxed text-muted-foreground">
+              <p className="rounded-2xl bg-surface-subtle/60 p-5 text-sm leading-relaxed text-muted-foreground"><PageText id="book.full.text" label="Message">
                 Every time is taken at the moment. Please message the studio on WhatsApp and Fufs will
                 find you a slot.
-              </p>
+              </PageText></p>
             )}
           </Step>
         )}
 
         {/* Step 3 — details */}
         {form.serviceType && form.preferredTime && (
-          <Step ref={stepThree} number={3} title="Your details">
+          <Step ref={stepThree} number={3} title={<PageText id="book.step3.title" label="Step title">Your details</PageText>}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
               <Input
                 id="appt-name"
@@ -447,7 +451,7 @@ export function BookingFlow({
 
 const Step = React.forwardRef<
   HTMLElement,
-  { number: number; title: string; done?: boolean; children: React.ReactNode }
+  { number: number; title: React.ReactNode; done?: boolean; children: React.ReactNode }
 >(function Step({ number, title, done = false, children }, ref) {
   const headingId = `booking-step-${number}`;
   return (

@@ -7,6 +7,7 @@ import { productReferencePhoto } from "@/lib/nail-photography";
 import { useStudio, useStudioImages } from "@/lib/studio/hooks";
 import { cn } from "@/lib/utils";
 import { Camera, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 export interface ProductGalleryProps {
   images: CatalogueImage[];
@@ -260,9 +261,9 @@ export function ProductGallery({ images: initialImages, productName, productId, 
       </div>
 
       {usingReference && (
-        <p className="px-1 text-xs text-muted-foreground">
+        <p className="px-1 text-xs text-muted-foreground"><PageText id="product.reference.note" label="Note">
           Style reference photo. Your set is made by hand in your size and length.
-        </p>
+        </PageText></p>
       )}
 
       {showThumbs && (

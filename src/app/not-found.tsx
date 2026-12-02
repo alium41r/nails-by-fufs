@@ -3,6 +3,7 @@ import { Shell } from "@/components/layout/Shell";
 import { Container } from "@/components/layout/Container";
 import { Button } from "@/components/ui/Button";
 import { HelpCircle, Package, Ruler, ShoppingBag } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
 
 const LINKS = [
   { href: "/shop", label: "Shop all sets", icon: ShoppingBag },
@@ -19,16 +20,16 @@ export default function NotFound() {
           <span className="font-display text-7xl font-light text-accent/70 sm:text-8xl" aria-hidden="true">
             404
           </span>
-          <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl">
+          <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl"><PageText id="notfound.title" label="Title">
             We couldn&apos;t find that page
-          </h1>
-          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground sm:text-base">
+          </PageText></h1>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground sm:text-base"><PageText id="notfound.text" label="Text">
             The link may be old, or that set may no longer be available. Here are a few places to start instead.
-          </p>
+          </PageText></p>
           <div className="pt-2">
-            <Button href="/" variant="primary" size="md">
+            <Button href="/" variant="primary" size="md"><PageText id="notfound.button" label="Button">
               Back to home
-            </Button>
+            </PageText></Button>
           </div>
           <ul className="grid w-full grid-cols-2 gap-3 pt-6">
             {LINKS.map(({ href, label, icon: Icon }) => (

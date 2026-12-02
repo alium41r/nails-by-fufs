@@ -10,6 +10,8 @@ import { getSiteContent } from "@/lib/site-content";
 import { instagramUrlFor, whatsAppNumberFor } from "@/lib/site-content-schema";
 import { whatsAppLink } from "@/lib/whatsapp";
 import { ArrowRight, CalendarHeart, Mail, MapPin, Phone, Sparkles } from "lucide-react";
+import { PageText } from "@/components/studio/InlineEdit";
+import { StudioContent } from "@/components/studio/StudioContent";
 
 export const metadata: Metadata = {
   title: "Contact the Studio — Nails by Fufs",
@@ -83,12 +85,12 @@ export default async function ContactPage() {
               <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
 
               <div className="mx-auto flex max-w-2xl flex-col gap-3 text-center animate-rise">
-                <span className="eyebrow text-accent">{contactHero.eyebrow}</span>
+                <span className="eyebrow text-accent"><PageText id="contact.hero.eyebrow" label="Eyebrow">{contactHero.eyebrow}</PageText></span>
                 <h1 className="font-display text-4xl font-light tracking-tight text-foreground text-balance sm:text-5xl lg:text-6xl">
-                  {contactHero.title}
+                  <PageText id="contact.hero.title" label="Title">{contactHero.title}</PageText>
                 </h1>
                 <p className="mx-auto max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {contactHero.description}
+                  <PageText id="contact.hero.text" label="Intro">{contactHero.description}</PageText>
                 </p>
               </div>
             </div>
@@ -107,10 +109,10 @@ export default async function ContactPage() {
                     </span>
                     <div className="flex flex-col gap-1.5">
                       <h2 id="whatsapp-heading" className="font-display text-3xl font-light tracking-tight text-foreground sm:text-4xl">
-                        {contactWhatsApp.title}
+                        <PageText id="contact.whatsapp.title" label="Title">{contactWhatsApp.title}</PageText>
                       </h2>
                       <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
-                        {contactWhatsApp.description}
+                        <PageText id="contact.whatsapp.text" label="Text">{contactWhatsApp.description}</PageText>
                       </p>
                     </div>
                     <a
@@ -119,9 +121,9 @@ export default async function ContactPage() {
                       rel="noopener noreferrer"
                       className="inline-flex h-13 min-h-[52px] w-full max-w-xs items-center justify-center gap-2.5 rounded-full bg-accent px-8 text-xs font-medium uppercase tracking-[0.14em] text-accent-foreground shadow-soft transition-[background-color,transform] hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px]"
                     >
-                      <WhatsAppIcon className="size-5" />
+                      <WhatsAppIcon className="size-5" /><PageText id="contact.whatsapp.button" label="Button">
                       Chat on WhatsApp
-                    </a>
+                    </PageText></a>
                     <p className="text-xs text-muted-foreground">{whatsAppNumberFor(contact)}</p>
                   </div>
                 </section>
@@ -141,7 +143,7 @@ export default async function ContactPage() {
                           <Icon className="size-5" />
                         </span>
                         <span className="flex min-w-0 flex-col">
-                          <span className="text-xs text-muted-foreground">{label}</span>
+                          <span className="text-xs text-muted-foreground"><PageText id={`contact.method.${key}`} label="Label">{label}</PageText></span>
                           <span className="truncate text-sm font-medium text-foreground transition-colors group-hover/method:text-accent">
                             {value}
                           </span>
@@ -175,11 +177,11 @@ export default async function ContactPage() {
                 className="group/next flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5 transition-[border-color,box-shadow] hover:border-accent/50 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-6"
               >
                 <Sparkles className="size-5 text-accent" aria-hidden="true" />
-                <span className="font-display text-xl font-light text-foreground sm:text-2xl">Want a custom set?</span>
-                <span className="text-sm text-muted-foreground">Share your idea and photos in one short form.</span>
-                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent">
+                <span className="font-display text-xl font-light text-foreground sm:text-2xl"><PageText id="contact.next.custom.title" label="Card title">Want a custom set?</PageText></span>
+                <span className="text-sm text-muted-foreground"><PageText id="contact.next.custom.text" label="Card text">Share your idea and photos in one short form.</PageText></span>
+                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent"><PageText id="contact.next.custom.link" label="Link">
                   Request a custom set
-                  <ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
+                  </PageText><ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
                 </span>
               </Link>
               <Link
@@ -187,11 +189,11 @@ export default async function ContactPage() {
                 className="group/next flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5 transition-[border-color,box-shadow] hover:border-accent/50 hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-6"
               >
                 <CalendarHeart className="size-5 text-accent" aria-hidden="true" />
-                <span className="font-display text-xl font-light text-foreground sm:text-2xl">Visit the studio</span>
-                <span className="text-sm text-muted-foreground">Book a time to have your set applied in the studio.</span>
-                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent">
+                <span className="font-display text-xl font-light text-foreground sm:text-2xl"><PageText id="contact.next.book.title" label="Card title">Visit the studio</PageText></span>
+                <span className="text-sm text-muted-foreground"><PageText id="contact.next.book.text" label="Card text">Book a time to have your set applied in the studio.</PageText></span>
+                <span className="inline-flex items-center gap-1.5 pt-1 text-sm text-accent"><PageText id="contact.next.book.link" label="Link">
                   Book an appointment
-                  <ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
+                  </PageText><ArrowRight className="size-4 transition-transform group-hover/next:translate-x-0.5" aria-hidden="true" />
                 </span>
               </Link>
             </div>
@@ -201,20 +203,20 @@ export default async function ContactPage() {
               aria-labelledby="business-information-heading"
               className="mx-auto flex w-full max-w-3xl flex-col gap-4 border-t border-border pt-10"
             >
-              <h2 id="business-information-heading" className="font-display text-2xl font-light text-foreground">
+              <h2 id="business-information-heading" className="font-display text-2xl font-light text-foreground"><PageText id="contact.business.title" label="Title">
                 Business information
-              </h2>
+              </PageText></h2>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
                 <dt className="text-muted-foreground">Business name</dt>
                 <dd className="text-foreground">{identity.name}</dd>
                 <dt className="text-muted-foreground">Email</dt>
-                <dd className="break-words text-foreground">{contact.email}</dd>
+                <dd className="break-words text-foreground"><StudioContent target={{ key: "site.contact", field: "email", label: "Email" }}>{contact.email}</StudioContent></dd>
                 <dt className="text-muted-foreground">Phone</dt>
-                <dd className="text-foreground">{contact.phone}</dd>
+                <dd className="text-foreground"><StudioContent target={{ key: "site.contact", field: "phone", label: "Phone" }}>{contact.phone}</StudioContent></dd>
                 <dt className="text-muted-foreground">Address</dt>
                 <dd className="text-foreground">{address}</dd>
                 <dt className="text-muted-foreground">Country</dt>
-                <dd className="text-foreground">{contact.country}</dd>
+                <dd className="text-foreground"><StudioContent target={{ key: "site.contact", field: "country", label: "Country" }}>{contact.country}</StudioContent></dd>
               </dl>
               <p className="flex flex-wrap gap-x-4 gap-y-2 pt-2 text-sm">
                 {POLICY_LINKS.map((policy) => (
@@ -223,7 +225,7 @@ export default async function ContactPage() {
                     href={policy.href}
                     className="rounded-full text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    {policy.label}
+                    <PageText id={`contact.policy.${policy.href.slice(1)}`} label="Link">{policy.label}</PageText>
                   </Link>
                 ))}
               </p>

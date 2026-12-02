@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { createContext, useContext } from "react";
 import dynamic from "next/dynamic";
 import type { CatalogueCollection, CatalogueProduct } from "@/lib/catalogue";
 
@@ -17,6 +17,13 @@ import type { CatalogueCollection, CatalogueProduct } from "@/lib/catalogue";
 const StudioProvider = dynamic(() => import("./StudioProvider").then((m) => m.StudioProvider), {
   ssr: false,
 });
+
+/**
+ * True inside a gate that has already mounted Studio Mode. `Shell` adds a gate
+ * on every page so every page can be edited; a page that mounts its own (with
+ * the catalogue for its editors) wins, and the inner one steps aside.
+ */
+const InsideStudioGate = createContext(false);
 
 interface StudioGateProps {
   children: React.ReactNode;
@@ -42,11 +49,13 @@ export function StudioGate({
   currentProduct,
   currentCollection,
 }: StudioGateProps & { canEdit: boolean }) {
-  if (!canEdit) {
+  const nested = useContext(InsideStudioGate);
+  if (!canEdit || nested) {
     return <>{children}</>;
   }
 
   return (
+    <InsideStudioGate.Provider value={true}>
     <StudioProvider
       products={products}
       collections={collections}
@@ -55,5 +64,6 @@ export function StudioGate({
     >
       {children}
     </StudioProvider>
+    </InsideStudioGate.Provider>
   );
 }

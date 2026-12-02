@@ -96,6 +96,10 @@ export async function Hero({ content }: { content: HeroContent }) {
                     {content.secondaryCta.label}
                   </Button>
                 </StudioContent>
+
+                <Button href="/book-appointment" variant="outline" size="lg" className="w-full sm:w-auto">
+                  Book an appointment
+                </Button>
               </div>
             </div>
           </div>

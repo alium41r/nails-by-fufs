@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarHeart, Ruler } from "lucide-react";
+import { ArrowUpRight, PackageSearch, Ruler } from "lucide-react";
 
 import { Container } from "@/components/layout/Container";
 import { WhatsAppIcon } from "@/components/ui/BrandIcons";
@@ -8,8 +8,8 @@ import { whatsAppLink } from "@/lib/whatsapp";
 
 /**
  * The homepage's last band: the three things a customer may still need after
- * seeing the sets and the custom option — their size, an in-studio booking and
- * a person to ask. Each appears once on the page, here.
+ * seeing the sets, the custom option and booking — their size, their order's
+ * progress and a person to ask. Each appears once on the page, here.
  */
 export function HelpRow({ whatsapp }: { whatsapp?: string }) {
   const chat = whatsapp ? whatsAppLink(whatsapp, "Hi Fufs! I have a question about press-ons.") : null;
@@ -22,10 +22,10 @@ export function HelpRow({ whatsapp }: { whatsapp?: string }) {
       external: false,
     },
     {
-      href: "/book-appointment",
-      icon: <CalendarHeart className="size-5" aria-hidden="true" />,
-      title: "Book in studio",
-      description: "Have your set fitted and applied in Lahore.",
+      href: "/track",
+      icon: <PackageSearch className="size-5" aria-hidden="true" />,
+      title: "Track your order",
+      description: "See where your set is, from made to delivered.",
       external: false,
     },
     {

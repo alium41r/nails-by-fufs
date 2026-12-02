@@ -177,9 +177,10 @@ function HomeSkeleton() {
           <Bone className="h-12 w-3/5 rounded-2xl sm:h-16" />
           <Bone className="h-4 w-full max-w-md rounded-full" />
           <Bone className="h-4 w-2/3 max-w-sm rounded-full" />
-          <div className="flex flex-col gap-3 pt-3 sm:flex-row">
+          <div className="flex flex-col gap-3 pt-3 sm:flex-row sm:flex-wrap">
             <Bone className="h-[52px] w-full rounded-full sm:w-44" />
             <Bone className="h-[52px] w-full rounded-full sm:w-52" />
+            <Bone className="h-[52px] w-full rounded-full sm:w-56" />
           </div>
         </div>
         <Bone className="mx-auto aspect-[4/5] w-full max-w-md rounded-[1.75rem] md:col-span-6 md:max-w-none" />

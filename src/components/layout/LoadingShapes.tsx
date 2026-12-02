@@ -184,10 +184,9 @@ function HomeSkeleton() {
         </div>
         <Bone className="mx-auto aspect-[4/5] w-full max-w-md rounded-[1.75rem] md:col-span-6 md:max-w-none" />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((card) => (
-          <Bone key={card} className="h-32 rounded-[1.25rem]" />
-        ))}
+      <div className="flex flex-col gap-10">
+        <Heading />
+        <ProductCards count={4} />
       </div>
     </div>
   );

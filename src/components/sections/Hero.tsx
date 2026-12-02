@@ -1,6 +1,4 @@
 import React from "react";
-import Link from "next/link";
-import { CalendarHeart, PackageSearch, Ruler } from "lucide-react";
 
 import { Container } from "@/components/layout/Container";
 import { Button } from "@/components/ui/Button";
@@ -22,12 +20,6 @@ import { nailPhoto } from "@/lib/nail-photography";
  * literal space between them is what produces "Press-ons, made personal." — it
  * is preserved exactly.
  */
-const QUICK_LINKS = [
-  { href: "/size-guide", label: "Find my size", icon: Ruler },
-  { href: "/book-appointment", label: "Book in studio", icon: CalendarHeart },
-  { href: "/track", label: "Track an order", icon: PackageSearch },
-];
-
 export async function Hero({ content }: { content: HeroContent }) {
   const studioGroup = await studioImageGroupClass();
   const imageUrl = siteAssetUrl(content.imagePath);
@@ -105,16 +97,6 @@ export async function Hero({ content }: { content: HeroContent }) {
                   </Button>
                 </StudioContent>
               </div>
-              <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-4 text-sm text-muted-foreground" aria-label="Quick links">
-                {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
-                  <li key={href}>
-                    <Link href={href} className="inline-flex min-h-11 items-center gap-2 hover:text-accent">
-                      <Icon className="size-4 text-accent" aria-hidden="true" />
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </div>
           </div>
 

@@ -7,10 +7,7 @@ import { getSiteContent } from "@/lib/site-content";
 import { Hero } from "@/components/sections/Hero";
 import { ProductPreview } from "@/components/sections/ProductPreview";
 import { CustomFeature } from "@/components/sections/CustomFeature";
-import { HowItWorksPreview } from "@/components/sections/HowItWorksPreview";
-import { FinalCTA } from "@/components/sections/FinalCTA";
-import { WaysToShop } from "@/components/sections/WaysToShop";
-import { FitFinderPromo } from "@/components/sections/FitFinderPromo";
+import { HelpRow } from "@/components/sections/HelpRow";
 import { whatsAppNumberFor } from "@/lib/site-content-schema";
 
 /*
@@ -57,13 +54,11 @@ export default async function HomePage() {
   return (
     <StudioBoundary products={products} collections={collections}>
       <Shell>
+        {/* Each thing appears once: the sets, the custom option, then help. */}
         <Hero content={content.home.hero} />
-        <WaysToShop />
         <ProductPreview products={products} content={content.home.productPreview} />
-        <FitFinderPromo />
         <CustomFeature content={content.home.customFeature} />
-        <HowItWorksPreview content={content.home.howItWorks} />
-        <FinalCTA content={content.home.finalCta} whatsapp={whatsAppNumberFor(content.contact)} />
+        <HelpRow whatsapp={whatsAppNumberFor(content.contact)} />
       </Shell>
     </StudioBoundary>
   );

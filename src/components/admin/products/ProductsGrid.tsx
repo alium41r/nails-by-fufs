@@ -4,9 +4,10 @@ import React, { useState, useTransition } from "react";
 import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, GripVertical, ImageOff, Plus, Search, Star, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, CheckSquare, GripVertical, ImageOff, Plus, Search, Star, Trash2, X } from "lucide-react";
 
-import { reorderProducts } from "@/app/admin/catalogue-lifecycle-actions";
+import { deleteProducts, reorderProducts } from "@/app/admin/catalogue-lifecycle-actions";
+import { announce } from "@/components/admin/orders/toast";
 import { StatusPill } from "@/components/admin/ui/primitives";
 import { AdminButton, TextInput, adminButtonClass } from "@/components/admin/ui/controls";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,8 @@ export interface SetRow {
 /**
  * The visual list of sets: a photo grid with one state per set, five filter
  * chips and a search box. "Change order" swaps the grid for a simple list with
- * up/down buttons (and drag on a computer), saved in one go.
+ * up/down buttons (and drag on a computer), saved in one go. "Select" turns the
+ * cards into checkboxes, with one Delete button for everything picked.
  */
 export function ProductsGrid({
   rows,
@@ -48,6 +50,41 @@ export function ProductsGrid({
   canReorder: boolean;
 }) {
   const [ordering, setOrdering] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [deleting, startDelete] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+    setDeleteError(null);
+  };
+
+  const deleteSelected = () => {
+    const ids = rows.filter((row) => selected.has(row.id)).map((row) => row.id);
+    if (ids.length === 0) return;
+    setDeleteError(null);
+    startDelete(async () => {
+      const result = await deleteProducts({ productIds: ids });
+      if (!result.ok) {
+        setDeleteError(result.error);
+        return;
+      }
+      announce(result.message ?? "Deleted.");
+      stopSelecting();
+      router.refresh();
+    });
+  };
 
   const hrefFor = (patch: { filter?: SetFilter; q?: string; collection?: string }) => {
     const search = new URLSearchParams();
@@ -118,7 +155,7 @@ export function ProductsGrid({
         </Form>
       </div>
 
-      {(collection || canReorder) && (
+      {(collection || canReorder || rows.length > 0) && !selecting && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {collection ? (
             <Link
@@ -132,12 +169,20 @@ export function ProductsGrid({
           ) : (
             <span />
           )}
-          {canReorder && rows.length > 1 && (
-            <AdminButton size="sm" variant="ghost" onClick={() => setOrdering(true)}>
-              <GripVertical className="size-4" aria-hidden="true" />
-              Change order
-            </AdminButton>
-          )}
+          <span className="flex items-center gap-1">
+            {canReorder && rows.length > 1 && (
+              <AdminButton size="sm" variant="ghost" onClick={() => setOrdering(true)}>
+                <GripVertical className="size-4" aria-hidden="true" />
+                Change order
+              </AdminButton>
+            )}
+            {rows.length > 0 && (
+              <AdminButton size="sm" variant="ghost" onClick={() => setSelecting(true)}>
+                <CheckSquare className="size-4" aria-hidden="true" />
+                Select
+              </AdminButton>
+            )}
+          </span>
         </div>
       )}
 
@@ -169,24 +214,90 @@ export function ProductsGrid({
           )}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+        <ul
+          className={cn("grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5", selecting && "pb-28")}
+          aria-label={selecting ? "Tap sets to select them" : undefined}
+        >
           {rows.map((row) => (
             <li key={row.id}>
-              <SetCard row={row} />
+              {selecting ? (
+                <SetCard row={row} selected={selected.has(row.id)} onToggle={() => toggle(row.id)} />
+              ) : (
+                <SetCard row={row} />
+              )}
             </li>
           ))}
         </ul>
+      )}
+
+      {selecting && (
+        <div
+          role="toolbar"
+          aria-label="Selected sets"
+          className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-3 lg:bottom-6 lg:left-64 lg:px-8"
+        >
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface/95 p-2.5 pl-4 shadow-lift backdrop-blur">
+            <span className="mr-auto text-sm font-semibold tabular-nums" aria-live="polite">
+              {selected.size === 0 ? "Tap sets to select" : `${selected.size} selected`}
+            </span>
+            <AdminButton
+              size="sm"
+              variant="ghost"
+              disabled={deleting}
+              onClick={() =>
+                setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((row) => row.id)))
+              }
+            >
+              {selected.size === rows.length ? "Clear" : "Select all"}
+            </AdminButton>
+            <AdminButton size="sm" variant="ghost" onClick={stopSelecting} disabled={deleting}>
+              Cancel
+            </AdminButton>
+            <button
+              type="button"
+              onClick={deleteSelected}
+              disabled={deleting || selected.size === 0}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-danger px-4 sm:min-h-9 sm:w-auto sm:rounded-md text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              {deleting ? "Deleting…" : selected.size > 0 ? `Delete ${selected.size}` : "Delete"}
+            </button>
+            {deleteError && (
+              <p role="alert" className="basis-full rounded-xl bg-danger-subtle p-2.5 text-sm text-danger">
+                {deleteError}
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
 }
 
-function SetCard({ row }: { row: SetRow }) {
+function SetCard({ row, selected, onToggle }: { row: SetRow; selected?: boolean; onToggle?: () => void }) {
+  const selectable = Boolean(onToggle);
+  const className = cn(
+    "group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-surface text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+    selected ? "border-danger ring-2 ring-danger" : "border-border hover:border-accent/50",
+  );
+  const body = <SetCardBody row={row} selectable={selectable} selected={Boolean(selected)} />;
+  if (selectable) {
+    return (
+      <button type="button" onClick={onToggle} aria-pressed={selected} className={className}>
+        {body}
+      </button>
+    );
+  }
   return (
-    <Link
-      href={`/admin/products/${row.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-    >
+    <Link href={`/admin/products/${row.id}`} className={className}>
+      {body}
+    </Link>
+  );
+}
+
+function SetCardBody({ row, selectable, selected }: { row: SetRow; selectable: boolean; selected: boolean }) {
+  return (
+    <>
       <span className="relative block aspect-[4/5] overflow-hidden bg-surface-subtle">
         {row.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- Storage / local reference URL
@@ -209,7 +320,18 @@ function SetCard({ row }: { row: SetRow }) {
             {row.status.label}
           </StatusPill>
         </span>
-        {row.featured && row.status.state !== "archived" && (
+        {selectable && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-full border-2 shadow-sm",
+              selected ? "border-danger bg-danger text-background" : "border-white/80 bg-black/25",
+            )}
+          >
+            {selected && <Check className="size-4" strokeWidth={3} />}
+          </span>
+        )}
+        {!selectable && row.featured && row.status.state !== "archived" && (
           <span
             className="absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-full bg-surface/90 text-accent shadow-sm"
             title="Shown on the homepage"
@@ -231,7 +353,7 @@ function SetCard({ row }: { row: SetRow }) {
         </span>
         <span className="truncate text-xs text-muted-foreground">{row.collectionTitle ?? "No collection"}</span>
       </span>
-    </Link>
+    </>
   );
 }
 

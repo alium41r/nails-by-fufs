@@ -19,8 +19,9 @@ import { cn } from "@/lib/utils";
 /**
  * Archive, bring back and delete — tucked into one collapsed box at the bottom
  * of the edit screens, so the destructive controls are there when wanted and out
- * of the way otherwise. Archiving is the safe default (fully reversible);
- * deleting for good asks for the exact name, and the server re-checks it.
+ * of the way otherwise. Archiving is the safe default (fully reversible).
+ * Deleting a set is one tap; deleting a collection asks for its exact name,
+ * because it can take sets with it.
  */
 
 type Outcome = { ok: boolean; message?: string; error?: string };
@@ -141,11 +142,11 @@ function ConfirmDelete({
 
 export function ProductLifecyclePanel({
   productId,
-  productName,
   archived,
 }: {
   productId: string;
-  productName: string;
+  /** Kept for callers. */
+  productName?: string;
   /** Kept for callers; the address is no longer shown to the owner. */
   slug?: string;
   archived: boolean;
@@ -179,18 +180,19 @@ export function ProductLifecyclePanel({
           </AdminButton>
         </div>
       )}
-      <ConfirmDelete
-        what="set"
-        name={productName}
-        consequence="The set and its photos are removed. Past orders keep their own copy of the name and price."
-        pending={pending}
-        onDelete={(typed) =>
-          run(
-            () => deleteProduct({ productId, confirmName: typed }),
-            () => router.push("/admin/catalogue"),
-          )
-        }
-      />
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <p className="text-sm text-muted-foreground">
+          Deleting removes the set and its photos for good. Past orders and sales keep their own copy of the name and price.
+        </p>
+        <AdminButton
+          variant="danger"
+          className="self-start"
+          disabled={pending}
+          onClick={() => run(() => deleteProduct({ productId }), () => router.push("/admin/catalogue"))}
+        >
+          {pending ? "Deleting…" : "Delete this set"}
+        </AdminButton>
+      </div>
     </DangerBox>
   );
 }

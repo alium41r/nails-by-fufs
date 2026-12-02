@@ -324,71 +324,73 @@ export async function restoreProduct(input: { productId: string }): Promise<Cata
 }
 
 /**
- * Permanently deletes a product.
+ * Permanently deletes one or more products — one tap, no typing.
  *
- * Three things have to be handled for this to be safe, and all three are:
+ * Two things have to be handled for this to be safe, and both are:
  *
- *  1. **Images.** The Storage objects are removed *before* the row, so a failure
- *     leaves a product whose files are still referenced rather than orphaned
- *     objects nobody can reach. `product_images` then cascades with the row.
+ *  1. **Images.** The Storage objects are removed *before* the rows, so a failure
+ *     leaves products whose files are still referenced rather than orphaned
+ *     objects nobody can reach. `product_images` then cascades with the rows.
  *  2. **Order history.** `order_items.product_id` is `ON DELETE SET NULL`, and
  *     every line already stores a full snapshot (name, descriptor, shape,
  *     finish, collection slug, price), so past orders keep rendering exactly as
- *     they did. Deleting a product cannot rewrite an invoice.
- *  3. **Confirmation.** `confirmName` must equal the product's current name. The
- *     caller asks the owner to type it; this re-checks server-side, so a forged
- *     request with a guessed id cannot delete anything.
+ *     they did. Deleting a product cannot rewrite an invoice or the Sales page.
  *
- * The slug is released by the delete, so a subsequent product may reuse it.
+ * Every call re-checks the admin session. Ids that no longer exist are skipped
+ * (deleting twice is harmless). Slugs are released, so new sets may reuse them.
  */
-export async function deleteProduct(input: {
-  productId: string;
-  confirmName: string;
-}): Promise<CatalogueResult> {
+export async function deleteProducts(input: { productIds: string[] }): Promise<CatalogueResult> {
   if (!(await assertAdmin())) return UNAUTHORIZED;
-  if (!isUuid(input.productId)) return { ok: false, error: "Unknown product." };
+
+  const ids = [...new Set(input.productIds.filter(isUuid))];
+  if (ids.length === 0) return { ok: false, error: "Select at least one set." };
+  if (ids.length > 500) return { ok: false, error: "Select 500 sets or fewer at a time." };
 
   const prisma = getPrisma();
-  const product = await prisma.products.findUnique({
-    where: { id: input.productId },
-    select: { name: true, slug: true },
+  const products = await prisma.products.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
   });
-  if (!product) return { ok: false, error: "That product no longer exists." };
-
-  if (input.confirmName.trim() !== product.name) {
-    return {
-      ok: false,
-      error: `To delete for good, type the set’s exact name (“${product.name}”).`,
-    };
-  }
+  if (products.length === 0) return { ok: true, message: "Already deleted." };
+  const found = products.map((product) => product.id);
 
   // Storage first: if this fails, nothing in the database has changed yet.
   const images = await prisma.product_images.findMany({
-    where: { product_id: input.productId },
-    select: { storage_path: true },
+    where: { product_id: { in: found } },
+    select: { product_id: true, storage_path: true },
   });
   const paths = images
-    .map((image) => image.storage_path)
-    .filter((path) => isProductImagePath(path, input.productId));
+    .filter((image) => isProductImagePath(image.storage_path, image.product_id))
+    .map((image) => image.storage_path);
 
-  if (paths.length > 0) {
-    const { error } = await getReferenceStorage().from(IMAGE_BUCKET).remove(paths);
+  for (let index = 0; index < paths.length; index += 500) {
+    const { error } = await getReferenceStorage().from(IMAGE_BUCKET).remove(paths.slice(index, index + 500));
     if (error) {
       return {
         ok: false,
-        error: "Its images could not be removed from storage, so nothing was deleted. Please try again.",
+        error: "The photos could not be removed from storage, so nothing was deleted. Please try again.",
       };
     }
   }
 
   try {
-    await prisma.products.delete({ where: { id: input.productId } });
+    await prisma.products.deleteMany({ where: { id: { in: found } } });
   } catch (error) {
     return { ok: false, error: describeProductWriteError(errorMessage(error)) };
   }
 
   invalidateCatalogue();
-  return { ok: true, message: `Deleted “${product.name}” permanently.` };
+  return {
+    ok: true,
+    message: products.length === 1 ? `Deleted “${products[0].name}”.` : `Deleted ${products.length} sets.`,
+  };
+}
+
+/** One set. `confirmName` is accepted for older callers and ignored. */
+export async function deleteProduct(input: { productId: string; confirmName?: string }): Promise<CatalogueResult> {
+  if (!(await assertAdmin())) return UNAUTHORIZED;
+  if (!isUuid(input.productId)) return { ok: false, error: "Unknown product." };
+  return deleteProducts({ productIds: [input.productId] });
 }
 
 /* -------------------------------------------------------------------------- */

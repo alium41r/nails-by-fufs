@@ -540,18 +540,8 @@ describe("catalogue lifecycle", () => {
     expect(row.archived_at).toBeNull();
     expect(row.is_active).toBe(false);
 
-    // Deletion requires the exact name.
-    const wrongName = await actions.deleteProduct({
-      productId: created.id,
-      confirmName: "something else",
-    });
-    expect(wrongName.ok).toBe(false);
-    expect(await sql(`select 1 from products where id = $1`, [created.id])).toHaveLength(1);
-
-    const deleted = await actions.deleteProduct({
-      productId: created.id,
-      confirmName: "E2E Lifecycle Set",
-    });
+    // Deletion is one tap: no name to type.
+    const deleted = await actions.deleteProduct({ productId: created.id });
     expect(deleted.ok).toBe(true);
     expect(await sql(`select 1 from products where id = $1`, [created.id])).toHaveLength(0);
 

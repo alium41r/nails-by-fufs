@@ -22,8 +22,8 @@ interface MobileDrawerProps {
 }
 
 /**
- * The phone menu: search first, then the five things people come to do, each
- * with one line saying what it is, then help, then a direct line to the studio.
+ * The phone menu: search first, then the main pages as big, easy-to-tap rows,
+ * then help, then a direct line to the studio.
  */
 export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDrawerProps) {
   const pathname = usePathname();
@@ -97,10 +97,10 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className="relative z-10 flex h-dvh w-[min(22rem,88vw)] flex-col overflow-hidden rounded-r-3xl border-r border-border bg-surface shadow-lift"
+        className="relative z-10 flex h-dvh w-[min(21rem,86vw)] flex-col overflow-hidden rounded-r-3xl border-r border-border bg-surface shadow-lift"
         style={{ animation: "rise 0.35s cubic-bezier(0.22,1,0.36,1) both" }}
       >
-        <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
+        <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
           <Link href="/" onClick={onClose} className="font-display text-xl font-light tracking-[0.2em] text-foreground">
             {identity.name.toUpperCase()}
           </Link>
@@ -115,7 +115,7 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pb-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pb-6">
           <form
             role="search"
             onSubmit={(event) => {
@@ -145,14 +145,11 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
               className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent-subtle px-4 py-3 text-accent"
             >
               <LayoutDashboard className="size-5 shrink-0" aria-hidden="true" />
-              <span className="flex flex-col">
-                <span className="text-sm font-semibold">Studio dashboard</span>
-                <span className="text-xs text-accent/80">Only you can see this</span>
-              </span>
+              <span className="text-sm font-semibold">Studio dashboard</span>
             </Link>
           )}
 
-          <nav aria-label="Main" className="flex flex-col">
+          <nav aria-label="Main" className="flex flex-col gap-1">
             {MOBILE_NAV.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -162,16 +159,16 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
                   onClick={onClose}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex items-center justify-between gap-3 border-b border-border/60 py-3.5",
-                    active ? "text-accent" : "text-foreground",
+                    "group flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 transition-colors active:bg-surface-subtle",
+                    active ? "bg-accent-subtle text-accent" : "text-foreground hover:bg-surface-subtle",
                   )}
                 >
-                  <span className="flex flex-col">
-                    <span className="font-display text-2xl font-light leading-tight">{item.label}</span>
-                    {item.hint && <span className="text-xs text-muted-foreground">{item.hint}</span>}
-                  </span>
+                  <span className="font-display text-[1.6rem] font-light leading-none">{item.label}</span>
                   <ArrowRight
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                    className={cn(
+                      "size-4 shrink-0 transition-transform group-hover:translate-x-0.5",
+                      active ? "text-accent" : "text-muted-foreground group-hover:text-accent",
+                    )}
                     aria-hidden="true"
                   />
                 </Link>
@@ -179,13 +176,13 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
             })}
           </nav>
 
-          <nav aria-label="Help" className="grid grid-cols-2 gap-2">
+          <nav aria-label="Help" className="grid grid-cols-2 gap-2 px-1">
             {HELP_NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                className="flex min-h-11 items-center rounded-xl border border-border/70 px-3.5 text-sm text-foreground hover:border-accent/50 hover:text-accent"
+                className="flex min-h-12 items-center justify-center rounded-xl border border-border/70 px-3 text-center text-sm text-foreground hover:border-accent/50 hover:text-accent active:bg-surface-subtle"
               >
                 {item.label}
               </Link>
@@ -205,8 +202,10 @@ export function MobileDrawer({ isOpen, onClose, identity, whatsapp }: MobileDraw
               Chat with Fufs
             </a>
           )}
-          <InstallAppButton appName={identity.name} label="Get the app" hint="Add the shop to your home screen" className="w-full" />
-          <ThemeToggle variant="pill" className="w-full justify-between" />
+          <div className="flex items-stretch gap-2">
+            <InstallAppButton appName={identity.name} label="Get the app" className="min-w-0 flex-1 justify-center gap-2 whitespace-nowrap rounded-full px-3" />
+            <ThemeToggle variant="pill" className="flex-1 justify-between" />
+          </div>
         </div>
       </div>
     </div>
